@@ -175,9 +175,14 @@ class EnhancedAudioManager: NSObject {
   /// can call this.
   private func pushUpNextToWatch() {
     #if os(iOS)
-    let queuedIds = Set(queue.map(\.id))
-    PhoneWatchSession.shared.pushUpNext(queue + autoPlayCandidates.filter { !queuedIds.contains($0.id) })
+    PhoneWatchSession.shared.pushUpNext(upNextEpisodes)
     #endif
+  }
+
+  /// Play Next queue, then the suggestions not already queued: Home's Up Next.
+  var upNextEpisodes: [PlaybackEpisode] {
+    let queuedIds = Set(queue.map(\.id))
+    return queue + autoPlayCandidates.filter { !queuedIds.contains($0.id) }
   }
 
   // Sleep timer

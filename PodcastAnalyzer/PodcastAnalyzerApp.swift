@@ -175,6 +175,7 @@ struct PodcastAnalyzerApp: App {
       _ = PlaybackStateCoordinator(modelContext: sharedModelContainer.mainContext)
     }
     #if os(iOS)
+    PhoneWatchSession.shared.setModelContainer(sharedModelContainer)
     PhoneWatchSession.shared.activate()
     #endif
 
@@ -327,6 +328,11 @@ struct PodcastAnalyzerApp: App {
         // Land any debounced Up Next queue write before the process can be
         // suspended and lose it.
         PlaybackStateCoordinator.shared?.flushQueueWrites(EnhancedAudioManager.shared.queue)
+        #if os(iOS)
+        // Saves and Up Next changes made this session reach the watch's
+        // download list here rather than on every save.
+        PhoneWatchSession.shared.refreshLibrary()
+        #endif
         // App going to background - stop foreground timer, schedule background task
         BackgroundSyncManager.shared.stopForegroundSync()
         if BackgroundSyncManager.shared.isBackgroundSyncEnabled {

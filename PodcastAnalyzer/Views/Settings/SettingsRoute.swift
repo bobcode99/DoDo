@@ -24,6 +24,9 @@ enum SettingsRoute: Hashable {
   case notifyShows
   case autoTranscription
   case transcriptContext
+  #if os(iOS)
+  case appleWatch
+  #endif
   #if DEBUG
   case shortcutsDebug
   #endif

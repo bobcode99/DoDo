@@ -14,24 +14,38 @@
 #if os(iOS)
 
 import Foundation
+import Observation
 import OSLog
+import SwiftData
 import WatchConnectivity
 
 private nonisolated let logger = Logger(subsystem: "com.podcast.analyzer", category: "WatchSession")
 
 @MainActor
+@Observable
 final class PhoneWatchSession: NSObject {
   static let shared = PhoneWatchSession()
+
+  /// What the watch was last told to hold. Read by the Apple Watch settings screen.
+  private(set) var library = WatchLibrarySnapshot()
+  /// Episodes the watch last reported as downloaded.
+  private(set) var watchDownloadedIDs: Set<String> = []
+  private(set) var isWatchAppInstalled = false
 
   /// Last payload actually sent, so identical state is not pushed twice.
   /// `updateApplicationContext` replaces rather than queues, but each call
   /// still wakes the watch.
-  private var lastSentSnapshot: WidgetPlaybackData?
+  @ObservationIgnored private var lastSentSnapshot: WidgetPlaybackData?
 
   /// Encoded Up Next, re-sent with every context: `updateApplicationContext`
   /// replaces the whole dictionary, so a now-playing push without it would
   /// wipe the watch's list.
-  private var upNextPayload: Data?
+  @ObservationIgnored private var upNextPayload: Data?
+  /// Encoded `library`, re-sent with every context for the same reason.
+  @ObservationIgnored private var libraryPayload: Data?
+
+  @ObservationIgnored private var context: ModelContext?
+  @ObservationIgnored private var syncObserver: NSObjectProtocol?
 
   /// How many Up Next rows the watch gets. Contexts are capped at ~64 KB and a
   /// wrist list past this is never scrolled.
@@ -46,6 +60,30 @@ final class PhoneWatchSession: NSObject {
     let session = WCSession.default
     session.delegate = self
     session.activate()
+  }
+
+  func setModelContainer(_ container: ModelContainer) {
+    guard context == nil else { return }
+    context = container.mainContext
+    // A feed refresh is when a chosen show gains the episode the watch should get.
+    syncObserver = NotificationCenter.default.addObserver(
+      forName: .podcastSyncCompleted, object: nil, queue: .main
+    ) { _ in
+      Task { @MainActor in PhoneWatchSession.shared.refreshLibrary() }
+    }
+  }
+
+  /// Rebuilds what the watch should hold and sends it when it changed. Called
+  /// on settings edits, feed refreshes, watch commands and backgrounding,
+  /// rather than on every save, because it decodes the chosen shows' feeds.
+  func refreshLibrary() {
+    guard let context, isWatchAppInstalled else { return }
+    let snapshot = WatchLibraryBuilder.snapshot(
+      context: context, upNext: EnhancedAudioManager.shared.upNextEpisodes)
+    library = snapshot
+    guard let encoded = try? JSONEncoder().encode(snapshot), encoded != libraryPayload else { return }
+    libraryPayload = encoded
+    pushCurrentState()
   }
 
   // MARK: - Push
@@ -70,6 +108,7 @@ final class PhoneWatchSession: NSObject {
     guard let encoded = try? JSONEncoder().encode(data) else { return }
     var context: [String: Any] = [WatchMessageKey.nowPlaying: encoded]
     if let upNextPayload { context[WatchMessageKey.upNext] = upNextPayload }
+    if let libraryPayload { context[WatchMessageKey.library] = libraryPayload }
     do {
       try session.updateApplicationContext(context)
       lastSentSnapshot = data
@@ -146,7 +185,47 @@ final class PhoneWatchSession: NSObject {
       }
     case .requestNowPlaying:
       pushCurrentState()
+    case .setSaved(let episode, let saved):
+      setSaved(episode, saved)
+      refreshLibrary()
+    case .setWatchEpisodeCount(let rssUrl, let count):
+      podcast(rssUrl: rssUrl)?.watchEpisodeCount = count
+      context?.saveOrLog()
+      refreshLibrary()
+    case .unsubscribe(let rssUrl):
+      podcast(rssUrl: rssUrl)?.setSubscribed(false)
+      context?.saveOrLog()
+      refreshLibrary()
     }
+  }
+
+  private func podcast(rssUrl: String) -> PodcastInfoModel? {
+    try? context?.fetch(
+      FetchDescriptor<PodcastInfoModel>(predicate: #Predicate { $0.rssUrl == rssUrl && $0.isSubscribed })
+    ).first
+  }
+
+  /// Same row the phone's own Save buttons toggle; created when the episode
+  /// has never been touched on this phone.
+  private func setSaved(_ episode: PlaybackEpisode, _ saved: Bool) {
+    guard let context else { return }
+    let key = WatchLibraryBuilder.key(episode)
+    if let model = try? context.fetch(
+      FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.id == key })
+    ).first {
+      model.isStarred = saved
+    } else if saved {
+      context.insert(
+        EpisodeDownloadModel(
+          episodeTitle: episode.title, podcastTitle: episode.podcastTitle,
+          audioURL: episode.audioURL, isStarred: true, imageURL: episode.imageURL,
+          pubDate: episode.pubDate))
+    }
+    context.saveOrLog()
+  }
+
+  private func applyWatchStatus(_ status: WatchStatus) {
+    watchDownloadedIDs = Set(status.downloadedIDs)
   }
 
 }
@@ -156,6 +235,11 @@ final class PhoneWatchSession: NSObject {
 private nonisolated func decodeCommand(from message: [String: Any]) -> WatchCommand? {
   guard let data = message[WatchMessageKey.command] as? Data else { return nil }
   return try? JSONDecoder().decode(WatchCommand.self, from: data)
+}
+
+private nonisolated func decodeWatchStatus(from context: [String: Any]) -> WatchStatus? {
+  guard let data = context[WatchMessageKey.watchStatus] as? Data else { return nil }
+  return try? JSONDecoder().decode(WatchStatus.self, from: data)
 }
 
 extension PhoneWatchSession: WCSessionDelegate {
@@ -168,9 +252,21 @@ extension PhoneWatchSession: WCSessionDelegate {
       logger.error("Activation failed: \(error.localizedDescription, privacy: .public)")
       return
     }
+    let installed = activationState == .activated && session.isPaired && session.isWatchAppInstalled
+    let status = decodeWatchStatus(from: session.receivedApplicationContext)
     // Seed the watch immediately rather than waiting for the next playback
     // change, which may never come.
-    Task { @MainActor in self.pushCurrentState() }
+    Task { @MainActor in
+      self.isWatchAppInstalled = installed
+      if let status { self.applyWatchStatus(status) }
+      self.refreshLibrary()
+      self.pushCurrentState()
+    }
+  }
+
+  nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
+    guard let status = decodeWatchStatus(from: context) else { return }
+    Task { @MainActor in self.applyWatchStatus(status) }
   }
 
   nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
@@ -185,7 +281,12 @@ extension PhoneWatchSession: WCSessionDelegate {
 
   /// Pairing or watch-app install changed — seed a newly installed watch app.
   nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
-    Task { @MainActor in self.pushCurrentState() }
+    let installed = session.isPaired && session.isWatchAppInstalled
+    Task { @MainActor in
+      self.isWatchAppInstalled = installed
+      self.refreshLibrary()
+      self.pushCurrentState()
+    }
   }
 
   // Required on iOS: the pairing can change under us.
