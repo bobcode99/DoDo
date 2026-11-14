@@ -1,16 +1,16 @@
 //
-//  UpNextRows.swift
+//  HomeView.swift
 //  DoDoWatch
 //
-//  Up Next, as rows on the home list: the Play Next queue (QueueItemModel,
-//  synced through CloudKit), then the rest of the phone's Up Next as it last
-//  pushed it — the suggestions Home shows. The queue alone was usually empty.
+//  Up Next as cards: the Play Next queue (QueueItemModel, synced through
+//  CloudKit), then the rest of the phone's Up Next as it last pushed it, the
+//  suggestions its Home shows. The queue alone was usually empty.
 //
 
 import SwiftData
 import SwiftUI
 
-struct UpNextRows: View {
+struct HomeView: View {
   @Query(sort: \QueueItemModel.position) private var queue: [QueueItemModel]
   @State private var session = WatchSessionManager.shared
 
@@ -36,24 +36,19 @@ struct UpNextRows: View {
   }
 
   var body: some View {
-    if episodes.isEmpty {
-      Text("Open DoDo on your iPhone to load Up Next.")
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-    } else {
-      ForEach(episodes) { episode in
-        NavigationLink {
-          PlayerScreen()
-            .task { await start(episode) }
-        } label: {
-          EpisodeRow(title: episode.title, subtitle: episode.podcastTitle, imageURL: episode.imageURL)
-        }
+    List {
+      if episodes.isEmpty {
+        ContentUnavailableView(
+          "Nothing Up Next",
+          systemImage: "play.square.stack",
+          description: Text("Open DoDo on your iPhone to load Up Next.")
+        )
+      } else {
+        EpisodeRows(episodes: episodes, style: .card)
       }
     }
-  }
-
-  private func start(_ episode: WatchPlayableEpisode) async {
-    let resumeAt = WatchProgressStore.shared.position(for: episode.progressKey)
-    await WatchAudioPlayer.shared.play(episode, resumingAt: resumeAt)
+    .navigationTitle("Home")
+    .toolbarTitleDisplayMode(.large)
+    .nowPlayingToolbar()
   }
 }

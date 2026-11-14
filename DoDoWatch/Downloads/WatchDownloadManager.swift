@@ -89,12 +89,15 @@ final class WatchDownloadManager {
 
   // MARK: - Actions
 
-  func download(_ episode: WatchPlayableEpisode) {
+  /// `automatic` downloads come from the phone's Apple Watch settings. They
+  /// always take the background session: nobody is waiting on them, and
+  /// watchOS runs those transfers when it suits the battery, usually on the charger.
+  func download(_ episode: WatchPlayableEpisode, automatic: Bool = false) {
     guard !isDownloaded(episode.progressKey), inFlight[episode.progressKey] == nil,
       let url = URL(string: episode.audioURL)
     else { return }
 
-    let task = sessionForNewTask.downloadTask(with: url)
+    let task = (automatic ? backgroundSession : sessionForNewTask).downloadTask(with: url)
     // The key rides on the task rather than in a dictionary the delegate would
     // have to share across isolation domains — background tasks also outlive
     // any in-memory map when the app is relaunched.
@@ -104,7 +107,7 @@ final class WatchDownloadManager {
     // delegate silently dropped every finished download.
     task.taskDescription = [
       episode.progressKey, episode.podcastTitle, episode.title, episode.audioURL,
-      episode.imageURL ?? "",
+      episode.imageURL ?? "", automatic ? "1" : "0",
     ].joined(separator: TaskFields.separator)
 
     // Watch schedulers want a size hint; podcast servers often omit
@@ -121,6 +124,47 @@ final class WatchDownloadManager {
     try? FileManager.default.removeItem(atPath: row.localPath)
     context.delete(row)
     try? context.save()
+    reportStatus()
+  }
+
+  /// Brings automatic downloads in line with what the phone last asked for:
+  /// fetches what is missing and removes what was played or dropped from the
+  /// list. Downloads the user made by hand are never touched.
+  func reconcile() async {
+    guard let context, WatchSessionManager.shared.hasLibrary else { return }
+    let targets = WatchSessionManager.shared.library.downloads.map(WatchPlayableEpisode.init(playbackEpisode:))
+    let wanted = Set(targets.map(\.progressKey))
+    let progress = WatchProgressStore.shared
+    let player = WatchAudioPlayer.shared
+    let inUse = player.holdsCurrentFile ? player.episode?.progressKey : nil
+
+    let rows = (try? context.fetch(FetchDescriptor<WatchDownloadModel>())) ?? []
+    for row in rows where row.isAutomatic && row.id != inUse
+      && (!wanted.contains(row.id) || progress.isCompleted(row.id))
+    {
+      try? FileManager.default.removeItem(atPath: row.localPath)
+      context.delete(row)
+    }
+    try? context.save()
+
+    // A background transfer outlives the app, while `inFlight` does not; asking
+    // the session keeps a relaunch from queuing the same episode twice.
+    let running = Set(
+      await backgroundSession.allTasks.compactMap {
+        $0.taskDescription?.components(separatedBy: TaskFields.separator).first
+      })
+    for episode in targets
+    where !running.contains(episode.progressKey) && !progress.isCompleted(episode.progressKey) {
+      download(episode, automatic: true)
+    }
+    reportStatus()
+  }
+
+  /// Tells the phone what is on the watch, for its Apple Watch settings screen.
+  private func reportStatus() {
+    guard let context else { return }
+    let ids = ((try? context.fetch(FetchDescriptor<WatchDownloadModel>())) ?? []).map(\.id)
+    WatchSessionManager.shared.report(WatchStatus(downloadedIDs: ids))
   }
 
   // MARK: - Delegate callbacks
@@ -147,10 +191,12 @@ final class WatchDownloadManager {
         audioURL: result.audioURL,
         imageURL: result.imageURL,
         fileName: result.fileName,
-        fileSize: result.fileSize
+        fileSize: result.fileSize,
+        isAutomatic: result.isAutomatic
       )
     )
     try? context.save()
+    reportStatus()
   }
 
   fileprivate func fail(key: String) {
@@ -183,6 +229,7 @@ private struct CompletedDownload: Sendable {
   let imageURL: String?
   let fileName: String
   let fileSize: Int64
+  let isAutomatic: Bool
 }
 
 private final class DownloadDelegate: NSObject, URLSessionDownloadDelegate {
@@ -197,8 +244,9 @@ private final class DownloadDelegate: NSObject, URLSessionDownloadDelegate {
   ) {
     // URLSession deletes `location` the moment this returns, so the move must
     // happen here rather than after any await.
+    // Five fields from builds before automatic downloads, six since.
     guard let fields = downloadTask.taskDescription?.components(
-      separatedBy: TaskFields.separator), fields.count == 5
+      separatedBy: TaskFields.separator), fields.count >= 5
     else {
       logger.error("Unparseable taskDescription; download discarded")
       return
@@ -237,7 +285,8 @@ private final class DownloadDelegate: NSObject, URLSessionDownloadDelegate {
       audioURL: fields[3],
       imageURL: fields[4].isEmpty ? nil : fields[4],
       fileName: fileName,
-      fileSize: size
+      fileSize: size,
+      isAutomatic: fields.count > 5 && fields[5] == "1"
     )
     Task { @MainActor in self.owner?.finish(result) }
   }

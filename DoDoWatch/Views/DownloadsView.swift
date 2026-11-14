@@ -3,7 +3,9 @@
 //  DoDoWatch
 //
 //  Episodes held on the watch. These play with no network at all, which is the
-//  point of downloading to a watch in the first place.
+//  point of downloading to a watch in the first place. Below them, what the
+//  phone's Apple Watch settings still want here, so a pending download is
+//  visible rather than silently missing.
 //
 
 import SwiftData
@@ -12,48 +14,54 @@ import SwiftUI
 struct DownloadsView: View {
   @Query(sort: \WatchDownloadModel.downloadedDate, order: .reverse)
   private var downloads: [WatchDownloadModel]
+  @State private var session = WatchSessionManager.shared
+
+  private var onWatch: [WatchPlayableEpisode] {
+    downloads.map { download in
+      WatchPlayableEpisode(
+        id: download.id,
+        title: download.episodeTitle,
+        podcastTitle: download.podcastTitle,
+        audioURL: download.audioURL,
+        imageURL: download.imageURL,
+        localPath: download.localPath
+      )
+    }
+  }
+
+  private var waiting: [WatchPlayableEpisode] {
+    let held = Set(downloads.map(\.id))
+    return session.library.downloads
+      .map(WatchPlayableEpisode.init(playbackEpisode:))
+      .filter { !held.contains($0.progressKey) }
+  }
 
   var body: some View {
     List {
-      if downloads.isEmpty {
+      if downloads.isEmpty, waiting.isEmpty {
         ContentUnavailableView(
           "No Downloads",
           systemImage: "arrow.down.circle",
-          description: Text("Download an episode to play it offline.")
+          description: Text("Choose shows in DoDo on your iPhone under Settings, Apple Watch, or download one episode from its … menu.")
         )
-      } else {
-        ForEach(downloads) { download in
-          NavigationLink {
-            PlayerScreen()
-              .task { await start(download) }
-          } label: {
-            EpisodeRow(
-              title: download.episodeTitle, subtitle: download.podcastTitle,
-              imageURL: download.imageURL)
-          }
-          .swipeActions {
-            Button(role: .destructive) {
-              WatchDownloadManager.shared.delete(id: download.id)
-            } label: {
-              Label("Delete", systemImage: "trash")
-            }
-          }
+      }
+      if !downloads.isEmpty {
+        Section {
+          EpisodeRows(episodes: onWatch)
+        }
+      }
+      if !waiting.isEmpty {
+        Section {
+          EpisodeRows(episodes: waiting)
+        } header: {
+          Text("Waiting to Download")
+        } footer: {
+          Text("These arrive while your watch charges.")
         }
       }
     }
-    .navigationTitle("Downloads")
-  }
-
-  private func start(_ download: WatchDownloadModel) async {
-    let episode = WatchPlayableEpisode(
-      id: download.id,
-      title: download.episodeTitle,
-      podcastTitle: download.podcastTitle,
-      audioURL: download.audioURL,
-      imageURL: download.imageURL,
-      localPath: download.localPath
-    )
-    let resumeAt = WatchProgressStore.shared.position(for: episode.progressKey)
-    await WatchAudioPlayer.shared.play(episode, resumingAt: resumeAt)
+    .navigationTitle("Downloaded")
+    .toolbarTitleDisplayMode(.large)
+    .nowPlayingToolbar()
   }
 }

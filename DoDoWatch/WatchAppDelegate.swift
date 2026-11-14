@@ -29,16 +29,20 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
 
   func applicationDidBecomeActive() {
     scheduleNextRefresh()
+    Task { await WatchDownloadManager.shared.reconcile() }
   }
 
   func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
     for task in backgroundTasks {
       switch task {
       case let refreshTask as WKApplicationRefreshBackgroundTask:
-        // Being awake is the point: the CloudKit mirror imports on its own once
-        // the store is live, so there is nothing to call here.
+        // The CloudKit mirror imports on its own once the store is live; the
+        // wake is also the chance to queue the phone's automatic downloads.
         scheduleNextRefresh()
-        refreshTask.setTaskCompletedWithSnapshot(false)
+        Task {
+          await WatchDownloadManager.shared.reconcile()
+          refreshTask.setTaskCompletedWithSnapshot(false)
+        }
 
       case let sessionTask as WKURLSessionRefreshBackgroundTask:
         WatchDownloadManager.shared.handle(sessionTask)

@@ -2,7 +2,8 @@
 //  PlayerOptionsView.swift
 //  DoDoWatch
 //
-//  Behind the player's "…": what plays next, where the sound goes, and speed.
+//  Behind the player's "…": where the sound goes, what plays next, and speed,
+//  in the order the system player's menu uses.
 //
 
 import AVFAudio
@@ -15,75 +16,49 @@ struct PlayerOptionsView: View {
   let showsWatchControls: Bool
 
   @Environment(\.dismiss) private var dismiss
-  @Query(sort: \QueueItemModel.position) private var queue: [QueueItemModel]
   @State private var player = WatchAudioPlayer.shared
   @State private var session = WatchSessionManager.shared
 
-  private static let playingNextLimit = 5
-
-  private var playingNext: [WatchPlayableEpisode] {
-    let current = player.episode?.progressKey
-    return Array(
-      UpNextRows.merged(queue: queue.map(WatchPlayableEpisode.init(queueItem:)), phoneUpNext: session.upNext)
-        .filter { $0.progressKey != current }
-        .prefix(Self.playingNextLimit))
-  }
-
-  /// ponytail: read-only — watchOS has no public route picker, so switching
+  /// ponytail: read-only. watchOS has no public route picker, so switching
   /// stays on the system player's AirPlay button.
   private var output: AVAudioSessionPortDescription? {
     AVAudioSession.sharedInstance().currentRoute.outputs.first
   }
 
   var body: some View {
-    List {
-      Section("Playing Next") {
-        if playingNext.isEmpty {
-          Text("Nothing queued.")
-            .foregroundStyle(.secondary)
-        } else {
-          ForEach(playingNext) { episode in
-            Button {
-              Task { await start(episode) }
-              dismiss()
-            } label: {
-              EpisodeRow(title: episode.title, subtitle: episode.podcastTitle, imageURL: episode.imageURL)
+    NavigationStack {
+      List {
+        if showsWatchControls {
+          HStack {
+            VStack(alignment: .leading, spacing: 1) {
+              Text("AirPlay")
+              Text(output?.portName ?? String(localized: "Apple Watch"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             }
+            Spacer()
+            Image(systemName: "airplay.audio")
+              .accessibilityHidden(true)
           }
-        }
-      }
-
-      if showsWatchControls {
-        Section {
-          Label(
-            output?.portName ?? String(localized: "Apple Watch"),
-            systemImage: output?.portType == .builtInSpeaker ? "applewatch" : "airplay.audio"
-          )
+          .accessibilityElement(children: .combine)
           if session.isReachable {
-            Button("iPhone", systemImage: "iphone", action: playOnPhone)
+            Button(action: playOnPhone) {
+              ActionLabel("Play on iPhone", systemImage: "iphone")
+            }
           }
-        } header: {
-          Text("AirPlay")
-        } footer: {
-          Text("For headphones or speakers, use the AirPlay button on the player.")
         }
 
-        Section("Playback Speed") {
-          ForEach(WatchAudioPlayer.supportedRates, id: \.self) { rate in
-            Button {
-              player.setRate(rate)
-              dismiss()
-            } label: {
-              HStack {
-                Text("\(rate, format: .number)×")
-                Spacer()
-                if player.rate == rate {
-                  Image(systemName: "checkmark")
-                    .accessibilityHidden(true)
-                }
-              }
-            }
-            .accessibilityAddTraits(player.rate == rate ? .isSelected : [])
+        NavigationLink {
+          PlayingNextList { dismiss() }
+        } label: {
+          ActionLabel("Up Next", systemImage: "list.bullet")
+        }
+
+        if showsWatchControls {
+          Section {
+            SpeedControl()
+          } footer: {
+            Text("For headphones or speakers, use the AirPlay button on the player.")
           }
         }
       }
@@ -92,18 +67,90 @@ struct PlayerOptionsView: View {
 
   private func playOnPhone() {
     guard let episode = player.episode else { return }
-    session.send(
-      .play(
-        PlaybackEpisode(
-          id: episode.progressKey, title: episode.title, podcastTitle: episode.podcastTitle,
-          audioURL: episode.audioURL, imageURL: episode.imageURL),
-        at: player.currentTime))
+    session.send(.play(episode.playbackEpisode, at: player.currentTime))
     player.stop()
     dismiss()
   }
+}
 
-  private func start(_ episode: WatchPlayableEpisode) async {
-    let resumeAt = WatchProgressStore.shared.position(for: episode.progressKey)
-    await WatchAudioPlayer.shared.play(episode, resumingAt: resumeAt)
+/// Turtle, speed, hare: one row that steps through the supported rates, as on
+/// the system player.
+private struct SpeedControl: View {
+  @State private var player = WatchAudioPlayer.shared
+
+  private var rates: [Float] { WatchAudioPlayer.supportedRates }
+  private var index: Int { rates.firstIndex(of: player.rate) ?? rates.firstIndex(of: 1) ?? 0 }
+
+  var body: some View {
+    HStack(spacing: 0) {
+      Button { step(-1) } label: {
+        Image(systemName: "tortoise.fill")
+          .frame(maxWidth: .infinity, minHeight: 36)
+      }
+      .disabled(index == 0)
+
+      Text("\(player.rate, format: .number)×")
+        .font(.title3)
+        .monospacedDigit()
+        .frame(maxWidth: .infinity)
+
+      Button { step(1) } label: {
+        Image(systemName: "hare.fill")
+          .frame(maxWidth: .infinity, minHeight: 36)
+      }
+      .disabled(index == rates.count - 1)
+    }
+    .buttonStyle(.plain)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("Playback Speed")
+    .accessibilityValue(Text("\(player.rate, format: .number)×"))
+    .accessibilityAdjustableAction { direction in
+      switch direction {
+      case .increment: step(1)
+      case .decrement: step(-1)
+      @unknown default: break
+      }
+    }
+  }
+
+  private func step(_ delta: Int) {
+    let next = index + delta
+    guard rates.indices.contains(next) else { return }
+    player.setRate(rates[next])
+  }
+}
+
+/// What plays after the current episode. Tapping one starts it and returns to
+/// the player.
+private struct PlayingNextList: View {
+  let onPlay: () -> Void
+
+  @Query(sort: \QueueItemModel.position) private var queue: [QueueItemModel]
+  @State private var player = WatchAudioPlayer.shared
+  @State private var session = WatchSessionManager.shared
+
+  private var playingNext: [WatchPlayableEpisode] {
+    let current = player.episode?.progressKey
+    return HomeView.merged(queue: queue.map(WatchPlayableEpisode.init(queueItem:)), phoneUpNext: session.upNext)
+      .filter { $0.progressKey != current }
+  }
+
+  var body: some View {
+    List {
+      if playingNext.isEmpty {
+        Text("Nothing queued.")
+          .foregroundStyle(.secondary)
+      } else {
+        ForEach(playingNext) { episode in
+          Button {
+            WatchRouter.shared.play(episode)
+            onPlay()
+          } label: {
+            EpisodeRow(episode: episode)
+          }
+        }
+      }
+    }
+    .navigationTitle("Up Next")
   }
 }

@@ -272,13 +272,19 @@ final class WatchAudioPlayer {
   private func handleItemEnded() {
     if duration > 0 { currentTime = duration }
     persistProgress()
-    isPlaying = false
     currentTime = 0
     lastPersistedTime = 0
-    player?.seek(to: .zero)
     UserDefaults.standard.set(0, forKey: Self.lastPositionKey)
+    // Let go of the file: a finished automatic download is removed right away,
+    // and Play rebuilds the player, streaming if the file is gone.
+    teardown()
     updateNowPlayingInfo()
+    Task { await WatchDownloadManager.shared.reconcile() }
   }
+
+  /// Whether a player still has the current episode's file open. Reconcile
+  /// leaves that file alone.
+  var holdsCurrentFile: Bool { player != nil }
 
   /// Something other than our own pause() stopped playback.
   private func systemDidPause() {

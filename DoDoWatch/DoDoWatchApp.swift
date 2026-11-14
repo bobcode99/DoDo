@@ -98,11 +98,14 @@ struct DoDoWatchApp: App {
     // container handed to it rather than an @Environment context.
     WatchProgressStore.shared.setModelContainer(sharedModelContainer)
     WatchDownloadManager.shared.setModelContainer(sharedModelContainer)
+    // Here rather than in a view: a background launch (refresh, finished
+    // download) builds no UI, and still needs the phone's download list.
+    WatchSessionManager.shared.activate()
   }
 
   var body: some Scene {
     WindowGroup {
-      RootMenuView()
+      RootView()
     }
     .modelContainer(sharedModelContainer)
   }

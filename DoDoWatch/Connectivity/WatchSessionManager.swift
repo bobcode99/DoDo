@@ -27,6 +27,12 @@ final class WatchSessionManager: NSObject {
   private(set) var nowPlaying: WidgetPlaybackData?
   /// The phone's Up Next, in its order. Empty until the phone sends one.
   private(set) var upNext: [PlaybackEpisode] = []
+  /// Saved episodes and what to keep downloaded, as the phone last decided.
+  private(set) var library = WatchLibrarySnapshot()
+  /// False until a phone context carrying `library` arrives. Until then an
+  /// empty list means "unknown", and reconciling against it would delete
+  /// every automatic download.
+  private(set) var hasLibrary = false
   private(set) var isReachable = false
 
   private override init() {
@@ -74,6 +80,41 @@ final class WatchSessionManager: NSObject {
     }
   }
 
+  /// Shown at once, then confirmed by the phone's next context.
+  func setSaved(_ episode: WatchPlayableEpisode, _ saved: Bool) {
+    library.saved.removeAll { WatchPlayableEpisode(playbackEpisode: $0).progressKey == episode.progressKey }
+    if saved { library.saved.insert(episode.playbackEpisode, at: 0) }
+    send(.setSaved(episode.playbackEpisode, saved))
+  }
+
+  func setEpisodeCount(_ count: Int, rssUrl: String) {
+    library.showEpisodeCounts[rssUrl] = count == 0 ? nil : count
+    send(.setWatchEpisodeCount(rssUrl: rssUrl, count: count))
+  }
+
+  func isSaved(_ episode: WatchPlayableEpisode) -> Bool {
+    library.saved.contains { WatchPlayableEpisode(playbackEpisode: $0).progressKey == episode.progressKey }
+  }
+
+  /// Whether "now playing" means this watch's playback rather than the iPhone's.
+  var watchIsSource: Bool {
+    let player = WatchAudioPlayer.shared
+    return player.episode != nil && (player.isPlaying || nowPlaying?.isPlaying != true)
+  }
+
+  /// The watch's half of the application context: what it holds, for the
+  /// phone's settings screen. Replaced wholesale, so it never queues up.
+  func report(_ status: WatchStatus) {
+    guard WCSession.isSupported(), WCSession.default.activationState == .activated,
+      let data = try? JSONEncoder().encode(status)
+    else { return }
+    do {
+      try WCSession.default.updateApplicationContext([WatchMessageKey.watchStatus: data])
+    } catch {
+      logger.error("Status push failed: \(error.localizedDescription, privacy: .public)")
+    }
+  }
+
   /// WCSession calls this on its own queue. A closure written inline in this
   /// main-actor class is main-actor isolated and traps there, which crashed
   /// the app whenever a send timed out.
@@ -85,6 +126,11 @@ final class WatchSessionManager: NSObject {
 
   private func apply(_ context: PhoneContext) {
     if let upNext = context.upNext { self.upNext = upNext }
+    if let library = context.library, library != self.library || !hasLibrary {
+      self.library = library
+      hasLibrary = true
+      Task { await WatchDownloadManager.shared.reconcile() }
+    }
     guard let snapshot = context.nowPlaying,
       Self.isNewer(snapshot, than: nowPlaying)
     else { return }
@@ -119,6 +165,7 @@ extension WatchSessionManager {
 nonisolated struct PhoneContext: Sendable {
   var nowPlaying: WidgetPlaybackData?
   var upNext: [PlaybackEpisode]?
+  var library: WatchLibrarySnapshot?
 
   /// Decoded off the main actor so only the `Sendable` result crosses the hop —
   /// a `[String: Any]` cannot cross one at all.
@@ -129,6 +176,9 @@ nonisolated struct PhoneContext: Sendable {
     }
     if let data = context[WatchMessageKey.upNext] as? Data {
       upNext = try? decoder.decode([PlaybackEpisode].self, from: data)
+    }
+    if let data = context[WatchMessageKey.library] as? Data {
+      library = try? decoder.decode(WatchLibrarySnapshot.self, from: data)
     }
   }
 }
@@ -153,9 +203,8 @@ extension WatchSessionManager: WCSessionDelegate {
 
     Task { @MainActor in
       self.isReachable = reachable
-      if context.nowPlaying != nil {
-        self.apply(context)
-      } else {
+      self.apply(context)
+      if context.nowPlaying == nil {
         // Never received one. The phone only pushes from its playback funnel,
         // so if nothing has played since this watch app was installed there is
         // nothing waiting — ask, which also wakes the phone app.

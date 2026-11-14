@@ -35,6 +35,31 @@ final class WatchProgressStore {
     return row.isCompleted ? 0 : row.lastPlaybackPosition
   }
 
+  func isCompleted(_ id: String) -> Bool {
+    row(for: id)?.isCompleted ?? false
+  }
+
+  /// "Mark as Played" / "Mark as Unplayed". Either way the episode starts from
+  /// the top next time, as on the phone.
+  func setCompleted(id: String, _ completed: Bool) {
+    guard let context else { return }
+    let row = row(for: id) ?? {
+      let row = PlaybackProgressModel(id: id)
+      context.insert(row)
+      return row
+    }()
+    row.isCompleted = completed
+    row.lastPlaybackPosition = 0
+    if completed { row.lastPlayedDate = Date.now }
+    row.updatedAt = Date.now
+    row.deviceName = Self.deviceName
+    try? context.save()
+  }
+
+  private func row(for id: String) -> PlaybackProgressModel? {
+    try? context?.fetch(FetchDescriptor<PlaybackProgressModel>(predicate: #Predicate { $0.id == id })).first
+  }
+
   func record(id: String, position: TimeInterval, duration: TimeInterval) {
     guard let context else { return }
 

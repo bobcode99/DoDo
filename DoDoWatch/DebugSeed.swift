@@ -2,7 +2,8 @@
 //  DebugSeed.swift
 //  DoDoWatch
 //
-//  Puts one subscription in the store so the watch has something to draw.
+//  Puts two shows and two Up Next items in the store so the watch has
+//  something to draw.
 //
 //  Exists because the watch simulator cannot reliably hold an iCloud sign-in,
 //  and without one nothing arrives from CloudKit — which is where every screen
@@ -29,6 +30,24 @@ enum DebugSeed {
   @MainActor
   static func apply(to context: ModelContext) {
     guard isRequested else { return }
+
+    // Home's cards need Up Next, which otherwise only a paired phone supplies.
+    if ((try? context.fetchCount(FetchDescriptor<QueueItemModel>())) ?? 0) == 0 {
+      let episodes = [
+        PlaybackEpisode(
+          id: "Accidental Tech Podcast\u{1F}Demo Episode", title: "Demo Episode",
+          podcastTitle: "Accidental Tech Podcast", audioURL: "https://example.com/demo.mp3",
+          imageURL: "https://cdn.atp.fm/artwork", pubDate: .now, duration: 5400),
+        PlaybackEpisode(
+          id: "The Talk Show\u{1F}Another Demo", title: "Another Demo",
+          podcastTitle: "The Talk Show", audioURL: "https://example.com/demo2.mp3",
+          pubDate: .now.addingTimeInterval(-86_400), duration: 3600),
+      ]
+      for (position, episode) in episodes.enumerated() {
+        context.insert(QueueItemModel(from: episode, position: position))
+      }
+    }
+
     let existing = (try? context.fetchCount(FetchDescriptor<SubscribedPodcastModel>())) ?? 0
     guard existing == 0 else { return }
 

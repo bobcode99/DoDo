@@ -26,20 +26,20 @@ struct UpNextMergeTests {
 
     @Test("The Play Next queue leads, then the phone's list in its order")
     func queueThenPhone() {
-        let merged = UpNextRows.merged(queue: [queued("Q")], phoneUpNext: [phone("A"), phone("B")])
+        let merged = HomeView.merged(queue: [queued("Q")], phoneUpNext: [phone("A"), phone("B")])
         #expect(merged.map(\.title) == ["Q", "A", "B"])
     }
 
     @Test("An episode in both lists appears once, in its queue position")
     func dropsRepeats() {
-        let merged = UpNextRows.merged(
+        let merged = HomeView.merged(
             queue: [queued("B")], phoneUpNext: [phone("A"), phone("B"), phone("A")])
         #expect(merged.map(\.title) == ["B", "A"])
     }
 
     @Test("With nothing from either side the list is empty")
     func empty() {
-        #expect(UpNextRows.merged(queue: [], phoneUpNext: []).isEmpty)
+        #expect(HomeView.merged(queue: [], phoneUpNext: []).isEmpty)
     }
 }
 
