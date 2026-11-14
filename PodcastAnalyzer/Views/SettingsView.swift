@@ -50,8 +50,10 @@ struct SettingsView: View {
         }
 
         #if os(iOS)
-        NavigationLink(value: SettingsRoute.appleWatch) {
-          SettingsRowLabel(title: "Apple Watch", systemImage: "applewatch", tint: .red)
+        if PhoneWatchSession.shared.isPaired {
+          NavigationLink(value: SettingsRoute.appleWatch) {
+            SettingsRowLabel(title: "Apple Watch", systemImage: "applewatch", tint: .red)
+          }
         }
         #endif
       }

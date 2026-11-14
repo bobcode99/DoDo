@@ -30,6 +30,9 @@ final class PhoneWatchSession: NSObject {
   private(set) var library = WatchLibrarySnapshot()
   /// Episodes the watch last reported as downloaded.
   private(set) var watchDownloadedIDs: Set<String> = []
+  /// Whether this iPhone has an Apple Watch at all. Settings hides the Apple
+  /// Watch page without one; an iPad never has one.
+  private(set) var isPaired = false
   private(set) var isWatchAppInstalled = false
 
   /// Last payload actually sent, so identical state is not pushed twice.
@@ -252,11 +255,13 @@ extension PhoneWatchSession: WCSessionDelegate {
       logger.error("Activation failed: \(error.localizedDescription, privacy: .public)")
       return
     }
-    let installed = activationState == .activated && session.isPaired && session.isWatchAppInstalled
+    let paired = activationState == .activated && session.isPaired
+    let installed = paired && session.isWatchAppInstalled
     let status = decodeWatchStatus(from: session.receivedApplicationContext)
     // Seed the watch immediately rather than waiting for the next playback
     // change, which may never come.
     Task { @MainActor in
+      self.isPaired = paired
       self.isWatchAppInstalled = installed
       if let status { self.applyWatchStatus(status) }
       self.refreshLibrary()
@@ -281,8 +286,10 @@ extension PhoneWatchSession: WCSessionDelegate {
 
   /// Pairing or watch-app install changed — seed a newly installed watch app.
   nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
-    let installed = session.isPaired && session.isWatchAppInstalled
+    let paired = session.isPaired
+    let installed = paired && session.isWatchAppInstalled
     Task { @MainActor in
+      self.isPaired = paired
       self.isWatchAppInstalled = installed
       self.refreshLibrary()
       self.pushCurrentState()
