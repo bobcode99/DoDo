@@ -59,9 +59,7 @@ final class WatchSessionManager: NSObject {
     let message = [WatchMessageKey.command: data]
 
     if session.isReachable {
-      session.sendMessage(message, replyHandler: nil) { error in
-        logger.error("Command send failed: \(error.localizedDescription, privacy: .public)")
-      }
+      session.sendMessage(message, replyHandler: nil, errorHandler: Self.logSendFailure)
     } else if session.isCompanionAppInstalled {
       // Queued for the next time the phone is awake. Transport commands are
       // near-useless late, but delivering a stale pause beats silently
@@ -74,6 +72,13 @@ final class WatchSessionManager: NSObject {
       // watch simulator produces on every send.
       logger.info("No companion app installed; dropping command")
     }
+  }
+
+  /// WCSession calls this on its own queue. A closure written inline in this
+  /// main-actor class is main-actor isolated and traps there, which crashed
+  /// the app whenever a send timed out.
+  private nonisolated static func logSendFailure(_ error: any Error) {
+    logger.error("Command send failed: \(error.localizedDescription, privacy: .public)")
   }
 
   // MARK: - Receiving
