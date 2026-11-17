@@ -107,7 +107,7 @@ public actor TranscriptService {
     self.transcriber = newTranscriber
 
     do {
-      try await releaseAndReserveLocales()
+      try await reserveTargetLocale()
     } catch {
       logger.error("Failed to reserve locale: \(error.localizedDescription, privacy: .public)")
       self.assetSetupError = error
@@ -167,9 +167,16 @@ public actor TranscriptService {
 
   // MARK: - Internal helpers
 
-  func releaseAndReserveLocales() async throws {
-    for existingLocale in await AssetInventory.reservedLocales {
-      await AssetInventory.release(reservedLocale: existingLocale)
+  /// Reserves the target locale, leaving other reservations alone: another job
+  /// or the Settings model download may be using them.
+  func reserveTargetLocale() async throws {
+    let reserved = await AssetInventory.reservedLocales
+    let target = targetLocale.identifier(.bcp47)
+    guard !reserved.contains(where: { $0.identifier(.bcp47) == target }) else { return }
+    // ponytail: frees an arbitrary locale at the cap; safe while the on-device
+    // lane runs one job. Track in-use locales if that lane ever widens.
+    if reserved.count >= AssetInventory.maximumReservedLocales, let evicted = reserved.first {
+      await AssetInventory.release(reservedLocale: evicted)
     }
     do {
       try await AssetInventory.reserve(locale: targetLocale)

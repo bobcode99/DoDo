@@ -124,15 +124,15 @@ class TranscriptManager {
     activeJobs.values.count(where: \.status.isInFlight)
   }
 
-  // Maximum concurrent transcript jobs
-  private let maxConcurrentJobs: Int = {
-    let processorCount = ProcessInfo.processInfo.processorCount
-    return min(max(processorCount / 2, 2), 4)
-  }()
+  /// Concurrent jobs per lane. On-device is 1: Apple Speech caps running
+  /// recognizers per process (~2, undocumented) and one chunked job already
+  /// uses both; Whisper loads a full model per job. Remote is 2: the Yap server
+  /// queues extra jobs, and the Yap timeout counts that queue time.
+  static let laneWidth: [TranscriptEngine.Lane: Int] = [.onDevice: 1, .remote: 2]
 
   // Queue for pending jobs
   private var pendingJobs: [TranscriptJob] = []
-  private var runningJobIds: Set<String> = []
+  private var runningJobs: [String: TranscriptEngine.Lane] = [:]
   private var processingTasks: [String: Task<Void, Never>] = [:]
 
   // Session-scoped failure counter for yap auto-transcript.
@@ -445,7 +445,7 @@ class TranscriptManager {
       task.cancel()
     }
     processingTasks.removeAll()
-    runningJobIds.removeAll()
+    runningJobs.removeAll()
     pendingJobs.removeAll()
     activeJobs.removeAll()
     isProcessing = false
@@ -465,13 +465,13 @@ class TranscriptManager {
 
     activeJobs.removeValue(forKey: jobId)
 
-    if runningJobIds.contains(jobId) {
+    if runningJobs[jobId] != nil {
       processingTasks[jobId]?.cancel()
       processingTasks.removeValue(forKey: jobId)
-      runningJobIds.remove(jobId)
+      runningJobs.removeValue(forKey: jobId)
       logger.info("Cancelled running transcript job for: \(episodeTitle, privacy: .public)")
 
-      if runningJobIds.isEmpty && pendingJobs.isEmpty {
+      if runningJobs.isEmpty && pendingJobs.isEmpty {
         isProcessing = false
       }
     }
@@ -551,10 +551,26 @@ class TranscriptManager {
 
   // MARK: - Processing
 
+  /// Index of the first pending job whose lane has room, or nil when every
+  /// pending job's lane is full.
+  static func nextRunnable(
+    pending: [TranscriptEngine.Lane], running: [TranscriptEngine.Lane]
+  ) -> Int? {
+    pending.firstIndex { lane in
+      running.count(where: { $0 == lane }) < laneWidth[lane, default: 1]
+    }
+  }
+
   private func startProcessingIfNeeded() {
-    while runningJobIds.count < maxConcurrentJobs && !pendingJobs.isEmpty {
-      let job = pendingJobs.removeFirst()
-      runningJobIds.insert(job.id)
+    while let index = Self.nextRunnable(
+      pending: pendingJobs.map { ($0.engine ?? Self.defaultEngine).lane },
+      running: Array(runningJobs.values)
+    ) {
+      let job = pendingJobs.remove(at: index)
+      // Resolved once so the lane checked here is the engine the job runs on,
+      // even if the Settings default changes before the task starts.
+      let engine = job.engine ?? Self.defaultEngine
+      runningJobs[job.id] = engine.lane
       isProcessing = true
 
       let task = Task { [weak self] in
@@ -576,7 +592,7 @@ class TranscriptManager {
           }
         }
         #endif
-        await self.processJob(job)
+        await self.processJob(job, engine: engine)
       }
       processingTasks[job.id] = task
     }
@@ -648,12 +664,11 @@ class TranscriptManager {
 
   // One job through whichever engine applies (Apple Speech, Whisper, Yap) plus
   // the shared completion; every path mutates the same job state. TODO: split per engine.
-  private func processJob(_ job: TranscriptJob) async { // swiftlint:disable:this function_body_length
+  private func processJob(_ job: TranscriptJob, engine: TranscriptEngine) async { // swiftlint:disable:this function_body_length
     var updatedJob = job
     updatedJob.status = .downloadingModel(progress: 0)
     activeJobs[job.id] = updatedJob
 
-    let engine = job.engine ?? Self.defaultEngine
     // Key steps log at .notice: iOS keeps those on disk, while .info lines are
     // usually gone by the time a user exports a diagnostic report.
     let startedAt = Date()
@@ -967,7 +982,6 @@ class TranscriptManager {
       activeJobs.removeValue(forKey: job.id)
       logger.notice("Transcript cancelled after \(Int(Date().timeIntervalSince(startedAt)), privacy: .public)s: \(job.episodeTitle, privacy: .public)")
     } catch {
-      // `engine` resolved at the top of processJob is still in scope here.
       let message = Self.describeFailure(error, engine: engine)
       activeJobs[job.id]?.status = .failed(error: message)
       logger.error("Transcript failed for \(job.episodeTitle, privacy: .public) [\(engine.rawValue, privacy: .public)]: \(error.localizedDescription, privacy: .public)")
@@ -976,9 +990,9 @@ class TranscriptManager {
       }
     }
 
-    runningJobIds.remove(job.id)
+    runningJobs.removeValue(forKey: job.id)
     processingTasks.removeValue(forKey: job.id)
-    if runningJobIds.isEmpty && pendingJobs.isEmpty {
+    if runningJobs.isEmpty && pendingJobs.isEmpty {
       isProcessing = false
     }
     startProcessingIfNeeded()
