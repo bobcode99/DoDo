@@ -125,7 +125,7 @@ final class EpisodeDetailViewModel {
   private let fallbackImageURL: String?
 
   // Reference singletons — NOT @ObservationIgnored so SwiftUI can observe through them
-  let audioManager = EnhancedAudioManager.shared
+  let audioManager = AudioManager.shared
   private let downloadManager = DownloadManager.shared
 
   // Download state (computed from @Observable DownloadManager)
@@ -718,9 +718,8 @@ final class EpisodeDetailViewModel {
       logger.warning("Cannot toggle played: no episode model available")
       return
     }
-    // Pause before marking: see EnhancedAudioManager.pauseIfCurrent.
     if !model.isCompleted {
-      EnhancedAudioManager.shared.pauseIfCurrent(episodeId: model.id)
+      AudioManager.shared.pauseIfCurrent(episodeId: model.id)
     }
     model.setCompleted(!model.isCompleted)
     model.lastPlaybackPosition = 0

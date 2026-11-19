@@ -1,0 +1,283 @@
+import AVFoundation
+import Foundation
+import OSLog
+#if os(iOS)
+import UIKit
+#endif
+
+extension AudioManager {
+  func setupTimeObserver() {
+    let interval = CMTime(seconds: 0.25, preferredTimescale: 600)
+    timeObserver = player?.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
+      MainActor.assumeIsolated {
+        guard let self = self else { return }
+
+        let newTime = time.seconds
+
+        if let newDuration = self.player?.currentItem?.duration.seconds,
+          newDuration.isFinite, newDuration > 0
+        {
+          if self.duration != newDuration {
+            self.duration = newDuration
+
+            self.savePlaybackState()
+            self.updateWidgetPlaybackData()
+          }
+        }
+
+        guard self.isPlaying, !self.suppressTimeObserverUntilSeekLands else { return }
+
+        let skipOutro = self.currentOverrides.skipOutro
+        if skipOutro > 0, self.duration > 0, newTime >= self.duration - skipOutro {
+          self.logger.info("Skip-outro reached, ending episode \(Int(skipOutro))s early")
+          self.handlePlaybackEnded()
+          return
+        }
+
+        if abs(newTime - self.currentTime) > 0.2 {
+          self.currentTime = newTime
+        }
+
+        self.updateCurrentCaption()
+
+        let currentSecond = Int(newTime)
+        let previousSecond = Int(newTime - 0.25)
+        if currentSecond % 5 == 0 && currentSecond != previousSecond {
+          self.savePlaybackState()
+          self.postPlaybackPositionUpdate()
+          self.updateWidgetPlaybackData()
+        }
+      }
+    }
+  }
+
+  func setupPlayerObservers(playerItem: AVPlayerItem) {
+    playerEndedTask?.cancel()
+    playerStalledTask?.cancel()
+    playerFailedTask?.cancel()
+
+    playerEndedTask = Task { @MainActor [weak self, weak playerItem] in
+      guard let playerItem else { return }
+      for await _ in NotificationCenter.default.notifications(named: AVPlayerItem.didPlayToEndTimeNotification, object: playerItem) {
+        self?.handleItemDidPlayToEnd(playerItem)
+      }
+    }
+
+    playerStalledTask = Task { @MainActor [weak self, weak playerItem] in
+      guard let playerItem else { return }
+      for await _ in NotificationCenter.default.notifications(named: AVPlayerItem.playbackStalledNotification, object: playerItem) {
+        self?.handlePlaybackStalled()
+      }
+    }
+
+    playerFailedTask = Task { @MainActor [weak self, weak playerItem] in
+      guard let playerItem else { return }
+      for await notification in NotificationCenter.default.notifications(
+        named: AVPlayerItem.failedToPlayToEndTimeNotification, object: playerItem)
+      {
+        let error = notification.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error
+        self?.handlePlaybackFailure(error: error)
+      }
+    }
+  }
+
+  private func handlePlaybackStalled() {
+    logger.warning("Playback stalled")
+    guard isPlaying else { return }
+    #if os(iOS)
+    beginPlaybackBackgroundTask("PlaybackStalled")
+    releasePlaybackBackgroundTaskOncePlaying()
+    #endif
+    player?.play()
+    player?.rate = playbackRate
+  }
+
+  /// A dropped stream can post DidPlayToEndTime well before the real end.
+  /// Treating that as finished would mark the episode played and skip to the
+  /// next one, so retry from where it stopped first — once per episode, so a
+  /// file that really is shorter than it claims still completes.
+  /// Streams only: a downloaded file can't drop, and in a VBR MP3 the reported
+  /// position can trail the precise duration, so the retry replayed its tail.
+  private func handleItemDidPlayToEnd(_ item: AVPlayerItem) {
+    let position = item.currentTime().seconds
+    let length = item.duration.seconds
+    let isStream = (item.asset as? AVURLAsset)?.url.isFileURL == false
+    let endedEarly = isStream && isPlaying
+      && length.isFinite && length > 0 && position.isFinite && position < length * 0.95
+    if endedEarly, let episode = currentEpisode, falseEndRetryEpisodeId != episode.id {
+      falseEndRetryEpisodeId = episode.id
+      logger.warning("End reported at \(Int(position))s of \(Int(length))s — retrying from there")
+      player?.seek(to: item.currentTime(), toleranceBefore: .zero, toleranceAfter: .zero)
+      player?.play()
+      player?.rate = playbackRate
+      return
+    }
+    handlePlaybackEnded()
+  }
+
+  private func handlePlaybackFailure(error: Error?) {
+    guard let episode = currentEpisode else { return }
+    let nsError = error as NSError?
+    logger.error(
+      "Playback failed for \(episode.title, privacy: .public): \(error?.localizedDescription ?? "unknown", privacy: .public)")
+
+    isPlaying = false
+
+    if duration > 0, currentTime >= Self.nearEndMinimumPlayed,
+      currentTime + Self.nearEndTolerance >= duration
+    {
+      logger.info("Failure landed within \(Int(Self.nearEndTolerance))s of the end — completing instead")
+      handlePlaybackEnded()
+      return
+    }
+
+    if nsError?.domain == NSURLErrorDomain,
+      nsError?.code != NSURLErrorNotConnectedToInternet,
+      feedRefreshRetryEpisodeId != episode.id
+    {
+      feedRefreshRetryEpisodeId = episode.id
+      Task { @MainActor in await retryAfterFeedRefresh(episode: episode) }
+      return
+    }
+
+    surfacePlaybackFailure(episode: episode, error: error)
+  }
+
+  private func retryAfterFeedRefresh(episode: PlaybackEpisode) async {
+    logger.info("Refreshing feed for \(episode.podcastTitle, privacy: .public) before retrying playback")
+    guard let rssUrl = PlaybackStateCoordinator.shared?.feedURL(forPodcastTitle: episode.podcastTitle),
+      let refreshed = try? await PodcastRssService().fetchPodcast(from: rssUrl),
+      let match = refreshed.episodes.first(where: { $0.title == episode.title }),
+      let freshURL = match.audioURL,
+      freshURL != episode.audioURL
+    else {
+      logger.info("Feed refresh produced no new URL for \(episode.title, privacy: .public)")
+      surfacePlaybackFailure(episode: episode, error: nil)
+      return
+    }
+
+    logger.info("Retrying \(episode.title, privacy: .public) with refreshed enclosure URL")
+    let resumeAt = currentTime
+    currentEpisode = nil
+    play(episode: episode, audioURL: freshURL, startTime: resumeAt)
+  }
+
+  private func surfacePlaybackFailure(episode: PlaybackEpisode, error: Error?) {
+    let message: String
+    switch (error as NSError?)?.code {
+    case NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost:
+      message = "Lost the connection while playing \"\(episode.title)\". Download it to listen offline."
+    case NSURLErrorFileDoesNotExist, NSURLErrorResourceUnavailable, NSURLErrorBadServerResponse:
+      message = "\"\(episode.title)\" is no longer available from this podcast's server."
+    default:
+      message = "Couldn't play \"\(episode.title)\". The audio may be corrupt or unavailable."
+    }
+    NotificationCenter.default.post(
+      name: .audioPlaybackUnavailable,
+      object: nil,
+      userInfo: ["message": message, "episodeTitle": episode.title])
+  }
+
+  func handlePlaybackEnded() {
+    logger.notice("Playback ended: \(self.currentEpisode?.title ?? "-", privacy: .public) (coordinator \(PlaybackStateCoordinator.shared == nil ? "missing" : "ready", privacy: .public), \(self.autoPlayCandidates.count, privacy: .public) auto-play candidates, queue \(self.queue.count, privacy: .public))")
+
+    #if os(iOS)
+    beginPlaybackBackgroundTask("PlaybackEnded")
+    defer { releasePlaybackBackgroundTaskOncePlaying() }
+    #endif
+
+    isPlaying = false
+
+    if duration > 0 {
+      currentTime = duration
+      postPlaybackPositionUpdate(forceSync: true)
+    }
+
+    if let currentId = currentEpisode?.id {
+      removeFromAutoPlayCandidates(currentId)
+    }
+
+    if sleepTimerOption == .endOfEpisode {
+      logger.info("Sleep timer: end of episode reached - stopping playback")
+      sleepTimerOption = .off
+      sleepTimerRemaining = 0
+      currentTime = 0
+      clearPlaybackState()
+      return
+    }
+
+    if !queue.isEmpty {
+      logger.info("Playing next episode from queue")
+      currentTime = 0
+      playNextInQueue()
+      return
+    }
+
+    let autoPlayEnabled = UserDefaults.standard.bool(forKey: Keys.autoPlayNextEpisode)
+    let nextCandidate = Self.nextAutoPlayEpisode(
+      from: autoPlayCandidates, excluding: currentEpisode?.id,
+      isCompleted: { PlaybackStateCoordinator.isCompleted(podcastTitle: $0.podcastTitle, episodeTitle: $0.title) }
+    )
+    if autoPlayEnabled, let nextEpisode = nextCandidate {
+      let savedPosition = PlaybackStateCoordinator.savedPlaybackPosition(
+        podcastTitle: nextEpisode.podcastTitle,
+        episodeTitle: nextEpisode.title
+      )
+      logger.notice("Auto-playing next episode: \(nextEpisode.title, privacy: .public) at \(Int(savedPosition), privacy: .public)s")
+      currentTime = 0
+      play(
+        episode: nextEpisode,
+        audioURL: nextEpisode.audioURL,
+        startTime: savedPosition,
+        imageURL: nextEpisode.imageURL,
+        useDefaultSpeed: savedPosition == 0
+      )
+      return
+    }
+
+    suppressTimeObserverUntilSeekLands = true
+    currentTime = 0
+    markNowPlayingPosition()
+    player?.pause()
+    player?.seek(
+      to: .zero,
+      toleranceBefore: .zero,
+      toleranceAfter: .zero
+    ) { [weak self] _ in
+      Task { @MainActor in
+        self?.suppressTimeObserverUntilSeekLands = false
+      }
+    }
+    clearPlaybackState()
+  }
+
+  #if os(iOS)
+  private func beginPlaybackBackgroundTask(_ name: String) {
+    endPlaybackBackgroundTask()
+    playbackBackgroundTask = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+      MainActor.assumeIsolated { self?.endPlaybackBackgroundTask() }
+    }
+  }
+
+  /// Ending the assertion when the caller returns is too early: a streamed
+  /// episode is still buffering, nothing is audible yet, and iOS suspends us
+  /// before it starts. Keep it until the player is actually playing, or
+  /// nothing is going to play.
+  private func releasePlaybackBackgroundTaskOncePlaying() {
+    Task { [weak self] in
+      // ponytail: 0.5s poll, at most 30s (the assertion's own budget) — runs once per episode end.
+      for _ in 0..<60 {
+        guard let self, self.isPlaying, self.player?.timeControlStatus != .playing else { break }
+        try? await Task.sleep(for: .milliseconds(500))
+      }
+      self?.endPlaybackBackgroundTask()
+    }
+  }
+
+  private func endPlaybackBackgroundTask() {
+    guard playbackBackgroundTask != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(playbackBackgroundTask)
+    playbackBackgroundTask = .invalid
+  }
+  #endif
+}

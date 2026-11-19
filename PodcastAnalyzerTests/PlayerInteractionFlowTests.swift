@@ -5,12 +5,6 @@
 //  Stage 3 of the user journey: the expanded player. Dragging the scrubber,
 //  the skip buttons, the play/pause button, and the queue.
 //
-//  These drive `EnhancedAudioManager.shared` — a singleton, so the suite is
-//  serialized and every test restores the state it touched. No AVPlayer is
-//  ever created: the tests deliberately exercise the "restored episode, not
-//  started yet" shape (`player == nil`), which is where the transport controls
-//  used to silently no-op, and which needs no audio hardware or network.
-//
 
 import Foundation
 import SwiftData
@@ -48,7 +42,7 @@ struct PlayerInteractionFlowTests {
         playerDuration: TimeInterval = 0,
         currentTime: TimeInterval = 0
     ) -> () -> Void {
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
         let previousEpisode = manager.currentEpisode
         let previousTime = manager.currentTime
         let previousDuration = manager.duration
@@ -81,7 +75,7 @@ struct PlayerInteractionFlowTests {
         // fraction of the track.
         viewModel.seekToProgress(0.5)
 
-        #expect(EnhancedAudioManager.shared.currentTime == 900)
+        #expect(AudioManager.shared.currentTime == 900)
         #expect(viewModel.progress == 0, "progress reads the player's own duration, still unmeasured")
     }
 
@@ -99,7 +93,7 @@ struct PlayerInteractionFlowTests {
         #expect(!viewModel.isDurationLoading)
 
         viewModel.seekToProgress(0.25)
-        #expect(EnhancedAudioManager.shared.currentTime == 450)
+        #expect(AudioManager.shared.currentTime == 450)
     }
 
     @Test("With no duration known at all, the scrubber reports itself as loading")
@@ -116,7 +110,7 @@ struct PlayerInteractionFlowTests {
     func dragClampsAtBothEnds() {
         let reset = stageRestoredEpisode(episode(duration: 1800), currentTime: 600)
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
 
         manager.seek(to: 5000)
         #expect(manager.currentTime == 1800, "never past the end of the episode")
@@ -129,7 +123,7 @@ struct PlayerInteractionFlowTests {
     func dragIsNotQuantized() {
         let reset = stageRestoredEpisode(episode(duration: 1800))
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
 
         manager.seek(to: 123.4)
         #expect(abs(manager.currentTime - 123.4) < 0.0001)
@@ -141,7 +135,7 @@ struct PlayerInteractionFlowTests {
     func skipWorksBeforeFirstPlay() {
         let reset = stageRestoredEpisode(episode(duration: 1800), currentTime: 100)
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
 
         manager.skipForward(seconds: 30)
         #expect(manager.currentTime == 130, "the forward button used to no-op until the user pressed play")
@@ -154,7 +148,7 @@ struct PlayerInteractionFlowTests {
     func skipForwardClampsToEnd() {
         let reset = stageRestoredEpisode(episode(duration: 1800), currentTime: 1790)
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
 
         manager.skipForward(seconds: 30)
         #expect(manager.currentTime == 1800)
@@ -164,7 +158,7 @@ struct PlayerInteractionFlowTests {
     func skipBackwardFloorsAtZero() {
         let reset = stageRestoredEpisode(episode(duration: 1800), currentTime: 5)
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
 
         manager.skipBackward(seconds: 15)
         #expect(manager.currentTime == 0)
@@ -174,7 +168,7 @@ struct PlayerInteractionFlowTests {
     func skipForwardWithoutDurationStillMoves() {
         let reset = stageRestoredEpisode(episode(duration: nil), currentTime: 60)
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
 
         manager.skipForward(seconds: 30)
         #expect(manager.currentTime == 90, "an unknown cap must not clamp every target to zero")
@@ -186,7 +180,7 @@ struct PlayerInteractionFlowTests {
     func playButtonToggles() {
         let reset = stageRestoredEpisode(episode())
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
         let viewModel = ExpandedPlayerViewModel()
 
         // Mid-playback pause: the only branch that doesn't need a real AVPlayer.
@@ -202,7 +196,7 @@ struct PlayerInteractionFlowTests {
     func pauseKeepsPosition() {
         let reset = stageRestoredEpisode(episode(duration: 1800), currentTime: 640)
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
         manager.isPlaying = true
 
         manager.pause()
@@ -215,7 +209,7 @@ struct PlayerInteractionFlowTests {
     func speedMenuRoundTrips() {
         let reset = stageRestoredEpisode(episode())
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
         let previousRate = manager.playbackRate
         defer { manager.setPlaybackRate(previousRate) }
 
@@ -244,7 +238,7 @@ struct PlayerInteractionFlowTests {
     func playNextGoesFirst() throws {
         let reset = stageRestoredEpisode(episode(title: "Now Playing"))
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
         manager.queue = []
 
         try withQueueStore { _ in
@@ -259,7 +253,7 @@ struct PlayerInteractionFlowTests {
     func queueDedupes() throws {
         let reset = stageRestoredEpisode(episode(title: "Now Playing"))
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
         manager.queue = []
 
         try withQueueStore { _ in
@@ -277,7 +271,7 @@ struct PlayerInteractionFlowTests {
     func playNextMovesExistingItem() throws {
         let reset = stageRestoredEpisode(episode(title: "Now Playing"))
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
         manager.queue = []
 
         try withQueueStore { _ in
@@ -293,7 +287,7 @@ struct PlayerInteractionFlowTests {
     func removeFromQueueByIndex() throws {
         let reset = stageRestoredEpisode(episode(title: "Now Playing"))
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
         manager.queue = []
 
         try withQueueStore { _ in
@@ -314,7 +308,7 @@ struct PlayerInteractionFlowTests {
     func moveInQueueReorders() throws {
         let reset = stageRestoredEpisode(episode(title: "Now Playing"))
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
         manager.queue = []
 
         try withQueueStore { _ in
@@ -332,7 +326,7 @@ struct PlayerInteractionFlowTests {
     func queueIsPersisted() throws {
         let reset = stageRestoredEpisode(episode(title: "Now Playing"))
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
         manager.queue = []
 
         try withQueueStore { coordinator in
@@ -355,7 +349,7 @@ struct PlayerInteractionFlowTests {
     func queueWritesCoalesce() throws {
         let reset = stageRestoredEpisode(episode(title: "Now Playing"))
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
         manager.queue = []
 
         try withQueueStore { coordinator in
@@ -376,7 +370,7 @@ struct PlayerInteractionFlowTests {
     func clearQueueClearsStore() throws {
         let reset = stageRestoredEpisode(episode(title: "Now Playing"))
         defer { reset() }
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
         manager.queue = []
 
         try withQueueStore { coordinator in

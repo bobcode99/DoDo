@@ -26,12 +26,8 @@ private nonisolated let logger = Logger(subsystem: "com.podcast.analyzer", categ
 final class PhoneWatchSession: NSObject {
   static let shared = PhoneWatchSession()
 
-  /// What the watch was last told to hold. Read by the Apple Watch settings screen.
   private(set) var library = WatchLibrarySnapshot()
-  /// Episodes the watch last reported as downloaded.
   private(set) var watchDownloadedIDs: Set<String> = []
-  /// Whether this iPhone has an Apple Watch at all. Settings hides the Apple
-  /// Watch page without one; an iPad never has one.
   private(set) var isPaired = false
   private(set) var isWatchAppInstalled = false
 
@@ -44,7 +40,6 @@ final class PhoneWatchSession: NSObject {
   /// replaces the whole dictionary, so a now-playing push without it would
   /// wipe the watch's list.
   @ObservationIgnored private var upNextPayload: Data?
-  /// Encoded `library`, re-sent with every context for the same reason.
   @ObservationIgnored private var libraryPayload: Data?
 
   @ObservationIgnored private var context: ModelContext?
@@ -68,7 +63,6 @@ final class PhoneWatchSession: NSObject {
   func setModelContainer(_ container: ModelContainer) {
     guard context == nil else { return }
     context = container.mainContext
-    // A feed refresh is when a chosen show gains the episode the watch should get.
     syncObserver = NotificationCenter.default.addObserver(
       forName: .podcastSyncCompleted, object: nil, queue: .main
     ) { _ in
@@ -76,13 +70,10 @@ final class PhoneWatchSession: NSObject {
     }
   }
 
-  /// Rebuilds what the watch should hold and sends it when it changed. Called
-  /// on settings edits, feed refreshes, watch commands and backgrounding,
-  /// rather than on every save, because it decodes the chosen shows' feeds.
   func refreshLibrary() {
     guard let context, isWatchAppInstalled else { return }
     let snapshot = WatchLibraryBuilder.snapshot(
-      context: context, upNext: EnhancedAudioManager.shared.upNextEpisodes)
+      context: context, upNext: AudioManager.shared.upNextEpisodes)
     library = snapshot
     guard let encoded = try? JSONEncoder().encode(snapshot), encoded != libraryPayload else { return }
     libraryPayload = encoded
@@ -143,7 +134,7 @@ final class PhoneWatchSession: NSObject {
   /// never received a context gets one. `currentEpisode` is nil on a cold app,
   /// and an empty snapshot is still more useful to the watch than silence.
   func pushCurrentState() {
-    let manager = EnhancedAudioManager.shared
+    let manager = AudioManager.shared
     let episode = manager.currentEpisode
     push(
       WidgetPlaybackData(
@@ -163,7 +154,7 @@ final class PhoneWatchSession: NSObject {
   // MARK: - Receive
 
   private func apply(_ command: WatchCommand) {
-    let manager = EnhancedAudioManager.shared
+    let manager = AudioManager.shared
     switch command {
     case .togglePlayPause:
       if manager.isPlaying { manager.pause() } else { manager.resume() }
@@ -208,8 +199,6 @@ final class PhoneWatchSession: NSObject {
     ).first
   }
 
-  /// Same row the phone's own Save buttons toggle; created when the episode
-  /// has never been touched on this phone.
   private func setSaved(_ episode: PlaybackEpisode, _ saved: Bool) {
     guard let context else { return }
     let key = WatchLibraryBuilder.key(episode)

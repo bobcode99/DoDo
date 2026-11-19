@@ -2,10 +2,6 @@
 //  EpisodeTranscriptView.swift
 //  PodcastAnalyzer
 //
-//  Standalone transcript page. Reads audio progress directly from the
-//  @Observable EnhancedAudioManager — no in-view polling timer. A single
-//  proxy.scrollTo(activeSentenceID) drives auto-scroll.
-//
 //  Composition:
 //   • Nav-bar toolbar items (search, display mode, transcript actions) are
 //     contributed via `.toolbar` so the host's translate + ellipsis menu

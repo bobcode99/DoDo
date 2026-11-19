@@ -149,8 +149,6 @@ class PodcastInfoModel {
     }
   }
 
-  /// How many of this show's newest unplayed episodes the phone sends to the
-  /// Apple Watch for download. 0 = none.
   var watchEpisodeCount: Int = 0
 
   /// Whether a sync sends a notification for this show's new episodes, when

@@ -11,7 +11,7 @@
 //  the player was torn down and rebuilt between episodes, and in the
 //  background the next stream never started.
 //
-//  `EnhancedAudioManager.shared` is a singleton, so this suite is nested in
+//  `AudioManager.shared` is a singleton, so this suite is nested in
 //  the serialized player suite (a sibling suite would run in parallel with it
 //  and see a live player) and every test restores what it touched.
 //  `PlaybackStateCoordinator.shared` is cleared for the duration so no queue
@@ -33,7 +33,7 @@ extension PlayerInteractionFlowTests {
 @Suite("Episode advance at end of playback")
 struct EpisodeAdvance {
 
-    private let manager = EnhancedAudioManager.shared
+    private let manager = AudioManager.shared
 
     private func episode(_ title: String, podcast: String = "Daily Tech") -> PlaybackEpisode {
         PlaybackEpisode(
@@ -427,7 +427,7 @@ struct EpisodeAdvance {
         (3600.0, 15.0), (86_399.0, 15.0), (86_400.0, 30.0), (604_800.0, 30.0),
     ])
     func resumeRewindScalesWithPause(pause: TimeInterval, rewind: TimeInterval) {
-        #expect(EnhancedAudioManager.resumeRewind(afterPause: pause) == rewind)
+        #expect(AudioManager.resumeRewind(afterPause: pause) == rewind)
     }
 
     @Test("Stopping tears the player down; the next play builds a fresh one")

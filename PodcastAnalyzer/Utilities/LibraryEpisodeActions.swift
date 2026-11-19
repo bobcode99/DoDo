@@ -57,7 +57,7 @@ enum LibraryEpisodeActions {
       // See HomeViewModel.togglePlayed: pause before marking, so the position
       // write pause triggers can't be mistaken for a replay and undo the mark.
       if !model.isCompleted {
-        EnhancedAudioManager.shared.pauseIfCurrent(episodeId: episode.id)
+        AudioManager.shared.pauseIfCurrent(episodeId: episode.id)
       }
       model.setCompleted(!model.isCompleted)
       model.lastPlaybackPosition = 0

@@ -1,0 +1,135 @@
+import AVFoundation
+import Foundation
+import OSLog
+
+extension AudioManager {
+  private static let sleepFadeDuration: TimeInterval = 10
+
+  func setSleepTimer(_ option: SleepTimerOption) {
+    sleepTimerTask?.cancel()
+    sleepTimerTask = nil
+    sleepTimerOption = option
+    player?.volume = volume
+
+    switch option {
+    case .off:
+      sleepTimerRemaining = 0
+      logger.info("Sleep timer disabled")
+
+    case .endOfEpisode:
+      sleepTimerRemaining = 0
+      logger.info("Sleep timer set to end of episode")
+
+    default:
+      if let timerDuration = option.duration {
+        sleepTimerRemaining = timerDuration
+        startSleepTimerCountdown()
+        logger.info("Sleep timer set for \(timerDuration / 60) minutes")
+      }
+    }
+  }
+
+  private func startSleepTimerCountdown() {
+    sleepTimerTask?.cancel()
+    sleepTimerTask = Task { [weak self] in
+      while !Task.isCancelled {
+        try? await Task.sleep(for: .seconds(1))
+        guard let self else { return }
+        guard self.sleepTimerOption != .off else { break }
+        self.updateSleepTimer()
+      }
+    }
+  }
+
+  private func updateSleepTimer() {
+    guard sleepTimerOption != .off else { return }
+
+    if sleepTimerOption == .endOfEpisode {
+      return
+    }
+
+    guard isPlaying else { return }
+
+    if sleepTimerRemaining > 0 {
+      sleepTimerRemaining -= 1
+    }
+
+    if sleepTimerRemaining < Self.sleepFadeDuration {
+      player?.volume = volume * Float(max(sleepTimerRemaining, 0) / Self.sleepFadeDuration)
+    }
+
+    if sleepTimerRemaining <= 0 {
+      triggerSleepTimer()
+    }
+  }
+
+  private func triggerSleepTimer() {
+    logger.info("Sleep timer triggered - pausing playback")
+    pause()
+    player?.volume = volume
+    sleepTimerTask?.cancel()
+    sleepTimerTask = nil
+    sleepTimerOption = .off
+    sleepTimerRemaining = 0
+  }
+
+  var sleepTimerRemainingFormatted: String {
+    guard sleepTimerRemaining > 0 else { return "" }
+    let minutes = Int(sleepTimerRemaining) / 60
+    let seconds = Int(sleepTimerRemaining) % 60
+    if minutes > 0 {
+      return String(format: "%d:%02d", minutes, seconds)
+    } else {
+      return String(format: "0:%02d", seconds)
+    }
+  }
+
+  var isSleepTimerActive: Bool {
+    sleepTimerOption != .off
+  }
+}
+
+enum SleepTimerOption: Equatable, CaseIterable {
+  case off
+  case endOfEpisode
+  case minutes5
+  case minutes10
+  case minutes15
+  case minutes30
+  case minutes45
+  case hour1
+
+  var displayName: LocalizedStringResource {
+    switch self {
+    case .off: return "Off"
+    case .endOfEpisode: return "End of Episode"
+    case .minutes5: return "5 Minutes"
+    case .minutes10: return "10 Minutes"
+    case .minutes15: return "15 Minutes"
+    case .minutes30: return "30 Minutes"
+    case .minutes45: return "45 Minutes"
+    case .hour1: return "1 Hour"
+    }
+  }
+
+  var duration: TimeInterval? {
+    switch self {
+    case .off: return nil
+    case .endOfEpisode: return nil
+    case .minutes5: return 5 * 60
+    case .minutes10: return 10 * 60
+    case .minutes15: return 15 * 60
+    case .minutes30: return 30 * 60
+    case .minutes45: return 45 * 60
+    case .hour1: return 60 * 60
+    }
+  }
+
+  var systemImage: String {
+    switch self {
+    case .off: return "moon.zzz"
+    case .endOfEpisode: return "stop.circle"
+    default: return "timer"
+    }
+  }
+}

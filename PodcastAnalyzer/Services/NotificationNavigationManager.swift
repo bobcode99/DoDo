@@ -125,7 +125,7 @@ class NotificationNavigationManager {
 
     /// Navigate to currently playing episode
     func navigateToNowPlaying() {
-        guard let currentEpisode = EnhancedAudioManager.shared.currentEpisode else { return }
+        guard let currentEpisode = AudioManager.shared.currentEpisode else { return }
 
         navigationTarget = NotificationNavigationTarget(
             podcastTitle: currentEpisode.podcastTitle,
@@ -204,7 +204,7 @@ final class NotificationTapDelegate: NSObject, UNUserNotificationCenterDelegate 
                     podcastTitle: podcastTitle,
                     audioURL: audioURL,
                     imageURL: imageURL.isEmpty ? nil : imageURL)
-                EnhancedAudioManager.shared.play(
+                AudioManager.shared.play(
                     episode: episode, audioURL: audioURL,
                     imageURL: imageURL.isEmpty ? nil : imageURL)
             }

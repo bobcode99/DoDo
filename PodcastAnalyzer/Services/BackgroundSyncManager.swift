@@ -587,7 +587,7 @@ extension BackgroundSyncManager {
     }
     guard !settings.isEmpty else { return }
 
-    let audioManager = EnhancedAudioManager.shared
+    let audioManager = AudioManager.shared
     // Oldest first, so a show set to "top" ends up with its newest episode
     // nearest the front rather than buried under the rest of the batch.
     for detail in details.reversed() {

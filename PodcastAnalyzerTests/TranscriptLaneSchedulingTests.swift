@@ -1,11 +1,3 @@
-//
-//  TranscriptLaneSchedulingTests.swift
-//  PodcastAnalyzerTests
-//
-//  On-device jobs share the process-wide recognizer cap, so only one runs at a
-//  time; remote (Yap) jobs run beside it in their own lane.
-//
-
 import Testing
 @testable import PodcastAnalyzer
 

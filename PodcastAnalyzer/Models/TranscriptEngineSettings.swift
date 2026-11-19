@@ -45,8 +45,6 @@ enum TranscriptEngine: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Jobs in the same lane compete for one resource: this device's speech
-    /// recognizers and memory, or the Yap server's queue.
     enum Lane: Hashable { case onDevice, remote }
 
     var lane: Lane { self == .yapServer ? .remote : .onDevice }

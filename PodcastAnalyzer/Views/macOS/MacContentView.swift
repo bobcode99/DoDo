@@ -29,7 +29,7 @@ enum MacSidebarItem: String, CaseIterable, Identifiable, Hashable {
 
 struct MacContentView: View {
   // @Observable singletons: use computed properties for read-only access
-  private var audioManager: EnhancedAudioManager { .shared }
+  private var audioManager: AudioManager { .shared }
   private var notificationManager: NotificationNavigationManager { .shared }
   // importManager needs @State because $binding syntax is required for sheet
   @State private var importManager = PodcastImportManager.shared

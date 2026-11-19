@@ -167,8 +167,6 @@ public actor TranscriptService {
 
   // MARK: - Internal helpers
 
-  /// Reserves the target locale, leaving other reservations alone: another job
-  /// or the Settings model download may be using them.
   func reserveTargetLocale() async throws {
     let reserved = await AssetInventory.reservedLocales
     let target = targetLocale.identifier(.bcp47)

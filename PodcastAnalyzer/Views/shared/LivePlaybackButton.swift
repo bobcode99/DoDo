@@ -2,9 +2,6 @@
 //  LivePlaybackButton.swift
 //  PodcastAnalyzer
 //
-//  Unified play button component that directly observes EnhancedAudioManager
-//  for live playback state - no polling needed.
-//
 
 import SwiftUI
 
@@ -59,7 +56,7 @@ struct LivePlaybackButton: View {
 
   // MARK: - Live State from AudioManager
 
-  private var audioManager: EnhancedAudioManager { .shared }
+  private var audioManager: AudioManager { .shared }
 
   /// Unique key for this episode (matches episodeKey format)
   private var episodeKey: String {

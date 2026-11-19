@@ -51,12 +51,12 @@ EpisodeDetailView
     ↓
 EpisodeDetailViewModel.playAction()
     ↓
-EnhancedAudioManager.play(episode, audioURL, startTime, imageURL)
+AudioManager.play(episode, audioURL, startTime, imageURL)
 ```
 
 ### Step 2: Automatic Position Broadcasting
 ```swift
-EnhancedAudioManager (every 5 seconds during playback)
+AudioManager (every 5 seconds during playback)
     ↓
 postPlaybackPositionUpdate()
     ↓

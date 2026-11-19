@@ -121,7 +121,7 @@ struct EpisodeRowView: View {
   /// contextMenu.playNext). The reactive playing-indicator subview observes
   /// `isPlaying` / `currentEpisode` itself, so reading `.shared` here does
   /// not register the row as an audio-manager dependency.
-  private var audioManager: EnhancedAudioManager { .shared }
+  private var audioManager: AudioManager { .shared }
   private var transcriptManager: TranscriptManager { .shared }
   private let applePodcastService = ApplePodcastService()
   @State private var shareTask: Task<Void, Never>?
@@ -666,17 +666,12 @@ private struct EpisodeRowTranscriptIndicator: View {
 
 // MARK: - Playing Indicator
 
-/// Tiny overlay that shows the playing / paused glyph when this row's
-/// episode is the one loaded in `EnhancedAudioManager`. Extracting it from
-/// `EpisodeRowView` is a performance win: only this subview re-renders when
-/// `audioManager.isPlaying` or `audioManager.currentEpisode` change, instead
-/// of every visible row.
 private struct EpisodeRowPlayingIndicator: View {
   @ScaledMetric private var glyphSize: Double = 12
   let episodeTitle: String
   let podcastTitle: String
 
-  private var audioManager: EnhancedAudioManager { .shared }
+  private var audioManager: AudioManager { .shared }
 
   private var isPlayingThisEpisode: Bool {
     guard let currentEpisode = audioManager.currentEpisode else { return false }

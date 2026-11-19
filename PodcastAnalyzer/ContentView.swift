@@ -30,7 +30,7 @@ struct ContentView: View {
 // swiftlint:disable:next type_name
 struct iOSContentView: View { // "iOS" keeps Apple's casing
   // Access singletons directly without @State to avoid unnecessary observation overhead
-  private var audioManager: EnhancedAudioManager { .shared }
+  private var audioManager: AudioManager { .shared }
   // importManager needs @State because $binding syntax is required for sheet
   @State private var importManager = PodcastImportManager.shared
   private var notificationManager: NotificationNavigationManager { .shared }
@@ -130,9 +130,6 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
       }
     }
     .task {
-      // Surface playback failures from EnhancedAudioManager (offline with no
-      // local copy, dead URL, corrupt audio) as an in-app alert, so users don't
-      // see the system "Cellular Data Is Turned Off" prompt AVPlayer would show.
       for await notification in NotificationCenter.default.notifications(
         named: .audioPlaybackUnavailable)
       {
@@ -186,7 +183,7 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
       // (restored from UserDefaults) so we still have the description and metadata.
       // Only when it *is* that episode: a shared link to anything else showed the
       // playing episode's description and date under the shared one's title.
-      let currentEp = EnhancedAudioManager.shared.currentEpisode.flatMap {
+      let currentEp = AudioManager.shared.currentEpisode.flatMap {
         $0.title == target.episodeTitle && $0.podcastTitle == target.podcastTitle ? $0 : nil
       }
       let episode = PodcastEpisodeInfo(

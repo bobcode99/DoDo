@@ -42,7 +42,7 @@ struct AutoPlayNextTests {
 
     @Test("The next episode is the first in Up Next order")
     func picksFirstInOrder() {
-        let next = EnhancedAudioManager.nextAutoPlayEpisode(
+        let next = AudioManager.nextAutoPlayEpisode(
             from: [episode("A"), episode("B"), episode("C")],
             excluding: "Show\u{1F}Current", isCompleted: { _ in false }
         )
@@ -51,7 +51,7 @@ struct AutoPlayNextTests {
 
     @Test("The episode that just ended is never picked again")
     func skipsJustEnded() {
-        let next = EnhancedAudioManager.nextAutoPlayEpisode(
+        let next = AudioManager.nextAutoPlayEpisode(
             from: [episode("A"), episode("B")],
             excluding: episode("A").id, isCompleted: { _ in false }
         )
@@ -60,7 +60,7 @@ struct AutoPlayNextTests {
 
     @Test("An episode finished since the list was saved is skipped")
     func skipsFinishedSinceSaved() {
-        let next = EnhancedAudioManager.nextAutoPlayEpisode(
+        let next = AudioManager.nextAutoPlayEpisode(
             from: [episode("A"), episode("B"), episode("C")],
             excluding: nil, isCompleted: { ["A", "B"].contains($0.title) }
         )
@@ -73,7 +73,7 @@ struct AutoPlayNextTests {
         (["A", "B"], ["A", "B"]),           // everything already finished
     ])
     func nothingLeft(titles: [String], finished: [String]) {
-        let next = EnhancedAudioManager.nextAutoPlayEpisode(
+        let next = AudioManager.nextAutoPlayEpisode(
             from: titles.map { episode($0) },
             excluding: episode("Current").id, isCompleted: { finished.contains($0.title) }
         )
@@ -87,8 +87,8 @@ struct AutoPlayNextTests {
         let defaults = freshDefaults()
         let saved = [episode("A", podcast: "One"), episode("B", podcast: "Two")]
 
-        EnhancedAudioManager.saveAutoPlayCandidates(saved, to: defaults)
-        let restored = EnhancedAudioManager.loadAutoPlayCandidates(from: defaults)
+        AudioManager.saveAutoPlayCandidates(saved, to: defaults)
+        let restored = AudioManager.loadAutoPlayCandidates(from: defaults)
 
         #expect(restored.map(\.id) == saved.map(\.id))
         let first = try #require(restored.first)
@@ -101,27 +101,27 @@ struct AutoPlayNextTests {
 
     @Test("A first launch with nothing saved has no candidates")
     func nothingSaved() {
-        #expect(EnhancedAudioManager.loadAutoPlayCandidates(from: freshDefaults()).isEmpty)
+        #expect(AudioManager.loadAutoPlayCandidates(from: freshDefaults()).isEmpty)
     }
 
     @Test("Unreadable saved candidates load as none instead of crashing")
     func corruptSaved() {
         let defaults = freshDefaults()
         defaults.set(Data("not json".utf8), forKey: "autoPlayCandidates")
-        #expect(EnhancedAudioManager.loadAutoPlayCandidates(from: defaults).isEmpty)
+        #expect(AudioManager.loadAutoPlayCandidates(from: defaults).isEmpty)
     }
 
     @Test("Updating the candidates in the player saves them for the next launch")
     func playerSavesOnUpdate() {
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
         let previous = manager.autoPlayCandidates
         defer { manager.updateAutoPlayCandidates(previous) }  // the host's real settings
 
         manager.updateAutoPlayCandidates([episode("X"), episode("Y")])
-        #expect(EnhancedAudioManager.loadAutoPlayCandidates().map(\.title) == ["X", "Y"])
+        #expect(AudioManager.loadAutoPlayCandidates().map(\.title) == ["X", "Y"])
 
         manager.removeFromAutoPlayCandidates(episode("X").id)
-        #expect(EnhancedAudioManager.loadAutoPlayCandidates().map(\.title) == ["Y"],
+        #expect(AudioManager.loadAutoPlayCandidates().map(\.title) == ["Y"],
                 "an episode that finished must not come back after a relaunch")
     }
 
@@ -164,7 +164,7 @@ struct AutoPlayNextTests {
         try withCoordinator { coordinator in
             coordinator.savePlaybackPosition(update: update("A", position: 1800))
 
-            let next = EnhancedAudioManager.nextAutoPlayEpisode(
+            let next = AudioManager.nextAutoPlayEpisode(
                 from: [episode("A"), episode("B")], excluding: episode("Current").id,
                 isCompleted: { PlaybackStateCoordinator.isCompleted(podcastTitle: $0.podcastTitle, episodeTitle: $0.title) }
             )

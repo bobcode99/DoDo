@@ -2,17 +2,9 @@
 //  NowPlayingLaunchProbe.swift
 //  PodcastAnalyzer
 //
-//  TEMPORARY device probe (DEBUG, iOS). Records every launch signal the system
-//  can hand the app, to check whether opening from system Now Playing (Dynamic
-//  Island, Control Center, Lock Screen) differs from tapping the app icon.
-//  Also tags Now Playing with the show's App Entity (iOS 27) to see whether a
-//  tap is routed through ProbeOpenPodcastIntent. Output: Documents/np-probe.txt.
-//  Delete this file and its `NowPlayingLaunchProbe` hooks after the test.
-//
 
 #if DEBUG && os(iOS)
 import AppIntents
-import MediaPlayer
 import UIKit
 
 nonisolated enum NowPlayingLaunchProbe {
@@ -59,16 +51,12 @@ nonisolated enum NowPlayingLaunchProbe {
   }
 
   @MainActor
-  static func addEntityIdentifier(to info: inout [String: Any], podcastTitle: String) {
-    guard #available(iOS 27.0, *),
-          let rssUrl = PlaybackStateCoordinator.shared?.feedURL(forPodcastTitle: podcastTitle),
-          let id = MPAppEntityIdentifier(
-            entityIdentifier: EntityIdentifier(for: PodcastAppEntity.self, identifier: rssUrl))
-    else {
+  static func entityIdentifiers(forPodcastTitle podcastTitle: String) -> [EntityIdentifier] {
+    guard let rssUrl = PlaybackStateCoordinator.shared?.feedURL(forPodcastTitle: podcastTitle) else {
       log("entity id not set for \(podcastTitle)")
-      return
+      return []
     }
-    info[MPNowPlayingInfoPropertyAppEntityIdentifiers] = [id]
+    return [EntityIdentifier(for: PodcastAppEntity.self, identifier: rssUrl)]
   }
 }
 

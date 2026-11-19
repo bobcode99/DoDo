@@ -206,9 +206,8 @@ struct TrendingEpisodeContextMenu: View {
       predicate: #Predicate { $0.id == key }
     )
     if let model = try? modelContext.fetch(descriptor).first {
-      // Pause before marking: see EnhancedAudioManager.pauseIfCurrent.
       if !model.isCompleted {
-        EnhancedAudioManager.shared.pauseIfCurrent(episodeId: key)
+        AudioManager.shared.pauseIfCurrent(episodeId: key)
       }
       model.setCompleted(!model.isCompleted)
       // Match every other Mark as Played: a played episode restarts next time.
@@ -241,7 +240,7 @@ struct TrendingEpisodeContextMenu: View {
       duration: nil,
       guid: nil
     )
-    EnhancedAudioManager.shared.playNext(playbackEpisode)
+    AudioManager.shared.playNext(playbackEpisode)
   }
 
   private func startDownload() {

@@ -327,10 +327,8 @@ struct PodcastAnalyzerApp: App {
       case .background:
         // Land any debounced Up Next queue write before the process can be
         // suspended and lose it.
-        PlaybackStateCoordinator.shared?.flushQueueWrites(EnhancedAudioManager.shared.queue)
+        PlaybackStateCoordinator.shared?.flushQueueWrites(AudioManager.shared.queue)
         #if os(iOS)
-        // Saves and Up Next changes made this session reach the watch's
-        // download list here rather than on every save.
         PhoneWatchSession.shared.refreshLibrary()
         #endif
         // App going to background - stop foreground timer, schedule background task
@@ -349,8 +347,8 @@ struct PodcastAnalyzerApp: App {
         // Only while playing: a paused episode already pushed on pause/seek, and
         // re-posting its in-memory position here stamps it "newest" — so a device
         // that merely had the episode loaded overwrote progress made elsewhere.
-        if EnhancedAudioManager.shared.isPlaying {
-          EnhancedAudioManager.shared.syncPlaybackProgressNow()
+        if AudioManager.shared.isPlaying {
+          AudioManager.shared.syncPlaybackProgressNow()
         }
       case .inactive:
         break

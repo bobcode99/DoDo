@@ -34,7 +34,7 @@ final class HomeViewModel {
   /// Number of in-progress (Continue Listening) episodes in the Up Next list,
   /// excluding the currently playing episode.  Used by the view to show the section subtitle.
   var continueListeningCount: Int {
-    let nowPlayingId = EnhancedAudioManager.shared.currentEpisode?.id
+    let nowPlayingId = AudioManager.shared.currentEpisode?.id
     return scoredUpNextEpisodes.count { scored in
       guard scored.episode.id != nowPlayingId else { return false }
       if case .inProgress = scored.reason { return true }
@@ -241,21 +241,15 @@ final class HomeViewModel {
     startCurrentEpisodeObserver()
   }
 
-  /// Observe `EnhancedAudioManager` for changes that reorder Up Next and reload it.
-  ///
-  /// Tracks the queue as well as the current episode: queued episodes lead the
-  /// Up Next list, so a Play Next / Add to Queue / remove has to be reflected
-  /// immediately — otherwise the row only appears at the next unrelated reload
-  /// and the menu action looks like it did nothing.
   private func startCurrentEpisodeObserver() {
     withObservationTracking {
-      _ = EnhancedAudioManager.shared.currentEpisode
-      _ = EnhancedAudioManager.shared.queue
+      _ = AudioManager.shared.currentEpisode
+      _ = AudioManager.shared.queue
     } onChange: { [weak self] in
       Task { @MainActor [weak self] in
         guard let self else { return }
-        let newId = EnhancedAudioManager.shared.currentEpisode?.id
-        let newQueueIds = EnhancedAudioManager.shared.queue.map(\.id)
+        let newId = AudioManager.shared.currentEpisode?.id
+        let newQueueIds = AudioManager.shared.queue.map(\.id)
         if newId != self.lastCurrentEpisodeId || newQueueIds != self.lastQueueIds {
           self.lastCurrentEpisodeId = newId
           self.lastQueueIds = newQueueIds
@@ -289,7 +283,7 @@ final class HomeViewModel {
   /// when `loadAll()` lands.
   private func seedUpNextWithCurrentEpisode(context: ModelContext) {
     guard !hasLoadedUpNext, upNextEpisodes.isEmpty else { return }
-    let audioManager = EnhancedAudioManager.shared
+    let audioManager = AudioManager.shared
     audioManager.restoreLastEpisode()  // idempotent; ContentView may not have run it yet
     guard let current = audioManager.currentEpisode else { return }
     let key = Self.makeEpisodeKey(podcastTitle: current.podcastTitle, episodeTitle: current.title)
@@ -507,7 +501,7 @@ extension HomeViewModel {
     modelsByKey: [String: EpisodeDownloadModel],
     currentKey: String?
   ) -> [LibraryEpisode] {
-    let queuedEpisodes = EnhancedAudioManager.shared.queue
+    let queuedEpisodes = AudioManager.shared.queue
     guard !queuedEpisodes.isEmpty else { return result }
     var queuedRows: [LibraryEpisode] = []
     for (index, playbackEpisode) in queuedEpisodes.enumerated() {
@@ -549,7 +543,7 @@ extension HomeViewModel {
     for scored in allScored { scoredByKey[scored.id] = scored }
 
     // Now-playing key (pinned to position 0 below).
-    let currentEpisode = EnhancedAudioManager.shared.currentEpisode
+    let currentEpisode = AudioManager.shared.currentEpisode
     let currentKey: String? = currentEpisode.map {
       Self.makeEpisodeKey(podcastTitle: $0.podcastTitle, episodeTitle: $0.title)
     }
@@ -608,7 +602,7 @@ extension HomeViewModel {
     logger.info("Loaded \(self.upNextEpisodes.count) up-next episodes (inProgress=\(inProgressCount))")
 
     // Populate auto-play candidates from up next episodes, excluding the currently playing episode
-    let currentPlayingId = EnhancedAudioManager.shared.currentEpisode?.id
+    let currentPlayingId = AudioManager.shared.currentEpisode?.id
     let autoPlayEpisodes = upNextEpisodes.compactMap { episode -> PlaybackEpisode? in
       guard episode.id != currentPlayingId else { return nil }
       guard let audioURL = episode.episodeInfo.audioURL else { return nil }
@@ -625,7 +619,7 @@ extension HomeViewModel {
       )
     }
     // Replace (not append) so the scored Up Next order is authoritative
-    EnhancedAudioManager.shared.updateAutoPlayCandidates(autoPlayEpisodes)
+    AudioManager.shared.updateAutoPlayCandidates(autoPlayEpisodes)
   }
 
   private static func makeEpisodeKey(podcastTitle: String, episodeTitle: String) -> String {
@@ -653,7 +647,7 @@ extension HomeViewModel {
     // near the end resumed from wherever it was when Home loaded.
     let startTime = PlaybackStateCoordinator.savedPlaybackPosition(
       podcastTitle: episode.podcastTitle, episodeTitle: episode.episodeInfo.title)
-    EnhancedAudioManager.shared.play(
+    AudioManager.shared.play(
       episode: playbackEpisode,
       audioURL: audioURL,
       startTime: startTime,
@@ -1044,7 +1038,7 @@ extension HomeViewModel {
       // position, and that write must land before the played flag is set or it
       // reads as a replay and clears it again.
       if !model.isCompleted {
-        EnhancedAudioManager.shared.pauseIfCurrent(episodeId: key)
+        AudioManager.shared.pauseIfCurrent(episodeId: key)
       }
       model.setCompleted(!model.isCompleted)
       model.lastPlaybackPosition = 0

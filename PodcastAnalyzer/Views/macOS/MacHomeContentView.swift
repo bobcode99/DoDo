@@ -292,7 +292,7 @@ struct MacHomeContentView: View {
 
   private func upNextContextMenu(for episode: LibraryEpisode) -> UpNextContextMenu {
     let checker = EpisodeStatusChecker(episode: episode)
-    let isQueued = EnhancedAudioManager.shared.queue.contains { $0.id == episode.id }
+    let isQueued = AudioManager.shared.queue.contains { $0.id == episode.id }
     return UpNextContextMenu(
       episode: episode,
       isStarred: episode.isStarred,
@@ -303,11 +303,11 @@ struct MacHomeContentView: View {
       onTogglePlayed: { viewModel.togglePlayed(for: episode) },
       onPlayNext: {
         guard let playbackEpisode = PlaybackEpisode(episode) else { return }
-        EnhancedAudioManager.shared.playNext(playbackEpisode)
+        AudioManager.shared.playNext(playbackEpisode)
       },
       onAddToQueue: {
         guard let playbackEpisode = PlaybackEpisode(episode) else { return }
-        EnhancedAudioManager.shared.addToQueue(playbackEpisode)
+        AudioManager.shared.addToQueue(playbackEpisode)
       },
       onDownload: {
         DownloadManager.shared.downloadEpisode(
@@ -338,7 +338,7 @@ struct MacHomeContentView: View {
       onRemoveFromQueue: isQueued
         ? {
           guard let playbackEpisode = PlaybackEpisode(episode) else { return }
-          EnhancedAudioManager.shared.removeFromQueue(playbackEpisode)
+          AudioManager.shared.removeFromQueue(playbackEpisode)
         }
         : nil,
       onDismissSuggestion: { viewModel.dismissFromUpNext(episode) }

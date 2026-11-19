@@ -6,13 +6,6 @@
 //  are → the Library and Up Next show it as started → finishing it marks it
 //  played → replaying it resets that.
 //
-//  Everything runs through `PlaybackStateCoordinator.savePlaybackPosition`,
-//  which is the single write path for playback progress: `EnhancedAudioManager`
-//  posts `.playbackPositionDidUpdate` on every tick, pause, and seek, and the
-//  coordinator turns that into SwiftData state. Tests call it directly rather
-//  than posting the notification, because every live coordinator in the process
-//  — including the host app's, backed by the real store — observes that name.
-//
 
 import Foundation
 import SwiftData

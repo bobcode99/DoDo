@@ -427,7 +427,7 @@ stateDiagram-v2
 ```
 
 ### Key Implementation Details
-- **Manager**: `EnhancedAudioManager.shared` (Singleton, @Observable)
+- **Manager**: `AudioManager.shared` (Singleton, @Observable)
 - **Player**: AVPlayer with AVAudioSession for background playback
 - **Remote Controls**: MediaPlayer framework for lock screen/AirPods/CarPlay
 - **Queue**:
@@ -442,7 +442,7 @@ stateDiagram-v2
   - SwiftData: Per-episode playback progress
 
 ### Code Location
-- `PodcastAnalyzer/Services/EnhancedAudioManager.swift`
+- `PodcastAnalyzer/Services/AudioManager.swift`
 
 ---
 
@@ -578,14 +578,14 @@ All major services use the singleton pattern for global state management:
 ```swift
 DownloadManager.shared
 TranscriptManager.shared
-EnhancedAudioManager.shared
+AudioManager.shared
 CloudAIService.shared
 FileStorageManager.shared
 ```
 
 ### Concurrency Models
 - **Actors**: `TranscriptService`, `FileStorageManager` (thread-safe async operations)
-- **@Observable**: `DownloadManager`, `TranscriptManager`, `EnhancedAudioManager` (SwiftUI reactive updates)
+- **@Observable**: `DownloadManager`, `TranscriptManager`, `AudioManager` (SwiftUI reactive updates)
 - **@MainActor**: `CloudAIService` (UI-bound operations)
 
 ### State Persistence
@@ -634,7 +634,7 @@ All state machines include explicit error states and recovery paths:
 - `PodcastAnalyzer/Services/TranscriptManager.swift` - Transcript job management
 - `PodcastAnalyzer/Services/TranscriptService.swift` - Speech framework integration
 - `PodcastAnalyzer/Services/CloudAIService.swift` - AI analysis orchestration
-- `PodcastAnalyzer/Services/EnhancedAudioManager.swift` - Playback engine
+- `PodcastAnalyzer/Services/AudioManager.swift` - Playback engine
 - `PodcastAnalyzer/Services/FileStorageManager.swift` - File I/O operations
 
 ### Models

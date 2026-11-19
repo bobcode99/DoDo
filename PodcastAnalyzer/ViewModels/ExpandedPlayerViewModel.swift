@@ -31,7 +31,7 @@ final class ExpandedPlayerViewModel {
   var groupedSentences: [TranscriptSentence] = []
 
   // Observable singletons — NOT @ObservationIgnored so SwiftUI can observe through them
-  private let audioManager = EnhancedAudioManager.shared
+  private let audioManager = AudioManager.shared
   private let downloadManager = DownloadManager.shared
   private let subtitleSettings = SubtitleSettingsManager.shared
 
@@ -269,7 +269,7 @@ final class ExpandedPlayerViewModel {
     // pause has to land before the flag is set, or the position it writes
     // reads as a replay and clears the flag again.
     if isCompleted {
-      EnhancedAudioManager.shared.pauseIfCurrent(episodeId: model.id)
+      AudioManager.shared.pauseIfCurrent(episodeId: model.id)
     }
     model.setCompleted(isCompleted)
     // Reset in both directions: played means "start over next time", unplayed

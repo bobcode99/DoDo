@@ -2,9 +2,6 @@
 //  PodcastPlaybackOverrides.swift
 //  PodcastAnalyzer
 //
-//  Per-show playback settings, read out of SwiftData and handed to
-//  `EnhancedAudioManager` as a plain value so the audio layer needs no store.
-//
 
 import Foundation
 

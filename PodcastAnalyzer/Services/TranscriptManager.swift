@@ -551,8 +551,6 @@ class TranscriptManager {
 
   // MARK: - Processing
 
-  /// Index of the first pending job whose lane has room, or nil when every
-  /// pending job's lane is full.
   static func nextRunnable(
     pending: [TranscriptEngine.Lane], running: [TranscriptEngine.Lane]
   ) -> Int? {
@@ -567,8 +565,6 @@ class TranscriptManager {
       running: Array(runningJobs.values)
     ) {
       let job = pendingJobs.remove(at: index)
-      // Resolved once so the lane checked here is the engine the job runs on,
-      // even if the Settings default changes before the task starts.
       let engine = job.engine ?? Self.defaultEngine
       runningJobs[job.id] = engine.lane
       isProcessing = true

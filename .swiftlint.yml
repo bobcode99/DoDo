@@ -146,3 +146,10 @@ custom_rules:
     excluded: ".*Tests/.*"
     message: "Pass .main, or form the closure in a nonisolated function: a nil queue runs a @MainActor-inferred closure off the main thread and crashes."
     severity: error
+
+  media_player_now_playing:
+    name: "Media Player Now Playing API"
+    regex: '\b(MPNowPlayingInfoCenter|MPRemoteCommandCenter)\b'
+    match_kinds: [identifier, typeidentifier]
+    message: "Use the NowPlaying framework (MediaSessionRepresentable). Mixing it with MPNowPlayingInfoCenter or MPRemoteCommandCenter is undefined behavior."
+    severity: error

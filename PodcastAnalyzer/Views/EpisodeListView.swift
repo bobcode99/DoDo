@@ -455,13 +455,7 @@ struct EpisodeListView: View {
     #endif
     .toolbar {
       #if os(iOS)
-      if #available(iOS 27, *) {
-        // The system's own overflow (•••) button — same glyph, placement and
-        // accessibility label as every other app, no hand-rolled Menu.
-        ToolbarOverflowMenu { showActionsMenu }
-      } else {
-        moreMenuItem
-      }
+      ToolbarOverflowMenu { showActionsMenu }
       #else
       moreMenuItem
       #endif
@@ -744,7 +738,7 @@ extension EpisodeListView {
     // so seeking a fresh player item there would stop it immediately.
     let startTime = (model?.isCompleted ?? false) ? 0 : (model?.lastPlaybackPosition ?? 0)
 
-    EnhancedAudioManager.shared.play(
+    AudioManager.shared.play(
       episode: PlaybackEpisode(
         id: key,
         title: episode.title,

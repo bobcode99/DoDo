@@ -1,12 +1,3 @@
-//
-//  AppleWatchSettingsView.swift
-//  PodcastAnalyzer
-//
-//  What DoDo puts on the Apple Watch, in the layout of the Watch app's own
-//  Podcasts page. The system Watch app only hosts static settings bundles, and
-//  this screen needs the user's shows, so it lives here instead.
-//
-
 #if os(iOS)
 
 import SwiftData
@@ -125,8 +116,6 @@ private struct WatchShowRow: View {
         CachedArtworkImage(urlString: podcast.imageURL, size: 36, cornerRadius: 6)
         Text(podcast.title)
           .lineLimit(stacked ? nil : 2)
-          // The picker below carries the title as its label, so VoiceOver
-          // reads the row once: show name, then count.
           .accessibilityHidden(true)
       }
       if !stacked {
@@ -148,7 +137,6 @@ private struct WatchShowRow: View {
   }
 }
 
-/// Subscribed shows not yet on the watch. Tapping one sends its newest episode.
 private struct AddWatchShowsView: View {
   @Environment(\.modelContext) private var modelContext
   @Query(
@@ -194,9 +182,6 @@ private struct AddWatchShowsView: View {
 }
 
 private enum AppleWatchSettingsPreviewData {
-  /// Two shows already on the watch, one with a title long enough to wrap, and
-  /// one left for Choose Shows. Previews have no paired watch, so the page
-  /// also shows its "isn't on your watch" card, as it would for real.
   static let shows: [PodcastInfoModel] = [
     ("Signal & Noise", 1),
     ("The Morning Commute Briefing With a Show Title Long Enough to Wrap", 2),
@@ -232,9 +217,6 @@ private enum AppleWatchSettingsPreviewData {
   .modelContainer(AppleWatchSettingsPreviewData.container)
 }
 
-/// What the hand-built row exists for. Flip the canvas's Dynamic Type variants:
-/// up to XXX Large the count stays on the title's line; at the accessibility
-/// sizes the row stacks so the long title is never cut to a word.
 #Preview("Show rows") {
   List(AppleWatchSettingsPreviewData.shows.filter { $0.watchEpisodeCount > 0 }) { podcast in
     WatchShowRow(podcast: podcast)

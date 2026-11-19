@@ -32,7 +32,7 @@ struct MiniPlayerBar: View {
   @Environment(\.modelContext) private var modelContext
   @Environment(\.tabNavigationCoordinator) private var coordinator
   // Access singleton directly without @State to avoid unnecessary observation overhead
-  private var audioManager: EnhancedAudioManager { .shared }
+  private var audioManager: AudioManager { .shared }
   @State private var showExpandedPlayer = false
   @State private var deferredNavigation: ExpandedPlayerNavigation = .none
 
@@ -279,7 +279,7 @@ struct MiniPlayerBar: View {
 /// time-observer ticks (~4×/sec during playback) re-render just this view
 /// instead of the whole MiniPlayerBar accessory.
 private struct MiniPlayerProgressBar: View {
-  private var audioManager: EnhancedAudioManager { .shared }
+  private var audioManager: AudioManager { .shared }
 
   private var progress: Double {
     guard audioManager.duration > 0 else { return 0 }

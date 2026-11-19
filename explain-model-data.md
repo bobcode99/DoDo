@@ -125,7 +125,7 @@ Holds `podcastInfo` (a `PodcastInfo` struct: full RSS snapshot with all episodes
 
 ```
 User plays audio
-  → EnhancedAudioManager updates EpisodeDownloadModel (local)
+  → AudioManager updates EpisodeDownloadModel (local)
       → PlaybackProgressSyncCoordinator.push() copies slice → PlaybackProgressModel (cloud)
           → CloudKit uploads → other devices import
               → NSPersistentStoreRemoteChange fires there

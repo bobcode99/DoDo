@@ -24,9 +24,6 @@ struct UpNextContextMenu: View {
   let onCancelDownload: () -> Void
   let onDeleteDownload: () -> Void
   let onRetryDownload: () -> Void
-  /// Optional "Remove from Queue". Non-nil only when this episode is actually
-  /// in `EnhancedAudioManager.queue` — the caller decides, because the menu
-  /// itself has no business observing the player.
   var onRemoveFromQueue: (() -> Void)?
   /// Optional "Not Interested". Hides the episode from the Up Next
   /// *suggestions* without marking it played; replaying resurfaces it because

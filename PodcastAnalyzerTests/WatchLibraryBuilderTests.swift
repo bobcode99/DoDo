@@ -1,10 +1,3 @@
-//
-//  WatchLibraryBuilderTests.swift
-//  PodcastAnalyzerTests
-//
-//  What the phone tells the Apple Watch to keep downloaded.
-//
-
 #if os(iOS)
 
 import Foundation
@@ -43,12 +36,10 @@ struct WatchLibraryBuilderTests {
         rssUrl: "https://example.com/other.xml", imageURL: "", language: "en"),
       lastUpdated: .now, isSubscribed: true)
     context.insert(unchosen)
-    // Newest episode already played: the watch should get the next two instead.
     context.insert(
       EpisodeDownloadModel(episodeTitle: "E3", podcastTitle: "Show", audioURL: "https://example.com/E3.mp3", isCompleted: true))
     context.insert(
       EpisodeDownloadModel(episodeTitle: "Kept", podcastTitle: "Saved Show", audioURL: "https://example.com/k.mp3", isStarred: true))
-    // Saved and also in the show's list: must not appear twice.
     context.insert(
       EpisodeDownloadModel(episodeTitle: "E1", podcastTitle: "Show", audioURL: "https://example.com/E1.mp3", isStarred: true))
     try context.save()

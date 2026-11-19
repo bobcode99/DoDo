@@ -251,12 +251,6 @@ final class LibraryViewModel {
     progressTimer = nil
   }
 
-  /// Listen for playback position updates posted by `EnhancedAudioManager`
-  /// (every 5s during playback, on pause/seek, and at end-of-episode) and
-  /// update the matching `LibraryEpisode` in each visible array. The structs
-  /// are immutable snapshots, so we rebuild them in place with the fresh
-  /// playback fields — the @Observable array reassignment triggers a row
-  /// re-render in any list currently on screen.
   private func observePlaybackPositionUpdates() {
     playbackPositionTask?.cancel()
     playbackPositionTask = Task { [weak self] in
@@ -1201,7 +1195,7 @@ final class LibraryViewModel {
         guid: episode.episodeInfo.guid
       )
     }
-    EnhancedAudioManager.shared.updateAutoPlayCandidates(playbackEpisodes)
+    AudioManager.shared.updateAutoPlayCandidates(playbackEpisodes)
     logger.info("Updated auto-play candidates with \(playbackEpisodes.count) unplayed episodes")
   }
 

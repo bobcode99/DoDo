@@ -2,8 +2,6 @@
 //  PlaybackStateCoordinator.swift
 //  PodcastAnalyzer
 //
-//  Coordinates playback position updates between EnhancedAudioManager and SwiftData
-//
 
 import Foundation
 import SwiftData
@@ -77,11 +75,6 @@ class PlaybackStateCoordinator {
 
   // MARK: - Feed Lookup
 
-  /// RSS URL for a subscribed podcast, by title.
-  ///
-  /// Lives here rather than on `EnhancedAudioManager` because that type has no
-  /// SwiftData dependency and is better off keeping none — this coordinator is
-  /// already its persistence collaborator.
   func feedURL(forPodcastTitle title: String) -> String? {
     guard let context = modelContext else { return nil }
     var descriptor = FetchDescriptor<PodcastInfoModel>(
@@ -122,9 +115,6 @@ class PlaybackStateCoordinator {
 
   // MARK: - Queue Persistence
 
-  /// Debounced. The queue lives in memory on `EnhancedAudioManager`, so a
-  /// delayed write costs nothing until the app is killed — and `flushQueueWrites`
-  /// covers backgrounding, which is the case that actually matters.
   func saveQueue(_ queue: [PlaybackEpisode]) {
     queueWriteTask?.cancel()
     queueWriteTask = Task { [weak self] in

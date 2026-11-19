@@ -1,13 +1,3 @@
-//
-//  WatchLibraryBuilder.swift
-//  PodcastAnalyzer
-//
-//  Decides what the Apple Watch should hold: the first few Up Next episodes,
-//  Saved, and each chosen show's newest episodes, minus anything already
-//  played. Built here because the phone already has every feed and the played
-//  state; the watch would otherwise fetch each feed itself on a wrist battery.
-//
-
 #if os(iOS)
 
 import Foundation
@@ -15,7 +5,6 @@ import SwiftData
 
 @MainActor
 enum WatchLibraryBuilder {
-  /// The two global choices on the Apple Watch settings screen.
   enum Keys {
     static let upNextCount = "watchUpNextEpisodeCount"
     static let includesSaved = "watchIncludesSaved"
@@ -78,7 +67,6 @@ enum WatchLibraryBuilder {
     }
     var seen = Set<String>()
     let downloads = candidates.filter { seen.insert(key($0)).inserted }.prefix(downloadLimit).map {
-      // Show notes are most of an episode's bytes and never shown on the wrist.
       var episode = $0
       episode.episodeDescription = nil
       return episode
@@ -92,8 +80,6 @@ enum WatchLibraryBuilder {
     )
   }
 
-  /// The project-wide composite key (see CLAUDE.md). `PlaybackEpisode.id` is
-  /// not always that key, so dedupe and played checks go through this.
   static func key(_ episode: PlaybackEpisode) -> String {
     "\(episode.podcastTitle)\u{1F}\(episode.title)"
   }
