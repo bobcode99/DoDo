@@ -11,6 +11,7 @@ import Foundation
 import Testing
 @testable import DoDoWatch
 
+@MainActor
 @Suite("Up Next on the watch")
 struct UpNextMergeTests {
 
@@ -43,6 +44,7 @@ struct UpNextMergeTests {
     }
 }
 
+@MainActor
 @Suite("Phone context")
 struct PhoneContextTests {
 
@@ -86,6 +88,7 @@ struct PhoneContextTests {
     }
 }
 
+@MainActor
 @Suite("Watch episode")
 struct WatchPlayableEpisodeTests {
 
@@ -129,6 +132,7 @@ struct WatchPlayableEpisodeTests {
     }
 }
 
+@MainActor
 @Suite("Hand-off to iPhone")
 struct HandOffTests {
 
