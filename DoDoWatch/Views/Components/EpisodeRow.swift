@@ -2,22 +2,15 @@
 //  EpisodeRow.swift
 //  DoDoWatch
 //
-//  How one episode reads in a list: title, then played / time left / date,
-//  with Saved and Downloaded marks on the trailing edge. `card` is the larger
-//  Home variant that leads with the show.
-//
 
 import SwiftUI
 
-/// Everything a row shows beyond the episode itself, gathered by `EpisodeRows`
-/// from one query per list rather than one per row.
 struct EpisodeStatus {
   var position: TimeInterval = 0
   var duration: TimeInterval = 0
   var isPlayed = false
   var isSaved = false
   var isDownloaded = false
-  /// 0…1 while a download runs.
   var downloadFraction: Double?
 }
 
@@ -108,7 +101,6 @@ struct EpisodeRow: View {
     return total > 0 ? Text("\(date) · \(length)") : date
   }
 
-  /// "48 min", "1 hr 5 min": the precision a wrist glance needs.
   private static func minutes(_ seconds: TimeInterval) -> String {
     Duration.seconds(max(seconds, 60)).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
   }

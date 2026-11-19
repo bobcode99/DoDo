@@ -17,7 +17,6 @@ struct WatchPlayableEpisode: Identifiable, Hashable, Codable, Sendable {
   /// Set once the episode is on disk; playback prefers it over the network.
   var localPath: String?
   var pubDate: Date?
-  /// Seconds, from the feed. The player's own duration wins once it loads.
   var duration: Int?
 
   /// The project-wide composite key (see CLAUDE.md), so a position written
@@ -72,7 +71,6 @@ extension WatchPlayableEpisode {
     )
   }
 
-  /// The shape the phone takes it back in (hand-off, Save).
   var playbackEpisode: PlaybackEpisode {
     PlaybackEpisode(
       id: progressKey, title: title, podcastTitle: podcastTitle, audioURL: audioURL,

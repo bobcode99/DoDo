@@ -1,11 +1,3 @@
-//
-//  EpisodeActionsSheet.swift
-//  DoDoWatch
-//
-//  What swiping an episode left and tapping "…" offers: download or remove it,
-//  save it, mark it played, or go to its show.
-//
-
 import SwiftData
 import SwiftUI
 
@@ -33,8 +25,7 @@ struct EpisodeActionsSheet: View {
   private var isPlayed: Bool { progress.first?.isCompleted ?? false }
   private var isSaved: Bool { session.isSaved(episode) }
 
-  /// Hidden when the sheet was opened from that show's own page.
-  private var show: WatchShow? {
+  private var goToShowTarget: WatchShow? {
     guard let podcast = shows.first else { return nil }
     let show = WatchShow(rssUrl: podcast.rssUrl, title: podcast.title, imageURL: podcast.imageURL)
     return router.path.last == .show(show) ? nil : show
@@ -66,8 +57,6 @@ struct EpisodeActionsSheet: View {
 
       Button {
         if !isPlayed, player.episode?.progressKey == episode.progressKey {
-          // Stopping first lets the player's last position write land before
-          // the mark, instead of after it and undoing it.
           player.stop()
         }
         WatchProgressStore.shared.setCompleted(id: episode.progressKey, !isPlayed)
@@ -78,9 +67,9 @@ struct EpisodeActionsSheet: View {
           systemImage: isPlayed ? "arrow.uturn.backward.circle" : "checkmark.circle")
       }
 
-      if let show {
+      if let goToShowTarget {
         Button {
-          router.open(show)
+          router.open(goToShowTarget)
         } label: {
           ActionLabel("Go to Show", systemImage: "square.stack")
         }

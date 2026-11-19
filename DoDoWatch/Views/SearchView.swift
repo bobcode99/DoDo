@@ -1,11 +1,3 @@
-//
-//  SearchView.swift
-//  DoDoWatch
-//
-//  Find a show by name with the iTunes Search API, the same directory the
-//  phone searches. A result opens the show page, where "…" follows it.
-//
-
 import SwiftUI
 
 struct SearchView: View {
@@ -89,7 +81,6 @@ private enum ShowSearch {
     ]
     guard let url = components.url else { return [] }
     let (data, _) = try await URLSession.shared.data(from: url)
-    // Some directory entries carry no feed; there is nothing to open for those.
     return try JSONDecoder().decode(Response.self, from: data).results.compactMap { result in
       guard let feed = result.feedUrl, let title = result.collectionName else { return nil }
       return WatchShow(rssUrl: feed, title: title, imageURL: result.artworkUrl600 ?? result.artworkUrl100 ?? "")

@@ -1,12 +1,3 @@
-//
-//  RootView.swift
-//  DoDoWatch
-//
-//  Home, Library, Search: the shape of the system Podcasts app on watch, with
-//  the now-playing button in the corner of every screen. The player and the
-//  episode "…" sheet are presented from here so any list can ask for them.
-//
-
 import SwiftData
 import SwiftUI
 
@@ -15,7 +6,6 @@ struct RootView: View {
   @State private var router = WatchRouter.shared
   @State private var player = WatchAudioPlayer.shared
   @State private var session = WatchSessionManager.shared
-  /// Opened once per launch at most; closing it must stay closed.
   @State private var didOpenPlayer = false
 
   private var somethingIsPlaying: Bool {
@@ -55,8 +45,6 @@ struct RootView: View {
     .sheet(isPresented: $router.isPlayerPresented) {
       PlayerScreen()
     }
-    // Raising the wrist mid-episode should land on the controls, not the list.
-    // The phone's state arrives a moment after launch, hence onChange too.
     .onAppear(perform: openPlayerIfPlaying)
     .onChange(of: somethingIsPlaying) { openPlayerIfPlaying() }
     #if DEBUG

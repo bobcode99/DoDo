@@ -1,13 +1,3 @@
-//
-//  EpisodeRows.swift
-//  DoDoWatch
-//
-//  The episode rows every list uses: tap plays and opens the player, swipe
-//  left shows "…" for the episode's actions. Played position and downloads
-//  are queried here once for the whole list, and stay live as CloudKit or a
-//  finishing download changes them.
-//
-
 import SwiftData
 import SwiftUI
 

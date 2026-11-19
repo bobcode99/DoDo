@@ -2,9 +2,6 @@
 //  DebugSeed.swift
 //  DoDoWatch
 //
-//  Puts two shows and two Up Next items in the store so the watch has
-//  something to draw.
-//
 //  Exists because the watch simulator cannot reliably hold an iCloud sign-in,
 //  and without one nothing arrives from CloudKit — which is where every screen
 //  in this app gets its data. Debug builds only, and only when explicitly
@@ -25,13 +22,10 @@ enum DebugSeed {
     CommandLine.arguments.contains(launchArgument)
   }
 
-  /// Inserts a single well-known public feed, and only into an empty store —
-  /// so it can never overwrite records that arrived from CloudKit.
   @MainActor
   static func apply(to context: ModelContext) {
     guard isRequested else { return }
 
-    // Home's cards need Up Next, which otherwise only a paired phone supplies.
     if ((try? context.fetchCount(FetchDescriptor<QueueItemModel>())) ?? 0) == 0 {
       let episodes = [
         PlaybackEpisode(

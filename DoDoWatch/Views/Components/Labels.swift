@@ -1,13 +1,5 @@
-//
-//  Labels.swift
-//  DoDoWatch
-//
-//  The two label shapes the watch's lists use.
-//
-
 import SwiftUI
 
-/// Tinted symbol, then title: menu rows such as Home and Library.
 struct MenuLabel: View {
   let title: LocalizedStringKey
   let systemImage: String
@@ -27,7 +19,6 @@ struct MenuLabel: View {
   }
 }
 
-/// Title leading, symbol trailing: the action-row shape of the system sheets.
 struct ActionLabel: View {
   let title: LocalizedStringKey
   let systemImage: String

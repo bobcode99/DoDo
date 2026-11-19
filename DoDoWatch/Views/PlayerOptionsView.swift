@@ -2,11 +2,7 @@
 //  PlayerOptionsView.swift
 //  DoDoWatch
 //
-//  Behind the player's "…": where the sound goes, what plays next, and speed,
-//  in the order the system player's menu uses.
-//
 
-import AVFAudio
 import SwiftData
 import SwiftUI
 
@@ -19,28 +15,10 @@ struct PlayerOptionsView: View {
   @State private var player = WatchAudioPlayer.shared
   @State private var session = WatchSessionManager.shared
 
-  /// ponytail: read-only. watchOS has no public route picker, so switching
-  /// stays on the system player's AirPlay button.
-  private var output: AVAudioSessionPortDescription? {
-    AVAudioSession.sharedInstance().currentRoute.outputs.first
-  }
-
   var body: some View {
     NavigationStack {
       List {
         if showsWatchControls {
-          HStack {
-            VStack(alignment: .leading, spacing: 1) {
-              Text("AirPlay")
-              Text(output?.portName ?? String(localized: "Apple Watch"))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Image(systemName: "airplay.audio")
-              .accessibilityHidden(true)
-          }
-          .accessibilityElement(children: .combine)
           if session.isReachable {
             Button(action: playOnPhone) {
               ActionLabel("Play on iPhone", systemImage: "iphone")
@@ -73,8 +51,6 @@ struct PlayerOptionsView: View {
   }
 }
 
-/// Turtle, speed, hare: one row that steps through the supported rates, as on
-/// the system player.
 private struct SpeedControl: View {
   @State private var player = WatchAudioPlayer.shared
 
@@ -120,8 +96,6 @@ private struct SpeedControl: View {
   }
 }
 
-/// What plays after the current episode. Tapping one starts it and returns to
-/// the player.
 private struct PlayingNextList: View {
   let onPlay: () -> Void
 

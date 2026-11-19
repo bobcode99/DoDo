@@ -27,11 +27,7 @@ final class WatchSessionManager: NSObject {
   private(set) var nowPlaying: WidgetPlaybackData?
   /// The phone's Up Next, in its order. Empty until the phone sends one.
   private(set) var upNext: [PlaybackEpisode] = []
-  /// Saved episodes and what to keep downloaded, as the phone last decided.
   private(set) var library = WatchLibrarySnapshot()
-  /// False until a phone context carrying `library` arrives. Until then an
-  /// empty list means "unknown", and reconciling against it would delete
-  /// every automatic download.
   private(set) var hasLibrary = false
   private(set) var isReachable = false
 
@@ -80,7 +76,6 @@ final class WatchSessionManager: NSObject {
     }
   }
 
-  /// Shown at once, then confirmed by the phone's next context.
   func setSaved(_ episode: WatchPlayableEpisode, _ saved: Bool) {
     library.saved.removeAll { WatchPlayableEpisode(playbackEpisode: $0).progressKey == episode.progressKey }
     if saved { library.saved.insert(episode.playbackEpisode, at: 0) }
@@ -96,14 +91,11 @@ final class WatchSessionManager: NSObject {
     library.saved.contains { WatchPlayableEpisode(playbackEpisode: $0).progressKey == episode.progressKey }
   }
 
-  /// Whether "now playing" means this watch's playback rather than the iPhone's.
   var watchIsSource: Bool {
     let player = WatchAudioPlayer.shared
     return player.episode != nil && (player.isPlaying || nowPlaying?.isPlaying != true)
   }
 
-  /// The watch's half of the application context: what it holds, for the
-  /// phone's settings screen. Replaced wholesale, so it never queues up.
   func report(_ status: WatchStatus) {
     guard WCSession.isSupported(), WCSession.default.activationState == .activated,
       let data = try? JSONEncoder().encode(status)

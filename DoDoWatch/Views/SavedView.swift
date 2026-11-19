@@ -1,11 +1,3 @@
-//
-//  SavedView.swift
-//  DoDoWatch
-//
-//  The phone's Saved episodes. Saved lives in the phone's local store, so the
-//  list arrives in the phone's context rather than through CloudKit.
-//
-
 import SwiftUI
 
 struct SavedView: View {

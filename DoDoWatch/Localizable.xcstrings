@@ -49,38 +49,6 @@
         }
       }
     },
-    "AirPlay" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AirPlay"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AirPlay"
-          }
-        }
-      }
-    },
-    "Apple Watch" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Watch"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Watch"
-          }
-        }
-      }
-    },
     "Auto-Download to Watch" : {
       "localizations" : {
         "zh-Hans" : {
@@ -449,6 +417,22 @@
         }
       }
     },
+    "Not Playing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未在播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未在播放"
+          }
+        }
+      }
+    },
     "Nothing Up Next" : {
       "localizations" : {
         "zh-Hans" : {
@@ -525,6 +509,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 iPhone 上打開 DoDo 以載入待播清單。"
+          }
+        }
+      }
+    },
+    "Play" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放"
           }
         }
       }
@@ -733,6 +733,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 iPhone 上登入 iCloud，即可在這裡看到你的節目。"
+          }
+        }
+      }
+    },
+    "Skip Back 15 Seconds" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后退 15 秒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "倒轉 15 秒"
+          }
+        }
+      }
+    },
+    "Skip Forward 30 Seconds" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快进 30 秒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快轉 30 秒"
           }
         }
       }

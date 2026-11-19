@@ -1,12 +1,3 @@
-//
-//  ShowActionsSheet.swift
-//  DoDoWatch
-//
-//  A show's "…": subscribe or unsubscribe, and how many of its newest
-//  episodes the phone keeps downloaded on this watch. Same words and symbols
-//  as the show menu on the phone.
-//
-
 import SwiftData
 import SwiftUI
 
@@ -60,8 +51,6 @@ struct ShowActionsSheet: View {
     }
   }
 
-  /// The phone picks the new row up from CloudKit and follows the show itself
-  /// (SubscriptionSyncCoordinator.resubscribeMissingPodcasts).
   private func subscribe() {
     modelContext.insert(
       SubscribedPodcastModel(rssUrl: show.rssUrl, title: show.title, imageURL: show.imageURL))
@@ -69,8 +58,6 @@ struct ShowActionsSheet: View {
     dismiss()
   }
 
-  /// Removed here at once for the list, and on the phone by command, which is
-  /// what makes it stick.
   private func unsubscribe() {
     subscriptions.forEach(modelContext.delete)
     try? modelContext.save()

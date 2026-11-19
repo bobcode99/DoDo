@@ -2,11 +2,6 @@
 //  DownloadsView.swift
 //  DoDoWatch
 //
-//  Episodes held on the watch. These play with no network at all, which is the
-//  point of downloading to a watch in the first place. Below them, what the
-//  phone's Apple Watch settings still want here, so a pending download is
-//  visible rather than silently missing.
-//
 
 import SwiftData
 import SwiftUI

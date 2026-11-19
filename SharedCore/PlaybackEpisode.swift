@@ -5,9 +5,6 @@
 //  The episode shape playback works in, as opposed to the RSS snapshot
 //  (`PodcastEpisodeInfo`) or the persisted row (`EpisodeDownloadModel`).
 //
-//  Lives here rather than beside `EnhancedAudioManager` because `QueueItemModel`
-//  converts to and from it, and both are shared with the watch target.
-//
 
 import Foundation
 

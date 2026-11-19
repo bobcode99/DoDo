@@ -29,8 +29,6 @@ final class WatchDownloadModel {
 
   var downloadedDate: Date = Date.now
   var fileSize: Int64 = 0
-  /// Put here by the phone's Apple Watch settings rather than by the user, so
-  /// it is removed once played or no longer wanted. Manual downloads stay.
   var isAutomatic: Bool = false
 
   init(

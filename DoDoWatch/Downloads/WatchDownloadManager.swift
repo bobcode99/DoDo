@@ -89,9 +89,6 @@ final class WatchDownloadManager {
 
   // MARK: - Actions
 
-  /// `automatic` downloads come from the phone's Apple Watch settings. They
-  /// always take the background session: nobody is waiting on them, and
-  /// watchOS runs those transfers when it suits the battery, usually on the charger.
   func download(_ episode: WatchPlayableEpisode, automatic: Bool = false) {
     guard !isDownloaded(episode.progressKey), inFlight[episode.progressKey] == nil,
       let url = URL(string: episode.audioURL)
@@ -127,9 +124,6 @@ final class WatchDownloadManager {
     reportStatus()
   }
 
-  /// Brings automatic downloads in line with what the phone last asked for:
-  /// fetches what is missing and removes what was played or dropped from the
-  /// list. Downloads the user made by hand are never touched.
   func reconcile() async {
     guard let context, WatchSessionManager.shared.hasLibrary else { return }
     let targets = WatchSessionManager.shared.library.downloads.map(WatchPlayableEpisode.init(playbackEpisode:))
@@ -160,7 +154,6 @@ final class WatchDownloadManager {
     reportStatus()
   }
 
-  /// Tells the phone what is on the watch, for its Apple Watch settings screen.
   private func reportStatus() {
     guard let context else { return }
     let ids = ((try? context.fetch(FetchDescriptor<WatchDownloadModel>())) ?? []).map(\.id)
@@ -244,7 +237,6 @@ private final class DownloadDelegate: NSObject, URLSessionDownloadDelegate {
   ) {
     // URLSession deletes `location` the moment this returns, so the move must
     // happen here rather than after any await.
-    // Five fields from builds before automatic downloads, six since.
     guard let fields = downloadTask.taskDescription?.components(
       separatedBy: TaskFields.separator), fields.count >= 5
     else {

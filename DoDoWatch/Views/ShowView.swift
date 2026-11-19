@@ -1,13 +1,3 @@
-//
-//  ShowView.swift
-//  DoDoWatch
-//
-//  One show: big artwork, Play for the newest unplayed episode, "…" for
-//  Follow / Unfollow and Auto Download, then the episodes. The episode list is
-//  not synced (only the subscription pointer is), so the watch fetches the feed
-//  itself with the same PodcastRssService the phone uses.
-//
-
 import SwiftUI
 
 struct ShowView: View {
@@ -18,8 +8,6 @@ struct ShowView: View {
   @State private var loadFailed = false
   @State private var showsActions = false
 
-  /// Enough to scroll on a watch without holding a whole back-catalogue in
-  /// memory. The feed is fetched in full either way; this only caps the list.
   private static let episodeLimit = 50
 
   var body: some View {
@@ -33,8 +21,6 @@ struct ShowView: View {
         } description: {
           Text("Check your connection and try again.")
         } actions: {
-          // Without this the only retry is backing out of the screen and
-          // re-entering it, since `.task(id:)` will not re-run for the same id.
           Button("Retry") { Task { await load() } }
         }
       } else if episodes.isEmpty {
@@ -85,8 +71,6 @@ struct ShowView: View {
     .frame(maxWidth: .infinity)
   }
 
-  /// What Play starts: the newest episode not yet finished, so a caught-up
-  /// listener does not restart last week's.
   private var next: WatchPlayableEpisode? {
     episodes.first { !WatchProgressStore.shared.isCompleted($0.progressKey) } ?? episodes.first
   }
@@ -96,7 +80,6 @@ struct ShowView: View {
     do {
       let info = try await PodcastRssService().fetchPodcast(from: show.rssUrl)
       episodes = info.episodes.prefix(Self.episodeLimit).compactMap {
-        // No enclosure in the feed means nothing to play; leave it out.
         WatchPlayableEpisode(episode: $0, podcastTitle: show.title, podcastImageURL: show.imageURL)
       }
     } catch {

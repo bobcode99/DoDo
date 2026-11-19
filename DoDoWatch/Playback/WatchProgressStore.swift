@@ -39,8 +39,6 @@ final class WatchProgressStore {
     row(for: id)?.isCompleted ?? false
   }
 
-  /// "Mark as Played" / "Mark as Unplayed". Either way the episode starts from
-  /// the top next time, as on the phone.
   func setCompleted(id: String, _ completed: Bool) {
     guard let context else { return }
     let row = row(for: id) ?? {

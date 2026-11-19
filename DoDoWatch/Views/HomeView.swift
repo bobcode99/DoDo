@@ -1,12 +1,3 @@
-//
-//  HomeView.swift
-//  DoDoWatch
-//
-//  Up Next as cards: the Play Next queue (QueueItemModel, synced through
-//  CloudKit), then the rest of the phone's Up Next as it last pushed it, the
-//  suggestions its Home shows. The queue alone was usually empty.
-//
-
 import SwiftData
 import SwiftUI
 

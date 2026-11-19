@@ -1,12 +1,3 @@
-//
-//  NowPlayingButton.swift
-//  DoDoWatch
-//
-//  The corner button every screen carries, as in the system audio apps: a ring
-//  for how far into the episode, bars that move while audio plays. Tapping it
-//  opens the player from anywhere in the app.
-//
-
 import SwiftUI
 
 struct NowPlayingButton: View {
