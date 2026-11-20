@@ -133,6 +133,36 @@ struct WatchPlayableEpisodeTests {
 }
 
 @MainActor
+@Suite("Up Next after an episode ends")
+struct AutoAdvanceTests {
+
+    private let upNext = ["A", "B", "C", "D"].map {
+        WatchPlayableEpisode(id: "Show\u{1F}\($0)", title: $0, podcastTitle: "Show", audioURL: "https://example.com/\($0).mp3")
+    }
+
+    @Test("Plays the next unfinished episode, skipping the one that just ended")
+    func skipsFinished() async {
+        let next = await WatchAudioPlayer.nextEpisode(
+            from: upNext, excluding: "Show\u{1F}A", isCompleted: { $0 == "Show\u{1F}B" }, isPlayable: { _ in true })
+        #expect(next?.title == "C")
+    }
+
+    @Test("Offline, the first episode already on the watch plays")
+    func offlinePlaysDownloaded() async {
+        let next = await WatchAudioPlayer.nextEpisode(
+            from: upNext, excluding: "Show\u{1F}A", isCompleted: { _ in false }, isPlayable: { $0.title == "D" })
+        #expect(next?.title == "D")
+    }
+
+    @Test("With nothing left to play, playback stops")
+    func nothingLeft() async {
+        let next = await WatchAudioPlayer.nextEpisode(
+            from: upNext, excluding: "Show\u{1F}A", isCompleted: { _ in true }, isPlayable: { _ in true })
+        #expect(next == nil)
+    }
+}
+
+@MainActor
 @Suite("Hand-off to iPhone")
 struct HandOffTests {
 

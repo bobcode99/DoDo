@@ -8,6 +8,7 @@ import Foundation
 import NowPlaying
 import Observation
 import OSLog
+import SwiftData
 import WidgetKit
 
 private let logger = Logger(subsystem: "com.jn.PodcastAnalyzer.watch", category: "Playback")
@@ -53,6 +54,7 @@ final class WatchAudioPlayer {
   private var timeControlObservation: NSKeyValueObservation?
   private var endObserverTask: Task<Void, Never>?
   @ObservationIgnored private var mediaSession: MediaSession<WatchAudioPlayer>?
+  @ObservationIgnored private var context: ModelContext?
   private var nowPlayingElapsed: TimeInterval = 0
   private var nowPlayingTimestamp = Date.now
   /// Position last written to the progress store, so playback checkpoints every
@@ -67,6 +69,10 @@ final class WatchAudioPlayer {
   private init() {
     observeAudioSession()
     restoreLastEpisode()
+  }
+
+  func setModelContainer(_ container: ModelContainer) {
+    context = container.mainContext
   }
 
   var progress: Double {
@@ -282,6 +288,7 @@ final class WatchAudioPlayer {
   /// The episode played to the end: record it as finished and park at 0:00 so
   /// Play starts it again instead of sitting on the last frame.
   private func handleItemEnded() {
+    let finished = episode?.progressKey
     if duration > 0 { currentTime = duration }
     persistProgress()
     currentTime = 0
@@ -290,6 +297,47 @@ final class WatchAudioPlayer {
     teardown()
     publishPlaybackState()
     Task { await WatchDownloadManager.shared.reconcile() }
+    if let finished { Task { await playNext(after: finished) } }
+  }
+
+  // MARK: - Up Next
+
+  private func playNext(after finished: String) async {
+    let queue = (try? context?.fetch(FetchDescriptor<QueueItemModel>(sortBy: [SortDescriptor(\.position)]))) ?? []
+    let upNext = HomeView.merged(
+      queue: queue.map(WatchPlayableEpisode.init(queueItem:)), phoneUpNext: WatchSessionManager.shared.upNext)
+    let next = await Self.nextEpisode(
+      from: upNext, excluding: finished, isCompleted: WatchProgressStore.shared.isCompleted
+    ) { episode in
+      if WatchDownloadManager.shared.isDownloaded(episode.progressKey) { return true }
+      return await Self.isReachable(episode.audioURL)
+    }
+    // The user started something else while the probe ran.
+    guard let next, episode?.progressKey == finished, player == nil else { return }
+    logger.info("Up Next: playing \(next.title, privacy: .public)")
+    await play(next, resumingAt: WatchProgressStore.shared.position(for: next.progressKey))
+  }
+
+  /// The first unfinished episode in Up Next order that can play right now.
+  static func nextEpisode(
+    from upNext: [WatchPlayableEpisode],
+    excluding finished: String,
+    isCompleted: (String) -> Bool,
+    isPlayable: (WatchPlayableEpisode) async -> Bool
+  ) async -> WatchPlayableEpisode? {
+    for episode in upNext where episode.progressKey != finished && !isCompleted(episode.progressKey) {
+      if await isPlayable(episode) { return episode }
+    }
+    return nil
+  }
+
+  /// A HEAD request rather than NWPathMonitor: watchOS keeps a path monitor
+  /// unsatisfied for apps that aren't streaming at that moment (TN3135).
+  private static func isReachable(_ urlString: String) async -> Bool {
+    guard let url = URL(string: urlString) else { return false }
+    var request = URLRequest(url: url, timeoutInterval: 5)
+    request.httpMethod = "HEAD"
+    return (try? await URLSession.shared.data(for: request)) != nil
   }
 
   var holdsCurrentFile: Bool { player != nil }
