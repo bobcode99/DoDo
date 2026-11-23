@@ -379,6 +379,13 @@ final class HomeViewModel {
   }
 
   private func refreshDiscoveryContent(forceRefresh: Bool) async {
+    // Top Episodes waits on the chart load before its own fetch starts, so
+    // spin from the start, and swap the old region's list for the new
+    // region's saved one (or the placeholder) like Popular Shows does.
+    isLoadingTrendingEpisodes = true
+    if Self.cachedTrendingRegion != selectedRegion {
+      trendingEpisodes = DiscoveryCacheStore.loadTrendingEpisodes(region: selectedRegion) ?? []
+    }
     await loadTopPodcasts(forceRefresh: forceRefresh)
     await loadTrendingEpisodes(forceRefresh: forceRefresh)
 
