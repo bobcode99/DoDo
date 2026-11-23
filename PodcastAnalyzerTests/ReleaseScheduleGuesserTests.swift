@@ -92,6 +92,19 @@ struct ReleaseScheduleGuesserTests {
         #expect(abs(predicted.timeIntervalSince(anchor) - 7 * 86_400) < 3_600)
     }
 
+    @Test("A twice-weekly show is expected after its shorter gap, not a week out")
+    func twiceWeeklyExpectsShorterGap() throws {
+        // Alternating 4- and 3-day gaps (a Wednesday/Saturday show). A week out
+        // would skip every mid-week episode until the next weekend.
+        var dates = [anchor]
+        for gap in [3, 4, 3, 4, 3] {
+            dates.append(calendar.date(byAdding: .day, value: -gap, to: dates.last!)!)
+        }
+        let predicted = try #require(ReleaseScheduleGuesser.guess(pubDates: dates).predictedNext)
+
+        #expect(abs(predicted.timeIntervalSince(anchor) - 3 * 86_400) < 3_600)
+    }
+
     @Test("A fortnightly show is biweekly, expected fourteen days out")
     func detectsBiweekly() throws {
         let dates = series(endingAt: anchor, count: 5, everyDays: 14)

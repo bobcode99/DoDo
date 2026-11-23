@@ -197,7 +197,7 @@ class BackgroundSyncManager {
 
     // Wrap sync in a child Task so the expiration handler can cooperatively cancel it.
     // setTaskCompleted is called exactly once after syncTask resolves.
-    let syncTask = Task { await self.performSync() }
+    let syncTask = Task { await self.performSync(skippingPredicted: true) }
 
     task.expirationHandler = { [weak self] in
       self?.logger.warning("Background refresh expired — cancelling sync")
@@ -231,12 +231,16 @@ class BackgroundSyncManager {
 
   func syncNow() async {
     guard !isSyncing else { return }
-    _ = await performSync()
+    _ = await performSync(skippingPredicted: false)
   }
 
   // MARK: - Core Sync Logic
 
-  private func performSync() async -> Bool {
+  /// `skippingPredicted` passes over shows not expected to publish for 2+
+  /// hours. Only background refresh, with its few seconds of budget, wants
+  /// that; a sync the user can see must fetch every show, or a bonus or early
+  /// episode stays missing from the Library until the predicted date.
+  private func performSync(skippingPredicted: Bool) async -> Bool {
     guard let container = modelContainer else {
       logger.warning("ModelContainer not set, cannot sync")
       return false
@@ -299,7 +303,7 @@ class BackgroundSyncManager {
           let cachedHeader = podcast.httpCacheHeader
 
           // Adaptive refresh: skip if we predict the feed won't update for at least 2 hours
-          if let predicted = podcast.predictedNextReleaseDate,
+          if skippingPredicted, let predicted = podcast.predictedNextReleaseDate,
              predicted.timeIntervalSinceNow > 2 * 3600 {
             logger.info("Skipping \(podcast.podcastInfo.title) — next episode predicted at \(predicted)")
             syncProgressCurrent += 1
