@@ -18,7 +18,7 @@ nonisolated struct WidgetPlaybackData: Codable, Sendable {
   let audioURL: String?
   let currentTime: TimeInterval
   let duration: TimeInterval
-  let isPlaying: Bool
+  var isPlaying: Bool
   let lastUpdated: Date
 
   /// Progress as a value from 0.0 to 1.0
@@ -86,11 +86,6 @@ nonisolated enum WidgetDataManager {
   /// Clear playback data (called when playback stops)
   static func clearPlaybackData() {
     sharedDefaults?.removeObject(forKey: playbackDataKey)
-  }
-
-  /// Check if playback data is stale (more than 24 hours old)
-  static func isDataStale(_ data: WidgetPlaybackData) -> Bool {
-    Date.now.timeIntervalSince(data.lastUpdated) > 86400
   }
 
   // MARK: - Artwork Image File (shared container)
