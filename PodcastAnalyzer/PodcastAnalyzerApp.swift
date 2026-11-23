@@ -246,7 +246,6 @@ struct PodcastAnalyzerApp: App {
           // phrase mappings stay current after a fresh install or app update.
           // Cheap to call; no-op on Siri's side if nothing changed.
           PodcastAnalyzerShortcuts.updateAppShortcutParameters()
-          Task { await AppIntentsModelStore.donateRelevantPodcasts() }
 
           // Request critical permissions early so they don't interrupt mid-session.
           // Only for users who already finished onboarding — new users grant these

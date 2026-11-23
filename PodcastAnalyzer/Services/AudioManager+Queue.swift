@@ -25,10 +25,11 @@ extension AudioManager {
     candidates.first { $0.id != currentID && !isCompleted($0) }
   }
 
-  func pushUpNextToWatch() {
+  func upNextDidChange() {
     #if os(iOS)
     PhoneWatchSession.shared.pushUpNext(upNextEpisodes)
     #endif
+    donateUpNextSuggestions()
   }
 
   var upNextEpisodes: [PlaybackEpisode] {

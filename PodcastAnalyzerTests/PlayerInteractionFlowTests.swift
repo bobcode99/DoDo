@@ -283,6 +283,51 @@ struct PlayerInteractionFlowTests {
         }
     }
 
+    // MARK: - Now Playing suggestions
+
+    @Test("The system finds an Up Next episode by the id DoDo donated, and nothing else")
+    func suggestionResolvesUpNext() async throws {
+        let manager = AudioManager.shared
+        manager.restoreLastEpisode()  // spend the one-shot restore so it can't overwrite ours
+        let reset = stageRestoredEpisode(episode(title: "Now Playing"))
+        defer { reset() }
+        let savedCandidates = manager.autoPlayCandidates
+        defer { manager.autoPlayCandidates = savedCandidates }
+        manager.queue = []
+        manager.autoPlayCandidates = [episode(title: "Suggested")]
+
+        let query = PodcastEpisodeEntity.defaultQuery
+        let found = try await query.entities(for: [episode(title: "Suggested").id, "Show\u{1F}Unknown"])
+        #expect(found.map(\.title) == ["Suggested"])
+    }
+
+    @Test("A suggestion played as Play Last joins the queue without stopping what's on")
+    func suggestionPlayLastQueues() async throws {
+        let manager = AudioManager.shared
+        manager.restoreLastEpisode()
+        let reset = stageRestoredEpisode(episode(title: "Now Playing"))
+        defer { reset() }
+        let savedCandidates = manager.autoPlayCandidates
+        defer { manager.autoPlayCandidates = savedCandidates }
+        manager.queue = []
+        manager.autoPlayCandidates = [episode(title: "Suggested")]
+
+        var intent = PlayEpisodeIntent()
+        intent.audioEntity = .podcastEpisode(PodcastEpisodeEntity(episode(title: "Suggested")))
+        intent.queueLocation = .tail
+        let previous = PlaybackStateCoordinator.shared
+        defer { PlaybackStateCoordinator.shared = previous }
+        let schema = Schema([QueueItemModel.self, EpisodeDownloadModel.self])
+        let container = try ModelContainer(
+            for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
+        PlaybackStateCoordinator.shared = PlaybackStateCoordinator(modelContext: container.mainContext)
+
+        _ = try await intent.perform()
+
+        #expect(manager.queue.map(\.title) == ["Suggested"])
+        #expect(manager.currentEpisode?.title == "Now Playing")
+    }
+
     @Test("Swiping a queue row away removes exactly that row")
     func removeFromQueueByIndex() throws {
         let reset = stageRestoredEpisode(episode(title: "Now Playing"))

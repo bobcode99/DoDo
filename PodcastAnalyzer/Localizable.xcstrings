@@ -13342,6 +13342,57 @@
         }
       }
     },
+    "Play Last" : {
+      "comment" : "Queue position for a suggested episode: add it to the end of the queue.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最后播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最後播放"
+          }
+        }
+      }
+    },
+    "Repeat" : {
+      "comment" : "Playback attribute the system can request when playing a suggested episode.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重复播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重複播放"
+          }
+        }
+      }
+    },
+    "Shuffle" : {
+      "comment" : "Playback attribute the system can request when playing a suggested episode.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随机播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隨機播放"
+          }
+        }
+      }
+    },
     "Play Next Automatically" : {
       "localizations" : {
         "zh-Hans" : {

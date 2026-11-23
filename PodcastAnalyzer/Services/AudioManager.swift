@@ -44,7 +44,7 @@ class AudioManager: NSObject {
   var captionSegments: [CaptionSegment] = []
 
   var queue: [PlaybackEpisode] = [] {
-    didSet { pushUpNextToWatch() }
+    didSet { upNextDidChange() }
   }
   var hasRestoredLastEpisode: Bool = false
   let maxQueueSize = 50
@@ -53,7 +53,7 @@ class AudioManager: NSObject {
 
   var autoPlayCandidates: [PlaybackEpisode] = [] {
     didSet {
-      pushUpNextToWatch()
+      upNextDidChange()
       Self.saveAutoPlayCandidates(autoPlayCandidates)
     }
   }

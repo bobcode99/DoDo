@@ -49,15 +49,6 @@ nonisolated enum NowPlayingLaunchProbe {
       + " source=\(options.sourceApplication ?? "nil")"
       + " notification=\(options.notificationResponse?.actionIdentifier ?? "nil")"
   }
-
-  @MainActor
-  static func entityIdentifiers(forPodcastTitle podcastTitle: String) -> [EntityIdentifier] {
-    guard let rssUrl = PlaybackStateCoordinator.shared?.feedURL(forPodcastTitle: podcastTitle) else {
-      log("entity id not set for \(podcastTitle)")
-      return []
-    }
-    return [EntityIdentifier(for: PodcastAppEntity.self, identifier: rssUrl)]
-  }
 }
 
 final class NowPlayingProbeAppDelegate: NSObject, UIApplicationDelegate {

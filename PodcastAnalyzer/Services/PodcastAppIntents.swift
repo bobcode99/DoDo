@@ -394,14 +394,12 @@ struct SkipBackwardIntent: AudioPlaybackIntent {
 /// Lightweight Sendable snapshot of a subscribed podcast, suitable for
 /// passing across the AppIntents boundary. The id is the RSS URL — stable
 /// across renames and matches `PodcastInfo.id`.
-struct PodcastAppEntity: AppEntity, Sendable {
-    var id: String
+@AppEntity(schema: .audio.podcastShow)
+struct PodcastAppEntity: Sendable {
+    let id: String
     var title: String
+    var showDescription: String?
     var imageURL: String
-
-    static var typeDisplayRepresentation: TypeDisplayRepresentation {
-        TypeDisplayRepresentation(name: "Podcast")
-    }
 
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(title: "\(title)", image: URL(string: imageURL).map { .init(url: $0) })
@@ -415,7 +413,9 @@ extension PodcastAppEntity {
     /// latter decodes the whole episode blob per podcast just for one string.
     @MainActor
     init(_ model: PodcastInfoModel) {
-        self.init(id: model.rssUrl, title: model.title, imageURL: model.imageURL)
+        id = model.rssUrl
+        imageURL = model.imageURL
+        title = model.title
     }
 }
 
@@ -530,13 +530,6 @@ enum AppIntentsModelStore {
             sortBy: [SortDescriptor(\.lastUpdated, order: .reverse)]
         )
         return ((try? context.fetch(descriptor)) ?? []).filter(include).map(PodcastAppEntity.init)
-    }
-
-    /// ponytail: refreshed once per launch; call after subscribe/unsubscribe
-    /// too if suggestions need to track changes within a session.
-    static func donateRelevantPodcasts() async {
-        let podcasts = Array(subscribedPodcasts().prefix(10))
-        try? await RelevantEntities.shared.updateEntities(podcasts, for: .audio(.nowPlaying))
     }
 }
 

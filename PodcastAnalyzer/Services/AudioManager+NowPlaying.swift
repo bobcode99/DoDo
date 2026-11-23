@@ -18,9 +18,7 @@ extension AudioManager: @MainActor MediaSessionRepresentable {
       duration: duration > 0 ? .finite(duration) : nil,
       artwork: Artwork.podcastCover(nowPlayingArtworkURL ?? episode.imageURL)
     )
-    #if DEBUG && os(iOS)
-    content.appEntityIdentifiers = NowPlayingLaunchProbe.entityIdentifiers(forPodcastTitle: episode.podcastTitle)
-    #endif
+    content.appEntityIdentifiers = [EntityIdentifier(for: PodcastEpisodeEntity.self, identifier: episode.id)]
     return content
   }
 
