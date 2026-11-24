@@ -132,8 +132,13 @@ class TranscriptManager {
 
   // Queue for pending jobs
   private var pendingJobs: [TranscriptJob] = []
-  private var runningJobs: [String: TranscriptEngine.Lane] = [:]
-  private var processingTasks: [String: Task<Void, Never>] = [:]
+  /// Lane slots by run, not job id: a cancelled run keeps its slot until its
+  /// task has actually stopped, because cancellation is cooperative and the
+  /// recognizers stay busy until then.
+  private var runningLanes: [UUID: TranscriptEngine.Lane] = [:]
+  /// The current run of each job. A cancelled run that finishes after the same
+  /// episode was queued again must not clean up the new run's state.
+  private var processingTasks: [String: (run: UUID, task: Task<Void, Never>)] = [:]
 
   // Session-scoped failure counter for yap auto-transcript.
   // After yapFailureLimit consecutive failures for a podcast, auto-queuing is paused
@@ -438,14 +443,13 @@ class TranscriptManager {
 
   /// Cancels all pending and running transcript jobs.
   func cancelAll() {
-    for (jobId, task) in processingTasks {
+    for (jobId, current) in processingTasks {
       if let yapServerJobID = activeJobs[jobId]?.yapServerJobID {
         cancelYapServerJob(serverJobID: yapServerJobID)
       }
-      task.cancel()
+      current.task.cancel()
     }
     processingTasks.removeAll()
-    runningJobs.removeAll()
     pendingJobs.removeAll()
     activeJobs.removeAll()
     isProcessing = false
@@ -465,13 +469,11 @@ class TranscriptManager {
 
     activeJobs.removeValue(forKey: jobId)
 
-    if runningJobs[jobId] != nil {
-      processingTasks[jobId]?.cancel()
-      processingTasks.removeValue(forKey: jobId)
-      runningJobs.removeValue(forKey: jobId)
+    if let current = processingTasks.removeValue(forKey: jobId) {
+      current.task.cancel()
       logger.info("Cancelled running transcript job for: \(episodeTitle, privacy: .public)")
 
-      if runningJobs.isEmpty && pendingJobs.isEmpty {
+      if processingTasks.isEmpty && pendingJobs.isEmpty {
         isProcessing = false
       }
     }
@@ -562,11 +564,12 @@ class TranscriptManager {
   private func startProcessingIfNeeded() {
     while let index = Self.nextRunnable(
       pending: pendingJobs.map { ($0.engine ?? Self.defaultEngine).lane },
-      running: Array(runningJobs.values)
+      running: Array(runningLanes.values)
     ) {
       let job = pendingJobs.remove(at: index)
       let engine = job.engine ?? Self.defaultEngine
-      runningJobs[job.id] = engine.lane
+      let run = UUID()
+      runningLanes[run] = engine.lane
       isProcessing = true
 
       let task = Task { [weak self] in
@@ -588,9 +591,9 @@ class TranscriptManager {
           }
         }
         #endif
-        await self.processJob(job, engine: engine)
+        await self.processJob(job, engine: engine, run: run)
       }
-      processingTasks[job.id] = task
+      processingTasks[job.id] = (run, task)
     }
   }
 
@@ -660,7 +663,15 @@ class TranscriptManager {
 
   // One job through whichever engine applies (Apple Speech, Whisper, Yap) plus
   // the shared completion; every path mutates the same job state. TODO: split per engine.
-  private func processJob(_ job: TranscriptJob, engine: TranscriptEngine) async { // swiftlint:disable:this function_body_length
+  private func processJob(_ job: TranscriptJob, engine: TranscriptEngine, run: UUID) async { // swiftlint:disable:this function_body_length
+    func isCurrentRun() -> Bool { processingTasks[job.id]?.run == run }
+    // Cancelled before it started: cancelJob already cleared its state, and
+    // writing it here would leave a job that never finishes.
+    guard isCurrentRun() else {
+      runningLanes[run] = nil
+      startProcessingIfNeeded()
+      return
+    }
     var updatedJob = job
     updatedJob.status = .downloadingModel(progress: 0)
     activeJobs[job.id] = updatedJob
@@ -968,27 +979,27 @@ class TranscriptManager {
       }
 
       // MARK: Completion (shared)
-      activeJobs[job.id]?.status = .completed
+      if isCurrentRun() { activeJobs[job.id]?.status = .completed }
       logger.notice("Transcript completed in \(Int(Date().timeIntervalSince(startedAt)), privacy: .public)s: \(job.episodeTitle, privacy: .public)")
 
       try? await Task.sleep(for: .seconds(3))
-      activeJobs.removeValue(forKey: job.id)
+      if isCurrentRun() { activeJobs.removeValue(forKey: job.id) }
 
     } catch is CancellationError {
-      activeJobs.removeValue(forKey: job.id)
+      if isCurrentRun() { activeJobs.removeValue(forKey: job.id) }
       logger.notice("Transcript cancelled after \(Int(Date().timeIntervalSince(startedAt)), privacy: .public)s: \(job.episodeTitle, privacy: .public)")
     } catch {
       let message = Self.describeFailure(error, engine: engine)
-      activeJobs[job.id]?.status = .failed(error: message)
+      if isCurrentRun() { activeJobs[job.id]?.status = .failed(error: message) }
       logger.error("Transcript failed for \(job.episodeTitle, privacy: .public) [\(engine.rawValue, privacy: .public)]: \(error.localizedDescription, privacy: .public)")
       if engine == .yapServer {
         yapConsecutiveFailures[job.podcastTitle, default: 0] += 1
       }
     }
 
-    runningJobs.removeValue(forKey: job.id)
-    processingTasks.removeValue(forKey: job.id)
-    if runningJobs.isEmpty && pendingJobs.isEmpty {
+    runningLanes[run] = nil
+    if isCurrentRun() { processingTasks[job.id] = nil }
+    if processingTasks.isEmpty && pendingJobs.isEmpty {
       isProcessing = false
     }
     startProcessingIfNeeded()
