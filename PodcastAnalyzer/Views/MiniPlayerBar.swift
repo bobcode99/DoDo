@@ -53,6 +53,7 @@ struct MiniPlayerBar: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Open expanded player")
+        .accessibilityIdentifier("MiniPlayerBar")
 
         HStack(spacing: 12) {
           HStack(spacing: 12) {

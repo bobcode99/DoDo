@@ -80,12 +80,13 @@ final class ScrubberTapUITests: XCTestCase {
         return app
     }
 
-    /// Matched by accessibility label, not element type: the scrubber is a
-    /// SwiftUI view with an adjustable action, so it does not necessarily
-    /// surface as `app.sliders` the way the old UISlider did.
+    /// Matched by identifier, not element type or label: the scrubber is a
+    /// SwiftUI view that does not surface as `app.sliders`, and the mini
+    /// player's progress bar, still in the tree behind the sheet, shares its
+    /// "Playback position" label. Matching that label dragged the volume row.
     private func scrubber(in app: XCUIApplication) throws -> XCUIElement {
         let slider = app.descendants(matching: .any)
-            .matching(identifier: "Playback position").firstMatch
+            .matching(identifier: "PlayerScrubber").firstMatch
         XCTAssertTrue(
             slider.waitForExistence(timeout: 10),
             "expanded player scrubber should be on screen"

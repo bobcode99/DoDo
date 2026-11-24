@@ -204,6 +204,9 @@ private struct ThumblessSlider: View {
         // Replacing UISlider loses its VoiceOver semantics, so restate them.
         .accessibilityElement()
         .accessibilityLabel("Playback position")
+        // The mini player's progress bar shares the label and stays in the
+        // tree behind the player sheet, so UI tests find this by identifier.
+        .accessibilityIdentifier("PlayerScrubber")
         .accessibilityValue(spokenValue)
         .accessibilityAdjustableAction { direction in
             let span = range.upperBound - range.lowerBound
