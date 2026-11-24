@@ -4,6 +4,8 @@ struct SearchView: View {
   @State private var term = ""
   @State private var results: [WatchShow] = []
   @State private var phase = Phase.idle
+  /// Cancelled on each submit, or a slow earlier search lands over a newer one.
+  @State private var searchTask: Task<Void, Never>?
 
   private enum Phase { case idle, searching, done, failed }
 
@@ -39,7 +41,10 @@ struct SearchView: View {
     .navigationTitle("Search")
     .toolbarTitleDisplayMode(.large)
     .searchable(text: $term, prompt: Text("Shows"))
-    .onSubmit(of: .search) { Task { await search() } }
+    .onSubmit(of: .search) {
+      searchTask?.cancel()
+      searchTask = Task { await search() }
+    }
     .nowPlayingToolbar()
   }
 
@@ -48,9 +53,12 @@ struct SearchView: View {
     guard !query.isEmpty else { return }
     phase = .searching
     do {
-      results = try await ShowSearch.shows(matching: query)
+      let found = try await ShowSearch.shows(matching: query)
+      guard !Task.isCancelled else { return }
+      results = found
       phase = .done
     } catch {
+      guard !Task.isCancelled else { return }
       phase = .failed
     }
   }

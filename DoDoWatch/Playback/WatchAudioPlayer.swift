@@ -189,6 +189,7 @@ final class WatchAudioPlayer {
       player.play()
       isPlaying = true
       publishPlaybackState()
+      claimNowPlaying()
     }
   }
 
@@ -257,7 +258,10 @@ final class WatchAudioPlayer {
         // `progress` and then into a ProgressView, which draws nothing and
         // logs for every tick afterwards.
         if time.seconds.isFinite { self.currentTime = time.seconds }
-        if abs(self.currentTime - self.lastPersistedTime) >= Self.checkpointInterval {
+        // Forward progress only: until the resume seek lands the item reports
+        // ~0, which must not overwrite the saved position. A seek back
+        // persists itself.
+        if self.currentTime - self.lastPersistedTime >= Self.checkpointInterval {
           self.persistProgress()
         }
 
@@ -307,28 +311,30 @@ final class WatchAudioPlayer {
     let upNext = HomeView.merged(
       queue: queue.map(WatchPlayableEpisode.init(queueItem:)), phoneUpNext: WatchSessionManager.shared.upNext)
     let next = await Self.nextEpisode(
-      from: upNext, excluding: finished, isCompleted: WatchProgressStore.shared.isCompleted
-    ) { episode in
-      if WatchDownloadManager.shared.isDownloaded(episode.progressKey) { return true }
-      return await Self.isReachable(episode.audioURL)
-    }
+      from: upNext, excluding: finished, isCompleted: WatchProgressStore.shared.isCompleted,
+      isDownloaded: WatchDownloadManager.shared.isDownloaded
+    ) { await Self.isReachable($0.audioURL) }
     // The user started something else while the probe ran.
     guard let next, episode?.progressKey == finished, player == nil else { return }
     logger.info("Up Next: playing \(next.title, privacy: .public)")
     await play(next, resumingAt: WatchProgressStore.shared.position(for: next.progressKey))
   }
 
-  /// The first unfinished episode in Up Next order that can play right now.
+  /// The first unfinished episode in Up Next order, or, when it can't stream,
+  /// the first one already on the watch. At most one network check: nothing
+  /// is playing while this runs, and watchOS can suspend the app at any point.
   static func nextEpisode(
     from upNext: [WatchPlayableEpisode],
     excluding finished: String,
     isCompleted: (String) -> Bool,
-    isPlayable: (WatchPlayableEpisode) async -> Bool
+    isDownloaded: (String) -> Bool,
+    isReachable: (WatchPlayableEpisode) async -> Bool
   ) async -> WatchPlayableEpisode? {
-    for episode in upNext where episode.progressKey != finished && !isCompleted(episode.progressKey) {
-      if await isPlayable(episode) { return episode }
-    }
-    return nil
+    let candidates = upNext.filter { $0.progressKey != finished && !isCompleted($0.progressKey) }
+    guard let first = candidates.first else { return nil }
+    if isDownloaded(first.progressKey) { return first }
+    if await isReachable(first) { return first }
+    return candidates.dropFirst().first { isDownloaded($0.progressKey) }
   }
 
   /// A HEAD request rather than NWPathMonitor: watchOS keeps a path monitor
@@ -399,6 +405,9 @@ final class WatchAudioPlayer {
     episode = saved
     currentTime = UserDefaults.standard.double(forKey: Self.lastPositionKey)
     lastPersistedTime = currentTime
+    // So a Play from AirPods reaches the watch after a relaunch. Deferred: this
+    // runs inside `shared`'s initializer.
+    Task { self.claimNowPlaying() }
   }
 
   private func observeAudioSession() {

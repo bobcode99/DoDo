@@ -6,6 +6,7 @@ struct ShowView: View {
   @State private var router = WatchRouter.shared
   @State private var episodes: [WatchPlayableEpisode] = []
   @State private var loadFailed = false
+  @State private var loaded = false
   @State private var showsActions = false
 
   private static let episodeLimit = 50
@@ -23,6 +24,12 @@ struct ShowView: View {
         } actions: {
           Button("Retry") { Task { await load() } }
         }
+      } else if episodes.isEmpty, loaded {
+        // Video-only or text feeds load fine with nothing to play.
+        ContentUnavailableView(
+          "No Episodes", systemImage: "waveform",
+          description: Text("This show has nothing the watch can play.")
+        )
       } else if episodes.isEmpty {
         ProgressView()
           .frame(maxWidth: .infinity)
@@ -82,6 +89,7 @@ struct ShowView: View {
       episodes = info.episodes.prefix(Self.episodeLimit).compactMap {
         WatchPlayableEpisode(episode: $0, podcastTitle: show.title, podcastImageURL: show.imageURL)
       }
+      loaded = true
     } catch {
       loadFailed = true
     }

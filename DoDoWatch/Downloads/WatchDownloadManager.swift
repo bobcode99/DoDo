@@ -31,6 +31,20 @@ final class WatchDownloadManager {
   @ObservationIgnored private var context: ModelContext?
   @ObservationIgnored private let delegate = DownloadDelegate()
 
+  /// Asked for by hand while an automatic download of the same episode ran;
+  /// the finished file is then the user's, not reconcile's to delete.
+  @ObservationIgnored private var manualKeys: Set<String> = []
+  /// Got an HTTP error, so retrying the same URL on every reconcile only
+  /// burns battery. Forgotten on relaunch, or when the user asks again.
+  @ObservationIgnored private var rejectedKeys: Set<String> = []
+
+  /// Automatic downloads the user removed. Reconcile leaves them alone while
+  /// they stay wanted, instead of fetching them straight back.
+  private var dismissedKeys: Set<String> {
+    get { Set(UserDefaults.standard.stringArray(forKey: "watchDismissedDownloads") ?? []) }
+    set { UserDefaults.standard.set(Array(newValue), forKey: "watchDismissedDownloads") }
+  }
+
   /// Survives the app being suspended, which on a watch is most of the time —
   /// but watchOS defers these at its own discretion, so a download started
   /// while the user is looking at the screen may simply not move.
@@ -39,6 +53,9 @@ final class WatchDownloadManager {
       withIdentifier: "com.jn.PodcastAnalyzer.watchkitapp.downloads")
     config.sessionSendsLaunchEvents = true
     config.allowsCellularAccess = true
+    // Lets watchOS hold automatic downloads for power and Wi-Fi, which is what
+    // the Downloads footer promises.
+    config.isDiscretionary = true
     return URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
   }()
 
@@ -90,7 +107,13 @@ final class WatchDownloadManager {
   // MARK: - Actions
 
   func download(_ episode: WatchPlayableEpisode, automatic: Bool = false) {
-    guard !isDownloaded(episode.progressKey), inFlight[episode.progressKey] == nil,
+    let key = episode.progressKey
+    if !automatic {
+      dismissedKeys.remove(key)
+      rejectedKeys.remove(key)
+      if inFlight[key] != nil { manualKeys.insert(key) }
+    }
+    guard !isDownloaded(key), inFlight[key] == nil,
       let url = URL(string: episode.audioURL)
     else { return }
 
@@ -121,6 +144,7 @@ final class WatchDownloadManager {
     try? FileManager.default.removeItem(atPath: row.localPath)
     context.delete(row)
     try? context.save()
+    dismissedKeys.insert(id)
     reportStatus()
   }
 
@@ -129,12 +153,17 @@ final class WatchDownloadManager {
     let targets = WatchSessionManager.shared.library.downloads.map(WatchPlayableEpisode.init(playbackEpisode:))
     let wanted = Set(targets.map(\.progressKey))
     let progress = WatchProgressStore.shared
-    let player = WatchAudioPlayer.shared
-    let inUse = player.holdsCurrentFile ? player.episode?.progressKey : nil
+    // Whether or not a player exists yet: after a relaunch the current
+    // episode is restored without one, and its file is what Play will use.
+    let inUse = WatchAudioPlayer.shared.episode?.progressKey
+    dismissedKeys.formIntersection(wanted)
+    let skipped = dismissedKeys.union(rejectedKeys)
 
     let rows = (try? context.fetch(FetchDescriptor<WatchDownloadModel>())) ?? []
+    // A half-played episode keeps its file until it is finished, even once the
+    // phone stops listing it.
     for row in rows where row.isAutomatic && row.id != inUse
-      && (!wanted.contains(row.id) || progress.isCompleted(row.id))
+      && (progress.isCompleted(row.id) || (!wanted.contains(row.id) && progress.position(for: row.id) == 0))
     {
       try? FileManager.default.removeItem(atPath: row.localPath)
       context.delete(row)
@@ -148,7 +177,9 @@ final class WatchDownloadManager {
         $0.taskDescription?.components(separatedBy: TaskFields.separator).first
       })
     for episode in targets
-    where !running.contains(episode.progressKey) && !progress.isCompleted(episode.progressKey) {
+    where !running.contains(episode.progressKey) && !skipped.contains(episode.progressKey)
+      && !progress.isCompleted(episode.progressKey)
+    {
       download(episode, automatic: true)
     }
     reportStatus()
@@ -176,6 +207,7 @@ final class WatchDownloadManager {
     ).first
     if let existing { context.delete(existing) }
 
+    let requestedByHand = manualKeys.remove(key) != nil
     context.insert(
       WatchDownloadModel(
         id: result.key,
@@ -185,15 +217,17 @@ final class WatchDownloadManager {
         imageURL: result.imageURL,
         fileName: result.fileName,
         fileSize: result.fileSize,
-        isAutomatic: result.isAutomatic
+        isAutomatic: result.isAutomatic && !requestedByHand
       )
     )
     try? context.save()
     reportStatus()
   }
 
-  fileprivate func fail(key: String) {
+  fileprivate func fail(key: String, rejected: Bool = false) {
     inFlight[key] = nil
+    manualKeys.remove(key)
+    if rejected { rejectedKeys.insert(key) }
   }
 
   // MARK: - Background relaunch
@@ -249,7 +283,7 @@ private final class DownloadDelegate: NSObject, URLSessionDownloadDelegate {
     // be saved as the episode and then fail to play with no way to tell why.
     if let http = downloadTask.response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
       logger.error("Download got HTTP \(http.statusCode); discarded")
-      Task { @MainActor in self.owner?.fail(key: key) }
+      Task { @MainActor in self.owner?.fail(key: key, rejected: true) }
       return
     }
     let ext = downloadTask.originalRequest?.url?.pathExtension

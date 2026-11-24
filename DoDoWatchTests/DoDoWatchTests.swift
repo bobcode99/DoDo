@@ -143,21 +143,43 @@ struct AutoAdvanceTests {
     @Test("Plays the next unfinished episode, skipping the one that just ended")
     func skipsFinished() async {
         let next = await WatchAudioPlayer.nextEpisode(
-            from: upNext, excluding: "Show\u{1F}A", isCompleted: { $0 == "Show\u{1F}B" }, isPlayable: { _ in true })
+            from: upNext, excluding: "Show\u{1F}A", isCompleted: { $0 == "Show\u{1F}B" },
+            isDownloaded: { _ in false }, isReachable: { _ in true })
         #expect(next?.title == "C")
     }
 
     @Test("Offline, the first episode already on the watch plays")
     func offlinePlaysDownloaded() async {
         let next = await WatchAudioPlayer.nextEpisode(
-            from: upNext, excluding: "Show\u{1F}A", isCompleted: { _ in false }, isPlayable: { $0.title == "D" })
+            from: upNext, excluding: "Show\u{1F}A", isCompleted: { _ in false },
+            isDownloaded: { $0 == "Show\u{1F}D" }, isReachable: { _ in false })
         #expect(next?.title == "D")
+    }
+
+    @Test("Offline, only the first episode is checked over the network")
+    func offlineChecksOnce() async {
+        var checked: [String] = []
+        _ = await WatchAudioPlayer.nextEpisode(
+            from: upNext, excluding: "Show\u{1F}A", isCompleted: { _ in false },
+            isDownloaded: { _ in false }, isReachable: { checked.append($0.title); return false })
+        #expect(checked == ["B"])
+    }
+
+    @Test("A downloaded first episode plays without a network check")
+    func downloadedSkipsCheck() async {
+        var checked = 0
+        let next = await WatchAudioPlayer.nextEpisode(
+            from: upNext, excluding: "Show\u{1F}A", isCompleted: { _ in false },
+            isDownloaded: { $0 == "Show\u{1F}B" }, isReachable: { _ in checked += 1; return true })
+        #expect(next?.title == "B")
+        #expect(checked == 0)
     }
 
     @Test("With nothing left to play, playback stops")
     func nothingLeft() async {
         let next = await WatchAudioPlayer.nextEpisode(
-            from: upNext, excluding: "Show\u{1F}A", isCompleted: { _ in true }, isPlayable: { _ in true })
+            from: upNext, excluding: "Show\u{1F}A", isCompleted: { _ in true },
+            isDownloaded: { _ in true }, isReachable: { _ in true })
         #expect(next == nil)
     }
 }

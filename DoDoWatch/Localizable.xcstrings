@@ -385,6 +385,23 @@
         }
       }
     },
+    "No Episodes" : {
+      "comment" : "Show page when the feed loaded but has no playable audio.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可播放的内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有可播放的集數"
+          }
+        }
+      }
+    },
     "No Saved Episodes" : {
       "localizations" : {
         "zh-Hans" : {
@@ -845,6 +862,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這一集沒有可播放的音訊。"
+          }
+        }
+      }
+    },
+    "This show has nothing the watch can play." : {
+      "comment" : "Explains the empty show page.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个节目没有手表能播放的内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個節目沒有手錶能播放的集數。"
           }
         }
       }
