@@ -45,6 +45,9 @@ extension AudioManager: @MainActor MediaSessionRepresentable {
         self.resume()
       },
       .pause { self.pause() },
+      // What a wired headset's button sends; play and pause alone leave it unhandled.
+      .togglePlayPause { self.isPlaying ? self.pause() : self.resume() },
+      .changePlaybackRate(supported: Formatters.playbackSpeeds) { self.setPlaybackRate($0) },
       .skipForward(preferredIntervals: [skipForwardInterval]) { self.skipForward(seconds: $0) },
       .skipBackward(preferredIntervals: [skipBackwardInterval]) { self.skipBackward(seconds: $0) },
       // AirPods double and triple presses arrive only as next and previous.
@@ -65,6 +68,13 @@ extension AudioManager: @MainActor MediaSessionRepresentable {
   func markNowPlayingPosition() {
     nowPlayingElapsed = currentTime
     nowPlayingTimestamp = .now
+  }
+
+  /// The system extrapolates elapsed time from the last stamp, so buffering,
+  /// a seek that lands late, or a skipped intro leave it wrong until restamped.
+  func restampNowPlayingIfDrifted() {
+    let expected = nowPlayingElapsed + Date.now.timeIntervalSince(nowPlayingTimestamp) * Double(playbackRate)
+    if abs(expected - currentTime) > 1 { markNowPlayingPosition() }
   }
 
   func claimNowPlaying() {

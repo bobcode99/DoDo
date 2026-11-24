@@ -25,6 +25,10 @@ extension AudioManager {
     }
 
     logger.info("Restored last episode: \(state.episode.title) at \(state.time)s / \(state.duration)s")
+    // So a Play from headphones or the car reaches DoDo after a relaunch,
+    // before anything has played. This is the app-level claim only; it does
+    // not take the Lock Screen from another app.
+    claimNowPlaying()
   }
 
   private func resolvePlayableURL(for episode: PlaybackEpisode) -> URL? {

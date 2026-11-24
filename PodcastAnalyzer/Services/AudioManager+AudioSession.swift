@@ -110,8 +110,10 @@ extension AudioManager {
     else { return }
     if context.interruptionContext?.reason == .routeDisconnected { return }
 
-    wasPlayingBeforeInterruption = isPlaying
+    // A second deactivation while already paused (Siri over a call) must not
+    // clear what the first one recorded.
     guard isPlaying else { return }
+    wasPlayingBeforeInterruption = true
     player?.pause()
     pausedAt = Date()
     isPlaying = false

@@ -37,6 +37,7 @@ extension AudioManager {
         if abs(newTime - self.currentTime) > 0.2 {
           self.currentTime = newTime
         }
+        self.restampNowPlayingIfDrifted()
 
         self.updateCurrentCaption()
 
@@ -122,6 +123,7 @@ extension AudioManager {
       "Playback failed for \(episode.title, privacy: .public): \(error?.localizedDescription ?? "unknown", privacy: .public)")
 
     isPlaying = false
+    markNowPlayingPosition()
 
     if duration > 0, currentTime >= Self.nearEndMinimumPlayed,
       currentTime + Self.nearEndTolerance >= duration

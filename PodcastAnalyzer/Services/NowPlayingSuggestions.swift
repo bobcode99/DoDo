@@ -35,37 +35,43 @@ struct PodcastEpisodeEntity {
         @MainActor
         func entities(for identifiers: [String]) async throws -> [PodcastEpisodeEntity] {
             let playable = PodcastEpisodeEntity.playableEpisodes()
-            return identifiers.compactMap { id in playable.first { $0.id == id } }.map(PodcastEpisodeEntity.init)
+            return PodcastEpisodeEntity.entities(identifiers.compactMap { id in playable.first { $0.id == id } })
         }
 
         @MainActor
         func entities(matching string: String) async throws -> [PodcastEpisodeEntity] {
-            PodcastEpisodeEntity.playableEpisodes()
-                .filter { $0.title.localizedStandardContains(string) || $0.podcastTitle.localizedStandardContains(string) }
-                .map(PodcastEpisodeEntity.init)
+            PodcastEpisodeEntity.entities(
+                PodcastEpisodeEntity.playableEpisodes()
+                    .filter { $0.title.localizedStandardContains(string) || $0.podcastTitle.localizedStandardContains(string) })
         }
     }
 }
 
 extension PodcastEpisodeEntity {
-    @MainActor
-    init(_ episode: PlaybackEpisode) {
+    init(_ episode: PlaybackEpisode, show: PodcastAppEntity? = nil) {
         id = episode.id
         imageURL = episode.imageURL
         title = episode.title
         showName = episode.podcastTitle
-        // ponytail: one fetch of the subscription list per episode; fine for the ten donated.
-        show = AppIntentsModelStore.subscribedPodcasts { $0.title == episode.podcastTitle }.first
+        self.show = show
         releaseDate = episode.pubDate
         duration = episode.duration.map(Double.init)
+    }
+
+    /// One fetch of the subscriptions for the whole batch.
+    @MainActor
+    static func entities(_ episodes: [PlaybackEpisode]) -> [PodcastEpisodeEntity] {
+        let titles = Set(episodes.map(\.podcastTitle))
+        let shows = Dictionary(
+            AppIntentsModelStore.subscribedPodcasts { titles.contains($0.title) }.map { ($0.title, $0) },
+            uniquingKeysWith: { first, _ in first })
+        return episodes.map { PodcastEpisodeEntity($0, show: shows[$0.podcastTitle]) }
     }
 
     /// Only episodes DoDo already knows how to play: the current one and Up Next.
     @MainActor
     static func playableEpisodes() -> [PlaybackEpisode] {
         let manager = AudioManager.shared
-        // A tap can launch DoDo in the background, before any view restored the queue.
-        manager.restoreLastEpisode()
         return [manager.currentEpisode].compactMap(\.self) + manager.upNextEpisodes
     }
 }
@@ -144,10 +150,25 @@ struct PlayEpisodeIntent {
 }
 
 extension AudioManager {
-    /// ponytail: unordered tasks, so two quick changes can land out of order
-    /// until the next change; chain the tasks if stale tiles show up.
+    /// Up Next changes in bursts (Home reseeding, an episode ending), so an
+    /// unchanged list is skipped, and each donation waits for the one before
+    /// it: an older set must never land last.
     func donateUpNextSuggestions() {
-        let entities = upNextEpisodes.prefix(10).map(PodcastEpisodeEntity.init)
-        Task { try? await RelevantEntities.shared.updateEntities(entities, for: .audio(.nowPlaying)) }
+        let episodes = Array(upNextEpisodes.prefix(10))
+        let ids = episodes.map(\.id)
+        guard ids != SuggestionDonation.lastIDs else { return }
+        SuggestionDonation.lastIDs = ids
+        let entities = PodcastEpisodeEntity.entities(episodes)
+        let previous = SuggestionDonation.task
+        SuggestionDonation.task = Task {
+            await previous?.value
+            try? await RelevantEntities.shared.updateEntities(entities, for: .audio(.nowPlaying))
+        }
     }
+}
+
+@MainActor
+private enum SuggestionDonation {
+    static var lastIDs: [String]?
+    static var task: Task<Void, Never>?
 }

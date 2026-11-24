@@ -318,6 +318,7 @@ class AudioManager: NSObject {
     }
 
     activateAudioSession()
+    claimNowPlaying()
 
     // If the player is parked at the end of the item, AVPlayer.play() is a
     // no-op. Seek to zero first so Replay actually starts over.
