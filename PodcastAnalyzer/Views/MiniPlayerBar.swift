@@ -102,8 +102,10 @@ struct MiniPlayerBar: View {
 
           Spacer()
 
-          // Play/Pause button
-          Button(action: handlePlayPauseAction) {
+          // Play/Pause button. Acted on the next turn: changed inside the tap,
+          // the redraw lands in the press-release animation and the old and new
+          // glyphs crossfade.
+          Button { Task { handlePlayPauseAction() } } label: {
             Image(systemName: audioManager.isPlaying ? "pause.fill" : "play.fill")
               .font(.title2)
               .foregroundStyle(.primary)
