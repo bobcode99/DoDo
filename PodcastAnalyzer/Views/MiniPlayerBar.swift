@@ -162,18 +162,7 @@ struct MiniPlayerBar: View {
       return
     }
 
-    // Case 3: No current episode - try to restore last played
-    audioManager.restoreLastEpisode()
-    if audioManager.currentEpisode != nil {
-      // Successfully restored - start playing
-      Task {
-        try? await Task.sleep(for: .seconds(0.1))
-        audioManager.resume()
-      }
-      return
-    }
-
-    // Case 4: No last episode - find one from SwiftData (async to avoid blocking UI)
+    // Case 3: No last episode - find one from SwiftData (async to avoid blocking UI)
     Task { @MainActor in
       if let episode = findEpisodeToPlay() {
         audioManager.play(

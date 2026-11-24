@@ -174,6 +174,10 @@ struct PodcastAnalyzerApp: App {
     if PlaybackStateCoordinator.shared == nil {
       _ = PlaybackStateCoordinator(modelContext: sharedModelContainer.mainContext)
     }
+    // Before anything reads Up Next or the current episode: a background
+    // launch has no view to restore them, and the watch, Siri and the widget
+    // would otherwise see an empty queue and treat it as real.
+    AudioManager.shared.restoreLastEpisode()
     #if os(iOS)
     PhoneWatchSession.shared.setModelContainer(sharedModelContainer)
     PhoneWatchSession.shared.activate()

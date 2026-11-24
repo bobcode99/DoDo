@@ -92,7 +92,6 @@ struct MacContentView: View {
     .sheet(isPresented: $showExpandedPlayer) {
       MacExpandedPlayerView()
     }
-    .onAppear { audioManager.restoreLastEpisode() }
     .sheet(isPresented: $importManager.showImportSheet) {
       PodcastImportSheet().frame(minWidth: 400, minHeight: 300)
     }

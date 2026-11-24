@@ -283,9 +283,7 @@ final class HomeViewModel {
   /// when `loadAll()` lands.
   private func seedUpNextWithCurrentEpisode(context: ModelContext) {
     guard !hasLoadedUpNext, upNextEpisodes.isEmpty else { return }
-    let audioManager = AudioManager.shared
-    audioManager.restoreLastEpisode()  // idempotent; ContentView may not have run it yet
-    guard let current = audioManager.currentEpisode else { return }
+    guard let current = AudioManager.shared.currentEpisode else { return }
     let key = Self.makeEpisodeKey(podcastTitle: current.podcastTitle, episodeTitle: current.title)
     let model = try? context.fetch(
       FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.id == key })

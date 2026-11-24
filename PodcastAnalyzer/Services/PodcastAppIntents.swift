@@ -536,11 +536,7 @@ enum AppIntentsModelStore {
 @MainActor
 private enum SiriPlaybackController {
     static func play() {
-        let audioManager = AudioManager.shared
-        if audioManager.currentEpisode == nil {
-            audioManager.restoreLastEpisode()
-        }
-        audioManager.resume()
+        AudioManager.shared.resume()
     }
 
     static func togglePlayPause() {

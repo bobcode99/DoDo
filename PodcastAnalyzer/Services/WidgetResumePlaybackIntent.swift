@@ -29,11 +29,6 @@ struct ResumePlaybackIntent: AudioPlaybackIntent {
         return
       }
 
-      // Ensure the last episode is loaded (may not be if app was suspended)
-      if audioManager.currentEpisode == nil {
-        audioManager.restoreLastEpisode()
-      }
-
       // resume() handles all cases:
       // - player exists → play()
       // - player nil + currentEpisode set → creates player and plays

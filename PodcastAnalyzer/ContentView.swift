@@ -104,8 +104,6 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
     }
     .tabBarMinimizeBehavior(.onScrollDown)
     .onAppear {
-      // Restore last played episode on app launch
-      audioManager.restoreLastEpisode()
       // Ensure model context is available early (before the async task in PodcastAnalyzerApp)
       notificationManager.setModelContext(modelContext)
     }
