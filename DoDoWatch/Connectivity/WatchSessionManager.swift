@@ -60,7 +60,9 @@ final class WatchSessionManager: NSObject {
     guard let data = try? JSONEncoder().encode(command) else { return }
     let message = [WatchMessageKey.command: data]
 
-    if session.isReachable {
+    // A library edit must land even if late, and a failed sendMessage is gone
+    // for good while the watch already shows the edit.
+    if session.isReachable, !command.editsLibrary {
       session.sendMessage(message, replyHandler: nil, errorHandler: Self.logSendFailure)
     } else if session.isCompanionAppInstalled {
       // Queued for the next time the phone is awake. Transport commands are
@@ -74,6 +76,25 @@ final class WatchSessionManager: NSObject {
       // watch simulator produces on every send.
       logger.info("No companion app installed; dropping command")
     }
+  }
+
+  /// Plays `episode` on the phone; `onDelivered` runs only once the phone has
+  /// the command, so a failed send leaves the watch playing.
+  func handOff(_ episode: PlaybackEpisode, at time: TimeInterval, onDelivered: @escaping @MainActor () -> Void) {
+    let session = WCSession.default
+    guard WCSession.isSupported(), session.activationState == .activated, session.isReachable,
+      let data = try? JSONEncoder().encode(WatchCommand.play(episode, at: time))
+    else { return }
+    session.sendMessage(
+      [WatchMessageKey.command: data], replyHandler: Self.onReply(onDelivered),
+      errorHandler: Self.logSendFailure)
+  }
+
+  /// Built here so the closure isn't main-actor isolated: WCSession calls it on its own queue.
+  private nonisolated static func onReply(
+    _ action: @escaping @MainActor () -> Void
+  ) -> @Sendable ([String: Any]) -> Void {
+    { _ in Task { @MainActor in action() } }
   }
 
   func setSaved(_ episode: WatchPlayableEpisode, _ saved: Bool) {
@@ -219,6 +240,15 @@ extension WatchSessionManager: WCSessionDelegate {
       // actually up rather than showing "nothing playing" until playback
       // happens to change on the phone.
       if reachable, self.nowPlaying == nil { self.send(.requestNowPlaying) }
+    }
+  }
+}
+
+extension WatchCommand {
+  fileprivate var editsLibrary: Bool {
+    switch self {
+    case .setSaved, .setWatchEpisodeCount, .unsubscribe: true
+    case .togglePlayPause, .skipForward, .skipBackward, .seek, .setRate, .play, .requestNowPlaying: false
     }
   }
 }

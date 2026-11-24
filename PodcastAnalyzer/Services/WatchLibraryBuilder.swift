@@ -15,6 +15,32 @@ enum WatchLibraryBuilder {
   static let savedLimit = 20
   static let downloadLimit = 30
 
+  /// Byte budgets inside that ~64 KB. Over it, `updateApplicationContext`
+  /// throws on every push, and the watch stops hearing from the phone at all.
+  nonisolated static let libraryBudget = 40_000
+  nonisolated static let upNextBudget = 16_000
+
+  /// Halves the lists until the encoded size fits: long tracking-redirect URLs
+  /// make the item caps alone no bound.
+  nonisolated static func fitted(_ snapshot: WatchLibrarySnapshot, budget: Int = libraryBudget) -> WatchLibrarySnapshot {
+    var snapshot = snapshot
+    while (try? JSONEncoder().encode(snapshot))?.count ?? 0 > budget,
+      !(snapshot.saved.isEmpty && snapshot.downloads.isEmpty)
+    {
+      snapshot.saved.removeLast((snapshot.saved.count + 1) / 2)
+      snapshot.downloads.removeLast((snapshot.downloads.count + 1) / 2)
+    }
+    return snapshot
+  }
+
+  nonisolated static func fitted(_ episodes: [PlaybackEpisode], budget: Int = upNextBudget) -> [PlaybackEpisode] {
+    var episodes = episodes
+    while (try? JSONEncoder().encode(episodes))?.count ?? 0 > budget, !episodes.isEmpty {
+      episodes.removeLast((episodes.count + 1) / 2)
+    }
+    return episodes
+  }
+
   static func snapshot(
     context: ModelContext, upNext: [PlaybackEpisode], defaults: UserDefaults = .standard
   ) -> WatchLibrarySnapshot {

@@ -45,8 +45,8 @@ struct PlayerOptionsView: View {
 
   private func playOnPhone() {
     guard let episode = player.episode else { return }
-    session.send(.play(episode.playbackEpisode, at: player.currentTime))
-    player.stop()
+    let player = player
+    session.handOff(episode.playbackEpisode, at: player.currentTime) { player.stop() }
     dismiss()
   }
 }

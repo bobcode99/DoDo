@@ -55,6 +55,27 @@ struct WatchLibraryBuilderTests {
     #expect(snapshot.showEpisodeCounts == ["https://example.com/feed.xml": 2])
     #expect(Set(snapshot.saved.map(\.title)) == ["Kept", "E1"])
   }
+
+  @Test("A library too big for the watch context is cut down to fit, keeping the head of each list")
+  func fitsContextBudget() throws {
+    let longURL = "https://tracking.example.com/redirect/" + String(repeating: "x", count: 2_000) + ".mp3"
+    let episodes = (0..<30).map {
+      PlaybackEpisode(id: "e\($0)", title: "E\($0)", podcastTitle: "Show", audioURL: longURL)
+    }
+    let snapshot = WatchLibrarySnapshot(saved: episodes, downloads: episodes, showEpisodeCounts: ["feed": 2])
+
+    let fitted = WatchLibraryBuilder.fitted(snapshot)
+
+    #expect(try JSONEncoder().encode(fitted).count <= WatchLibraryBuilder.libraryBudget)
+    #expect(!fitted.downloads.isEmpty)
+    #expect(fitted.downloads.first?.title == "E0")
+    #expect(fitted.showEpisodeCounts == ["feed": 2])
+    #expect(WatchLibraryBuilder.fitted(WatchLibrarySnapshot(downloads: Array(episodes.prefix(2)))).downloads.count == 2)
+
+    let upNext = PhoneWatchSession.watchUpNext(episodes)
+    #expect(try JSONEncoder().encode(upNext).count <= WatchLibraryBuilder.upNextBudget)
+    #expect(upNext.first?.title == "E0")
+  }
 }
 
 #endif

@@ -72,8 +72,13 @@ final class PhoneWatchSession: NSObject {
 
   func refreshLibrary() {
     guard let context, isWatchAppInstalled else { return }
-    let snapshot = WatchLibraryBuilder.snapshot(
+    applyPendingEpisodeCounts()
+    var snapshot = WatchLibraryBuilder.snapshot(
       context: context, upNext: AudioManager.shared.upNextEpisodes)
+    // Shown as chosen until the phone has the show, so the watch's picker
+    // doesn't snap back to Off.
+    snapshot.showEpisodeCounts.merge(pendingEpisodeCounts) { current, _ in current }
+    snapshot = WatchLibraryBuilder.fitted(snapshot)
     library = snapshot
     guard let encoded = try? JSONEncoder().encode(snapshot), encoded != libraryPayload else { return }
     libraryPayload = encoded
@@ -123,11 +128,12 @@ final class PhoneWatchSession: NSObject {
   /// What goes over the wire: the first `upNextLimit`, minus show notes, which
   /// are most of each episode's bytes and never shown on the wrist.
   nonisolated static func watchUpNext(_ episodes: [PlaybackEpisode]) -> [PlaybackEpisode] {
-    episodes.prefix(upNextLimit).map {
-      var episode = $0
-      episode.episodeDescription = nil
-      return episode
-    }
+    WatchLibraryBuilder.fitted(
+      episodes.prefix(upNextLimit).map {
+        var episode = $0
+        episode.episodeDescription = nil
+        return episode
+      })
   }
 
   /// Current state whether or not anything is playing, so a watch that has
@@ -183,14 +189,35 @@ final class PhoneWatchSession: NSObject {
       setSaved(episode, saved)
       refreshLibrary()
     case .setWatchEpisodeCount(let rssUrl, let count):
-      podcast(rssUrl: rssUrl)?.watchEpisodeCount = count
-      context?.saveOrLog()
+      // A show subscribed on the watch reaches the phone through CloudKit and
+      // a feed fetch; until then there is no model to hold the count.
+      pendingEpisodeCounts[rssUrl] = count
       refreshLibrary()
     case .unsubscribe(let rssUrl):
+      pendingEpisodeCounts[rssUrl] = nil
       podcast(rssUrl: rssUrl)?.setSubscribed(false)
       context?.saveOrLog()
       refreshLibrary()
     }
+  }
+
+  private static let pendingEpisodeCountsKey = "watchPendingEpisodeCounts"
+
+  private var pendingEpisodeCounts: [String: Int] {
+    get { UserDefaults.standard.dictionary(forKey: Self.pendingEpisodeCountsKey) as? [String: Int] ?? [:] }
+    set { UserDefaults.standard.set(newValue, forKey: Self.pendingEpisodeCountsKey) }
+  }
+
+  private func applyPendingEpisodeCounts() {
+    var pending = pendingEpisodeCounts
+    guard !pending.isEmpty else { return }
+    for (rssUrl, count) in pending {
+      guard let podcast = podcast(rssUrl: rssUrl) else { continue }
+      podcast.watchEpisodeCount = count
+      pending[rssUrl] = nil
+    }
+    pendingEpisodeCounts = pending
+    context?.saveOrLog()
   }
 
   private func podcast(rssUrl: String) -> PodcastInfoModel? {
@@ -266,6 +293,16 @@ extension PhoneWatchSession: WCSessionDelegate {
   nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
     guard let command = decodeCommand(from: message) else { return }
     Task { @MainActor in self.apply(command) }
+  }
+
+  /// A hand-off waits on this reply, so the watch stops only once the phone has the command.
+  nonisolated func session(
+    _ session: WCSession, didReceiveMessage message: [String: Any],
+    replyHandler: @escaping ([String: Any]) -> Void
+  ) {
+    guard let command = decodeCommand(from: message) else { return }
+    Task { @MainActor in self.apply(command) }
+    replyHandler([:])
   }
 
   nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {

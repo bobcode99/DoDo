@@ -290,6 +290,10 @@ final class SubscriptionSyncCoordinator {
       }
       try context.save()
       logger.info("Auto-subscribed from iCloud: \(title, privacy: .public)")
+      #if os(iOS)
+      // Picks up an Auto-Download count the watch chose before the show existed here.
+      PhoneWatchSession.shared.refreshLibrary()
+      #endif
     } catch {
       logger.error("Failed to auto-subscribe \(rssUrl, privacy: .public): \(error.localizedDescription, privacy: .public)")
     }
