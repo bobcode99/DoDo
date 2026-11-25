@@ -32,7 +32,7 @@ final class TranscriptTranslationManager {
   /// Streams (segment index, translated text). Injected by tests; the
   /// Translation framework reports every language pair unsupported on the Simulator.
   typealias BatchTranslator = @Sendable (
-    _ texts: [String], _ source: Locale.Language, _ target: Locale.Language
+    _ texts: [String], _ source: Locale.Language, _ target: Locale.Language, _ quality: TranslationQuality
   ) -> AsyncThrowingStream<(Int, String), Error>
 
   /// Finished jobs stay until the next request for that episode, so a page
@@ -65,7 +65,8 @@ final class TranscriptTranslationManager {
     episodeTitle: String,
     podcastTitle: String,
     source: Locale.Language,
-    target: TranslationTargetLanguage
+    target: TranslationTargetLanguage,
+    quality: TranslationQuality = .fast
   ) {
     if let job = jobs[episodeKey], job.target == target, case .translating = job.status { return }
     guard !segments.isEmpty else {
@@ -76,7 +77,8 @@ final class TranscriptTranslationManager {
     cancel(episodeKey: episodeKey)
     let total = segments.count
     jobs[episodeKey] = Job(target: target, status: .translating(progress: 0, completed: 0, total: total))
-    let stream = translator(segments.map(\.spokenText), source, Locale.Language(identifier: target.languageIdentifier))
+    let stream = translator(
+      segments.map(\.spokenText), source, Locale.Language(identifier: target.languageIdentifier), quality)
 
     tasks[episodeKey] = Task {
       var translated = segments
@@ -130,13 +132,17 @@ final class TranscriptTranslationManager {
   }
 
   /// Translates with a session built from installed languages, so no view has
-  /// to stay alive; the page's `.translationTask` only prepares the pair first.
+  /// to stay alive; the page's `.translationTask` only prepares the pair first,
+  /// with the same strategy, so the models it downloads are the ones used here.
+  /// The strategy is explicit: left to default, Apple Intelligence devices pick
+  /// the slow `.highFidelity`.
   nonisolated static func systemTranslator(
-    _ texts: [String], _ source: Locale.Language, _ target: Locale.Language
+    _ texts: [String], _ source: Locale.Language, _ target: Locale.Language, _ quality: TranslationQuality
   ) -> AsyncThrowingStream<(Int, String), Error> {
     AsyncThrowingStream { continuation in
       let task = Task {
-        let session = TranslationSession(installedSource: source, target: target)
+        let session = TranslationSession(
+          installedSource: source, target: target, preferredStrategy: quality.strategy)
         let requests = texts.enumerated().map { index, text in
           TranslationSession.Request(sourceText: text, clientIdentifier: String(index))
         }

@@ -51,7 +51,7 @@ struct TranscriptTranslationManagerTests {
 
     @Test("A job finishes with translated segments with no page or coordinator alive")
     func completesWithoutAView() async throws {
-        let manager = TranscriptTranslationManager { texts, _, _ in
+        let manager = TranscriptTranslationManager { texts, _, _, _ in
             AsyncThrowingStream { continuation in
                 // Out of order on purpose: results are matched by index, not arrival.
                 for (index, text) in texts.enumerated().reversed() {
@@ -136,7 +136,7 @@ struct TranscriptTranslationManagerTests {
 
     @Test("A translator error fails the job with the error's message")
     func translatorErrorFails() async throws {
-        let manager = TranscriptTranslationManager { _, _, _ in
+        let manager = TranscriptTranslationManager { _, _, _, _ in
             AsyncThrowingStream { $0.finish(throwing: UnsupportedPair()) }
         }
 
@@ -179,7 +179,7 @@ private final class ControlledTranslator: Sendable {
     }
 
     var translator: TranscriptTranslationManager.BatchTranslator {
-        { [self] _, _, _ in
+        { [self] _, _, _, _ in
             let (stream, continuation) = AsyncThrowingStream<(Int, String), Error>.makeStream()
             continuations.withLock { $0.append(continuation) }
             return stream

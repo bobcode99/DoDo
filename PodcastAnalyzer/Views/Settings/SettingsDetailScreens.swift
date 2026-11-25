@@ -453,6 +453,15 @@ struct TranslationSettingsScreen: View {
       } footer: {
         Text("Target language for transcripts and episode descriptions. Translating automatically runs as soon as a transcript loads.")
       }
+
+      Section {
+        Picker("Quality", selection: $subtitleSettings.translationQuality) {
+          Text("Fast").tag(TranslationQuality.fast)
+          Text("Natural").tag(TranslationQuality.natural)
+        }
+      } footer: {
+        Text("Fast translates long transcripts quickly with on-device models. Natural reads more fluently using Apple Intelligence, but takes much longer.")
+      }
     }
     .navigationTitle("Translation")
     .platformToolbarTitleDisplayMode()

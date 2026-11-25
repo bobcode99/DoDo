@@ -5792,22 +5792,6 @@
         }
       }
     },
-    "Default target language for translating transcripts and episode descriptions." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "翻译逐字稿和节目描述的默认目标语言。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "翻譯逐字稿和集數描述的預設目標語言。"
-          }
-        }
-      }
-    },
     "Default Translation Language" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5820,6 +5804,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "預設翻譯語言"
+          }
+        }
+      }
+    },
+    "Default target language for translating transcripts and episode descriptions. Fast translates long transcripts quickly with on-device models; Natural reads more fluently using Apple Intelligence, but takes much longer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "翻译逐字稿和节目描述的默认目标语言。“快速”使用设备上的模型，能很快译完长篇逐字稿；“自然”使用 Apple Intelligence，译文更流畅，但需要更长时间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "翻譯逐字稿和集數描述的預設目標語言。「快速」使用裝置上的模型，能很快翻完長篇逐字稿；「自然」使用 Apple Intelligence，譯文更流暢，但需要更久時間。"
           }
         }
       }
@@ -7986,6 +7986,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "失敗的網址："
+          }
+        }
+      }
+    },
+    "Fast" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速"
+          }
+        }
+      }
+    },
+    "Fast translates long transcripts quickly with on-device models. Natural reads more fluently using Apple Intelligence, but takes much longer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“快速”使用设备上的模型，能很快译完长篇逐字稿。“自然”使用 Apple Intelligence，译文更流畅，但需要更长时间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「快速」使用裝置上的模型，能很快翻完長篇逐字稿。「自然」使用 Apple Intelligence，譯文更流暢，但需要更久時間。"
           }
         }
       }
@@ -11217,6 +11249,22 @@
         }
       }
     },
+    "Natural" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自然"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自然"
+          }
+        }
+      }
+    },
     "Never" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14066,6 +14114,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "問答精華"
+          }
+        }
+      }
+    },
+    "Quality" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "质量"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "品質"
           }
         }
       }

@@ -144,17 +144,26 @@ nonisolated enum TranscriptLanguageDetector {
 // MARK: - Translation Configuration Helper
 
 #if canImport(Translation)
+extension TranslationQuality {
+  nonisolated var strategy: TranslationSession.Strategy {
+    switch self {
+    case .fast: .lowLatency
+    case .natural: .highFidelity
+    }
+  }
+}
+
 extension TranslationService {
-  /// Create a translation configuration for use with SwiftUI's .translationTask()
+  /// Create a translation configuration for use with SwiftUI's .translationTask().
+  /// `preferredStrategy` nil keeps the system default.
   nonisolated func makeConfiguration(
     sourceLanguage: Locale.Language?,
-    targetLanguage: Locale.Language
+    targetLanguage: Locale.Language,
+    preferredStrategy: TranslationSession.Strategy? = nil
   ) -> TranslationSession.Configuration {
-    if let source = sourceLanguage {
-      return TranslationSession.Configuration(source: source, target: targetLanguage)
-    } else {
-      return TranslationSession.Configuration(target: targetLanguage)
-    }
+    var configuration = TranslationSession.Configuration(source: sourceLanguage, target: targetLanguage)
+    if let preferredStrategy { configuration.preferredStrategy = preferredStrategy }
+    return configuration
   }
 }
 #endif

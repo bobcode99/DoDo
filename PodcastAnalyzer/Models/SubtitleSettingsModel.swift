@@ -156,6 +156,16 @@ enum TranslationTargetLanguage: String, CaseIterable, Codable, Sendable {
 /// Lower thresholds catch more music (including faint background beds) but
 /// risk flagging speech-with-music as music; higher thresholds only mark
 /// clearly musical passages.
+/// Which translation models transcripts use. Fast is the default: Natural's
+/// Apple Intelligence models read better but take far longer on a transcript
+/// of thousands of lines.
+enum TranslationQuality: String, CaseIterable, Sendable {
+  /// Traditional on-device models (`.lowLatency`).
+  case fast
+  /// Apple Intelligence models where available (`.highFidelity`).
+  case natural
+}
+
 enum MusicDetectionSensitivity: String, CaseIterable, Codable, Sendable {
   case low
   case medium
@@ -199,6 +209,10 @@ final class SubtitleSettingsManager {
 
   /// Automatically translate transcripts when loaded
   var autoTranslateOnLoad: Bool = false {
+    didSet { saveSettings() }
+  }
+
+  var translationQuality: TranslationQuality = .fast {
     didSet { saveSettings() }
   }
 
@@ -246,6 +260,7 @@ final class SubtitleSettingsManager {
     static let displayMode = "subtitle_display_mode"
     static let targetLanguage = "subtitle_target_language"
     static let autoTranslate = "subtitle_auto_translate"
+    static let translationQuality = "subtitle_translation_quality"
     static let autoDownloadTranscripts = "subtitle_auto_download_transcripts"
     static let autoGenerateTranscripts = "subtitle_auto_generate_transcripts"
     static let enableMusicDetection = "subtitle_enable_music_detection"
@@ -276,6 +291,11 @@ final class SubtitleSettingsManager {
     }
 
     autoTranslateOnLoad = defaults.bool(forKey: Keys.autoTranslate)
+
+    if let raw = defaults.string(forKey: Keys.translationQuality),
+       let quality = TranslationQuality(rawValue: raw) {
+      translationQuality = quality
+    }
 
     // Default to true for auto-download if not set
     if defaults.object(forKey: Keys.autoDownloadTranscripts) == nil {
@@ -311,6 +331,7 @@ final class SubtitleSettingsManager {
     defaults.set(displayMode.rawValue, forKey: Keys.displayMode)
     defaults.set(targetLanguage.rawValue, forKey: Keys.targetLanguage)
     defaults.set(autoTranslateOnLoad, forKey: Keys.autoTranslate)
+    defaults.set(translationQuality.rawValue, forKey: Keys.translationQuality)
     defaults.set(autoDownloadTranscripts, forKey: Keys.autoDownloadTranscripts)
     defaults.set(autoGenerateTranscripts, forKey: Keys.autoGenerateTranscripts)
     defaults.set(enableMusicDetection, forKey: Keys.enableMusicDetection)

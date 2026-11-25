@@ -63,10 +63,15 @@ struct TranscriptSettingsTab: View {
         }
 
         Toggle("Auto-Translate on Load", isOn: $subtitleSettings.autoTranslateOnLoad)
+
+        Picker("Quality", selection: $subtitleSettings.translationQuality) {
+          Text("Fast").tag(TranslationQuality.fast)
+          Text("Natural").tag(TranslationQuality.natural)
+        }
       } header: {
         Text("Translation")
       } footer: {
-        Text("Default target language for translating transcripts and episode descriptions.")
+        Text("Default target language for translating transcripts and episode descriptions. Fast translates long transcripts quickly with on-device models; Natural reads more fluently using Apple Intelligence, but takes much longer.")
       }
 
       // MARK: Auto-generate

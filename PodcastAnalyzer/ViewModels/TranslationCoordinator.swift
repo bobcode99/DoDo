@@ -243,7 +243,8 @@ final class TranslationCoordinator {
       episodeTitle: episode.title,
       podcastTitle: podcastTitle,
       source: source,
-      target: target
+      target: target,
+      quality: subtitleSettings.translationQuality
     )
   }
 
