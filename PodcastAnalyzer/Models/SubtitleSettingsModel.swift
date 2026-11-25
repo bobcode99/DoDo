@@ -95,7 +95,6 @@ enum TranslationTargetLanguage: String, CaseIterable, Codable, Sendable {
   }
 
   /// Returns the Locale.Language for Translation framework
-  @available(iOS 17.4, macOS 14.4, *)
   var localeLanguage: Locale.Language? {
     switch self {
     case .deviceLanguage:
@@ -318,16 +317,6 @@ final class SubtitleSettingsManager {
     defaults.set(musicDetectionSensitivity.rawValue, forKey: Keys.musicDetectionSensitivity)
     defaults.set(hideMusicSections, forKey: Keys.hideMusicSections)
     defaults.set(splitLongAudio, forKey: Keys.splitLongAudio)
-  }
-
-  // MARK: - Translation Availability
-
-  /// Check if Translation framework is available on this device
-  nonisolated var isTranslationAvailable: Bool {
-    if #available(iOS 17.4, macOS 14.4, *) {
-      return true
-    }
-    return false
   }
 
   /// Whether dual subtitle mode is enabled

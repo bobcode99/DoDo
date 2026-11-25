@@ -766,7 +766,7 @@ extension EpisodeListView {
     return code.uppercased()
   }
 
-  /// Pre-iOS 27 (and macOS) stand-in for `ToolbarOverflowMenu`.
+  /// macOS stand-in for `ToolbarOverflowMenu`, which is iOS-only.
   private var moreMenuItem: some ToolbarContent {
     ToolbarItem(placement: toolbarPlacement) {
       // Label, not a bare Image: a toolbar Menu renders icon-only anyway, and

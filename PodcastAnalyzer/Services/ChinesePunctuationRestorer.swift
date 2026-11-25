@@ -10,7 +10,6 @@
 import Foundation
 import Speech
 
-@available(iOS 26.0, *)
 nonisolated struct ChinesePunctuationRestorer {
 
   // MARK: - Configuration

@@ -15,9 +15,13 @@ final class AIModelFetchState {
     var modelFetchError: LocalizedStringResource?
 
     var isTesting = false
-    var showingTestResult = false
-    var testResultMessage: LocalizedStringResource = ""
-    var testResultSuccess = false
+    /// The last connection test's outcome; its alert shows while this is set.
+    var testResult: TestResult?
+
+    struct TestResult {
+        let succeeded: Bool
+        let message: LocalizedStringResource
+    }
 
     private let settings = AISettingsManager.shared
 
@@ -160,19 +164,16 @@ final class AIModelFetchState {
                 _ = try await CloudAIService.shared.testConnection()
                 guard !Task.isCancelled else { return }
                 self.isTesting = false
-                self.testResultSuccess = true
                 let model = self.settings.currentModel
                 let providerName = self.settings.selectedProvider.displayName
-                self.testResultMessage = model.isEmpty
+                self.testResult = TestResult(succeeded: true, message: model.isEmpty
                     ? "Connection successful!\n\nProvider: \(providerName)\nModel: none selected yet"
-                    : "Connection successful!\n\nProvider: \(providerName)\nModel: \(model)"
-                self.showingTestResult = true
+                    : "Connection successful!\n\nProvider: \(providerName)\nModel: \(model)")
             } catch {
                 guard !Task.isCancelled else { return }
                 self.isTesting = false
-                self.testResultSuccess = false
-                self.testResultMessage = "Connection failed: \(error.localizedDescription)"
-                self.showingTestResult = true
+                self.testResult = TestResult(
+                    succeeded: false, message: "Connection failed: \(error.localizedDescription)")
             }
         }
     }

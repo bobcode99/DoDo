@@ -17,7 +17,6 @@ import Translation
 // MARK: - Translation Error
 
 enum TranslationError: LocalizedError {
-  case frameworkUnavailable
   case languageNotSupported(String)
   case sessionCreationFailed(Error)
   case translationFailed(Error)
@@ -27,8 +26,6 @@ enum TranslationError: LocalizedError {
 
   var errorDescription: String? {
     switch self {
-    case .frameworkUnavailable:
-      return "Translation requires iOS 17.4+ or macOS 14.4+"
     case .languageNotSupported(let lang):
       return "Language not supported: \(lang)"
     case .sessionCreationFailed(let error):
@@ -84,25 +81,12 @@ actor TranslationService {
   static let shared = TranslationService()
 
   private init() {}
-
-  // MARK: - Availability Check
-
-  /// Check if Translation framework is available on this device
-  nonisolated var isAvailable: Bool {
-    #if canImport(Translation)
-    if #available(iOS 17.4, macOS 14.4, *) {
-      return true
-    }
-    #endif
-    return false
-  }
 }
 
 // MARK: - Language Detection Helper
 
 extension TranslationService {
   /// Detect source language from podcast language code
-  @available(iOS 17.4, macOS 14.4, *)
   nonisolated func detectSourceLanguage(from podcastLanguage: String?) -> Locale.Language? {
     guard let lang = podcastLanguage, !lang.isEmpty else { return nil }
 
@@ -160,7 +144,6 @@ nonisolated enum TranscriptLanguageDetector {
 // MARK: - Translation Configuration Helper
 
 #if canImport(Translation)
-@available(iOS 17.4, macOS 14.4, *)
 extension TranslationService {
   /// Create a translation configuration for use with SwiftUI's .translationTask()
   nonisolated func makeConfiguration(

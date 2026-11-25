@@ -84,7 +84,6 @@ struct TranscriptJob: Identifiable {
 /// UI observation via `@Observable`.  Heavy work is delegated to `TranscriptService`
 /// and `WhisperTranscriptService` (both actors), so `await`-ing their methods
 /// automatically suspends the caller and runs on the actor's executor.
-@available(iOS 17.0, *)
 @MainActor
 @Observable
 class TranscriptManager {

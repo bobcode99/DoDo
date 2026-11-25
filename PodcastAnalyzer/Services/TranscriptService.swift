@@ -12,7 +12,6 @@ import OSLog
 import Speech
 import AVFoundation
 
-@available(iOS 26.0, *)
 public actor TranscriptService {
 
   // MARK: - Properties

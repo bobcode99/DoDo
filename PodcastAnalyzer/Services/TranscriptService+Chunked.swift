@@ -9,7 +9,6 @@ import AVFoundation
 import Foundation
 import OSLog
 
-@available(iOS 26.0, *)
 extension TranscriptService {
 
   // TODO: split chunk planning, the parallel transcribe and the stitch step.
