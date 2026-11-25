@@ -330,7 +330,7 @@ final class CloudAIService {
             "entertainingMoments": ["moment1"] or null,
             "qaHighlights": [{"question": "question text", "answer": "answer text"}] or null if no Q&A section exists,
             "conclusion": "Overall assessment and who would benefit from this episode"
-        }\(quotesNote)\(formatHintLine)\(speakerBlock)\(languageLine)
+        }\(quotesNote)\(formatHintLine)\(customInstructionsLine)\(speakerBlock)\(languageLine)
 
         Transcript:
         \(transcript)
@@ -816,6 +816,13 @@ final class CloudAIService {
 
     // MARK: - Private: Build Prompts
 
+    /// The listener's instructions from AI Settings. They steer focus and tone;
+    /// the output format stays DoDo's, or the result couldn't be displayed.
+    private var customInstructionsLine: String {
+        let text = settings.analysisInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? "" : "\n\nListener's instructions (follow them, but keep the output format above): \(text)"
+    }
+
     private func buildSystemPrompt(
         for type: CloudAnalysisType,
         podcastLanguage: String? = nil,
@@ -851,7 +858,7 @@ final class CloudAIService {
                 return """
                 You are an expert podcast analyst. Answer in clear, readable plain text — use short headings and bullet points where helpful. Do NOT return JSON or code blocks; write it as if explaining the episode to a curious listener.
 
-                Cover: a 2–3 paragraph overview; the main topics with their key points; key takeaways and insights; notable people, organizations, products, and resources mentioned; highlights; memorable quotes\(quoteTimestampNote); any action items; and a short conclusion on who would benefit.\(formatHintLine)\(speakerBlock)\(languageLine)
+                Cover: a 2–3 paragraph overview; the main topics with their key points; key takeaways and insights; notable people, organizations, products, and resources mentioned; highlights; memorable quotes\(quoteTimestampNote); any action items; and a short conclusion on who would benefit.\(formatHintLine)\(customInstructionsLine)\(speakerBlock)\(languageLine)
                 """
             }
 
@@ -892,7 +899,7 @@ final class CloudAIService {
                 "entertainingMoments": ["moment1"] or null,
                 "qaHighlights": [{"question": "question text", "answer": "answer text"}] or null if no Q&A section exists,
                 "conclusion": "Overall assessment and who would benefit from this episode"
-            }\(quotesNote)\(formatHintLine)\(speakerBlock)\(languageLine)
+            }\(quotesNote)\(formatHintLine)\(customInstructionsLine)\(speakerBlock)\(languageLine)
             """
         }
     }

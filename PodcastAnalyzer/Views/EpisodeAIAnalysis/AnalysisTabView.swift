@@ -245,6 +245,13 @@ struct AnalysisTabView: View {
         RoundedRectangle(cornerRadius: 8)
           .strokeBorder(isFormatFieldFocused ? AnyShapeStyle(.tint.opacity(0.5)) : AnyShapeStyle(Color.clear), lineWidth: 1)
       )
+
+      // Set in AI Settings, so say so here, or a changed result has no visible cause.
+      if !settings.analysisInstructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        Label("Using your custom instructions from AI Settings", systemImage: "text.badge.star")
+          .font(.caption2)
+          .foregroundStyle(.secondary)
+      }
     }
   }
 

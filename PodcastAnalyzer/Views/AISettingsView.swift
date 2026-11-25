@@ -75,6 +75,7 @@ struct AISettingsView: View {
         }
 
         AISettingsLanguageSection()
+        AISettingsInstructionsSection()
         AISettingsOtherProvidersSection(modelState: modelState)
     }
 }
