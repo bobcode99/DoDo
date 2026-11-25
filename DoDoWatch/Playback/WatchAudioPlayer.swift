@@ -514,6 +514,10 @@ extension WatchAudioPlayer: @MainActor MediaSessionRepresentable {
       .seekToPosition { self.seek(to: $0) },
       .skipForward(preferredIntervals: [skipForwardInterval]) { _ in self.skipForward() },
       .skipBackward(preferredIntervals: [skipBackInterval]) { _ in self.skipBackward() },
+      // AirPods double and triple presses arrive only as next and previous,
+      // as on iPhone.
+      .next { self.skipForward() },
+      .previous { self.skipBackward() },
     ]
   }
 }

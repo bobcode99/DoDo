@@ -74,6 +74,11 @@ class AudioManager: NSObject {
 
   var wasPlayingBeforeInterruption: Bool = false
 
+  /// The player wants to play but is waiting on data: a stream starting, or a
+  /// stall. Now Playing shows a loading state instead of a moving clock.
+  var isBuffering = false
+  @ObservationIgnored var timeControlObservation: NSKeyValueObservation?
+
   var suppressTimeObserverUntilSeekLands = false
 
   var playbackStateGeneration: UInt64 = 0
@@ -242,6 +247,7 @@ class AudioManager: NSObject {
     } else {
       player = AVPlayer(playerItem: playerItem)
       setupTimeObserver()
+      observeBuffering()
     }
     player?.volume = volume
     currentEpisode = episode
@@ -250,7 +256,7 @@ class AudioManager: NSObject {
 
     nowPlayingArtworkURL = imageURL ?? episode.imageURL
     markNowPlayingPosition()
-    claimNowPlaying()
+    claimNowPlaying(toSystem: true)
 
     loadRealDuration(from: url)
 
@@ -277,6 +283,8 @@ class AudioManager: NSObject {
 
   func pause() {
     playbackStateGeneration &+= 1
+    // The user's pause outranks a pending interruption resume.
+    wasPlayingBeforeInterruption = false
     player?.pause()
     if isPlaying { pausedAt = Date() }
     isPlaying = false
@@ -318,7 +326,8 @@ class AudioManager: NSObject {
     }
 
     activateAudioSession()
-    claimNowPlaying()
+    claimNowPlaying(toSystem: true)
+    wasPlayingBeforeInterruption = false
 
     // If the player is parked at the end of the item, AVPlayer.play() is a
     // no-op. Seek to zero first so Replay actually starts over.
@@ -436,6 +445,8 @@ class AudioManager: NSObject {
       timeObserver = nil
     }
     cancelItemTasks()
+    timeControlObservation = nil
+    isBuffering = false
     player?.pause()
     player = nil
   }

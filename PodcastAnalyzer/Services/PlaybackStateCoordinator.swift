@@ -113,6 +113,29 @@ class PlaybackStateCoordinator {
     return (try? context.fetch(descriptor).first)?.isCompleted ?? false
   }
 
+  /// The stored row for `episode`, read through the main context so a star
+  /// toggled anywhere in the app is the same object Now Playing observes.
+  /// `createIfMissing` inserts one, so an episode never stored can be starred.
+  func episodeModel(for episode: PlaybackEpisode, createIfMissing: Bool = false) -> EpisodeDownloadModel? {
+    guard let context = modelContext else { return nil }
+    let episodeId = episode.id
+    var descriptor = FetchDescriptor<EpisodeDownloadModel>(
+      predicate: #Predicate { $0.id == episodeId }
+    )
+    descriptor.fetchLimit = 1
+    if let model = try? context.fetch(descriptor).first { return model }
+    guard createIfMissing else { return nil }
+    let model = EpisodeDownloadModel(
+      episodeTitle: episode.title,
+      podcastTitle: episode.podcastTitle,
+      audioURL: episode.audioURL,
+      imageURL: episode.imageURL,
+      pubDate: episode.pubDate
+    )
+    context.insert(model)
+    return model
+  }
+
   // MARK: - Queue Persistence
 
   func saveQueue(_ queue: [PlaybackEpisode]) {

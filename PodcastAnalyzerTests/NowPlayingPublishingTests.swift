@@ -40,18 +40,24 @@ struct NowPlayingPublishing {
         rate: Float = 1,
         time: TimeInterval = 0,
         duration: TimeInterval = 0,
+        buffering: Bool = false,
+        interrupted: Bool = false,
         _ body: (AudioManager) throws -> Void
     ) rethrows {
         let manager = AudioManager.shared
         let saved = (manager.currentEpisode, manager.isPlaying, manager.playbackRate, manager.currentTime, manager.duration)
+        let savedFlags = (manager.isBuffering, manager.wasPlayingBeforeInterruption)
         defer {
             (manager.currentEpisode, manager.isPlaying, manager.playbackRate, manager.currentTime, manager.duration) = saved
+            (manager.isBuffering, manager.wasPlayingBeforeInterruption) = savedFlags
         }
         manager.currentEpisode = episode
         manager.isPlaying = playing
         manager.playbackRate = rate
         manager.currentTime = time
         manager.duration = duration
+        manager.isBuffering = buffering
+        manager.wasPlayingBeforeInterruption = interrupted
         try body(manager)
     }
 
@@ -107,6 +113,26 @@ struct NowPlayingPublishing {
             #expect(manager.playbackSnapshot == MediaPlaybackSnapshot(
                 state: .paused, defaultPlaybackRate: 1,
                 elapsedTime: 300, timestamp: manager.nowPlayingTimestamp))
+        }
+    }
+
+    @Test("Waiting on the network, the card shows loading instead of a running clock")
+    func bufferingSnapshot() {
+        staged(episode(), playing: true, time: 42, buffering: true) { manager in
+            manager.markNowPlayingPosition()
+            #expect(manager.playbackSnapshot == MediaPlaybackSnapshot(
+                state: .buffering, defaultPlaybackRate: 1,
+                elapsedTime: 42, timestamp: manager.nowPlayingTimestamp))
+        }
+    }
+
+    @Test("Paused by a call or Siri, the card says interrupted, not paused")
+    func interruptedSnapshot() {
+        staged(episode(), playing: false, time: 42, interrupted: true) { manager in
+            manager.markNowPlayingPosition()
+            #expect(manager.playbackSnapshot == MediaPlaybackSnapshot(
+                state: .interrupted, defaultPlaybackRate: 1,
+                elapsedTime: 42, timestamp: manager.nowPlayingTimestamp))
         }
     }
 
