@@ -35,6 +35,29 @@ final class WatchProgressStore {
     return row.isCompleted ? 0 : row.lastPlaybackPosition
   }
 
+  /// Where to start `episode`: this record, or the iPhone's live position
+  /// when that is newer. iCloud can trail the phone by minutes, so pausing
+  /// there and pressing Play here started behind.
+  func resumePosition(for episode: WatchPlayableEpisode) -> TimeInterval {
+    let row = row(for: episode.progressKey)
+    return Self.resumePosition(
+      saved: row.map { $0.isCompleted ? 0 : $0.lastPlaybackPosition } ?? 0,
+      savedAt: row?.updatedAt, live: WatchSessionManager.shared.nowPlaying, episode: episode)
+  }
+
+  static func resumePosition(
+    saved: TimeInterval, savedAt: Date?, live: WidgetPlaybackData?,
+    episode: WatchPlayableEpisode, now: Date = .now
+  ) -> TimeInterval {
+    guard let live, live.podcastTitle == episode.podcastTitle, live.episodeTitle == episode.title,
+      live.lastUpdated > savedAt ?? .distantPast
+    else { return saved }
+    // Still playing there, so it has moved on since it was sent.
+    let position = live.currentTime + (live.isPlaying ? now.timeIntervalSince(live.lastUpdated) : 0)
+    // Finished there: restart, as `position(for:)` does for a completed row.
+    return live.duration > 0 && position >= live.duration - 30 ? 0 : position
+  }
+
   func isCompleted(_ id: String) -> Bool {
     row(for: id)?.isCompleted ?? false
   }

@@ -185,6 +185,47 @@ struct AutoAdvanceTests {
 }
 
 @MainActor
+@Suite("Where the watch starts an episode")
+struct ResumePositionTests {
+
+    private let episode = WatchPlayableEpisode(
+        id: "Show\u{1F}Ep", title: "Ep", podcastTitle: "Show", audioURL: "https://example.com/1.mp3")
+    private let now = Date(timeIntervalSinceReferenceDate: 1_000_000)
+
+    private func live(_ time: TimeInterval, playing: Bool, secondsAgo: TimeInterval, title: String = "Ep") -> WidgetPlaybackData {
+        WidgetPlaybackData(
+            episodeTitle: title, podcastTitle: "Show", imageURL: nil, audioURL: nil, currentTime: time,
+            duration: 3600, isPlaying: playing, lastUpdated: now.addingTimeInterval(-secondsAgo))
+    }
+
+    @Test("Paused on the iPhone after iCloud last synced: start where the iPhone stopped")
+    func newerPhonePauseWins() {
+        let start = WatchProgressStore.resumePosition(
+            saved: 300, savedAt: now.addingTimeInterval(-600), live: live(900, playing: false, secondsAgo: 60),
+            episode: episode, now: now)
+        #expect(start == 900)
+    }
+
+    @Test("Still playing on the iPhone: start where it is now, not where it was sent")
+    func playingPhoneIsExtrapolated() {
+        let start = WatchProgressStore.resumePosition(
+            saved: 300, savedAt: nil, live: live(900, playing: true, secondsAgo: 20), episode: episode, now: now)
+        #expect(start == 920)
+    }
+
+    @Test("A newer listen on the watch, or another episode on the iPhone, keeps the saved position")
+    func savedWinsOtherwise() {
+        let older = WatchProgressStore.resumePosition(
+            saved: 300, savedAt: now, live: live(900, playing: false, secondsAgo: 60), episode: episode, now: now)
+        let other = WatchProgressStore.resumePosition(
+            saved: 300, savedAt: nil, live: live(900, playing: false, secondsAgo: 1, title: "Other"),
+            episode: episode, now: now)
+        #expect(older == 300)
+        #expect(other == 300)
+    }
+}
+
+@MainActor
 @Suite("Hand-off to iPhone")
 struct HandOffTests {
 

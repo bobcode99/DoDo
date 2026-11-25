@@ -317,7 +317,7 @@ final class WatchAudioPlayer {
     // The user started something else while the probe ran.
     guard let next, episode?.progressKey == finished, player == nil else { return }
     logger.info("Up Next: playing \(next.title, privacy: .public)")
-    await play(next, resumingAt: WatchProgressStore.shared.position(for: next.progressKey))
+    await play(next, resumingAt: WatchProgressStore.shared.resumePosition(for: next))
   }
 
   /// The first unfinished episode in Up Next order, or, when it can't stream,

@@ -30,7 +30,7 @@ final class WatchRouter {
   func play(_ episode: WatchPlayableEpisode) {
     isPlayerPresented = true
     Task {
-      let resumeAt = WatchProgressStore.shared.position(for: episode.progressKey)
+      let resumeAt = WatchProgressStore.shared.resumePosition(for: episode)
       await WatchAudioPlayer.shared.play(episode, resumingAt: resumeAt)
     }
   }
