@@ -37,6 +37,11 @@ struct AnalysisInstructionsTests {
         #expect(systemPrompt(instructions: "Keep it short.", plainText: true).contains("Keep it short."))
     }
 
+    @Test("The model is told the transcript is speech recognition and may be wrong")
+    func warnsAboutRecognitionErrors() {
+        #expect(systemPrompt(instructions: "").contains("automatic speech recognition and may contain errors"))
+    }
+
     @Test("Blank instructions add nothing")
     func blankAddsNothing() {
         #expect(!systemPrompt(instructions: "   \n").contains("Listener's instructions"))

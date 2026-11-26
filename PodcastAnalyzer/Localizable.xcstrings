@@ -8649,6 +8649,22 @@
         }
       }
     },
+    "Generated automatically, so it may contain mistakes, especially names and terms." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此逐字稿为自动生成，可能有错误，尤其是人名和专有名词。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此逐字稿為自動產生，可能有錯誤，尤其是人名和專有名詞。"
+          }
+        }
+      }
+    },
     "Generating Transcript (%@)..." : {
       "extractionState" : "stale",
       "localizations" : {
