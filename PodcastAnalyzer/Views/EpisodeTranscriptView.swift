@@ -287,29 +287,33 @@ struct EpisodeTranscriptView: View {
     /// `isGenerated`: DoDo made this transcript with speech recognition, so
     /// the reader is told up front it can be wrong. A feed's or an imported
     /// file's accuracy is the publisher's to state.
+    private func transcriptText(isGenerated: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if isGenerated {
+                Label(
+                    "Generated automatically, so it may contain mistakes, especially names and terms.",
+                    systemImage: "waveform"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+            SentenceBasedTranscriptView(
+                sentences: viewModel.transcript.transcriptSentences,
+                currentTime: currentTime,
+                searchQuery: viewModel.transcript.transcriptSearchQuery,
+                onSegmentTap: viewModel.transcript.seekToSegment,
+                subtitleMode: viewModel.translation.effectiveDisplayMode,
+                flashedSentenceID: flashedSentenceID
+            )
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 24)
+    }
+
     private func transcriptScrollContent(isGenerated: Bool) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if isGenerated {
-                        Label(
-                            "Generated automatically, so it may contain mistakes, especially names and terms.",
-                            systemImage: "waveform"
-                        )
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    }
-                    SentenceBasedTranscriptView(
-                        sentences: viewModel.transcript.transcriptSentences,
-                        currentTime: currentTime,
-                        searchQuery: viewModel.transcript.transcriptSearchQuery,
-                        onSegmentTap: viewModel.transcript.seekToSegment,
-                        subtitleMode: viewModel.translation.effectiveDisplayMode,
-                        flashedSentenceID: flashedSentenceID
-                    )
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 24)
+                transcriptText(isGenerated: isGenerated)
             }
             // NOTE: do NOT add `.scrollPosition(id:anchor:.top)` here. Pairing
             // that binding (which keeps a chosen sentence anchored to .top)

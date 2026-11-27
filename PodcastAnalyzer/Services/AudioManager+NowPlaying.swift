@@ -28,10 +28,14 @@ extension AudioManager: @MainActor MediaSessionRepresentable {
 
   var playbackSnapshot: MediaPlaybackSnapshot? {
     guard currentEpisode != nil else { return nil }
-    let state: MediaPlaybackSnapshot.PlaybackState =
-      if isPlaying { isBuffering ? .buffering : .playing(rate: playbackRate) }
-      else if wasPlayingBeforeInterruption { .interrupted }
-      else { .paused }
+    let state: MediaPlaybackSnapshot.PlaybackState
+    if isPlaying {
+      state = isBuffering ? .buffering : .playing(rate: playbackRate)
+    } else if wasPlayingBeforeInterruption {
+      state = .interrupted
+    } else {
+      state = .paused
+    }
     return MediaPlaybackSnapshot(
       state: state,
       defaultPlaybackRate: playbackRate,

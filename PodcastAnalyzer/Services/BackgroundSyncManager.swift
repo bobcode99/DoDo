@@ -275,6 +275,18 @@ class BackgroundSyncManager {
       var notifiableNewEpisodes = 0
       var newEpisodeDetails: [(podcastTitle: String, episodeTitle: String, audioURL: String?, imageURL: String?, language: String, summary: String?)] = []
 
+      // Folds one finished feed into the totals and the progress count.
+      func collect(_ result: (Int, PodcastInfo?, String?, Error?)) {
+        processSyncResult(
+          result, podcasts: podcasts,
+          episodesWithUserData: episodesWithUserData,
+          totalNewEpisodes: &totalNewEpisodes,
+          notifiableNewEpisodes: &notifiableNewEpisodes,
+          newEpisodeDetails: &newEpisodeDetails
+        )
+        syncProgressCurrent += 1
+      }
+
       // Sync all podcasts in parallel (up to 6 at a time) for faster refresh
       let maxConcurrent = 6
       await withTaskGroup(of: (Int, PodcastInfo?, String?, Error?).self) { group in
@@ -286,17 +298,8 @@ class BackgroundSyncManager {
           }
 
           // Once we've launched maxConcurrent tasks, wait for one to finish before adding more
-          if index >= maxConcurrent {
-            if let result = await group.next() {
-              processSyncResult(
-                result, podcasts: podcasts,
-                episodesWithUserData: episodesWithUserData,
-                totalNewEpisodes: &totalNewEpisodes,
-                notifiableNewEpisodes: &notifiableNewEpisodes,
-                newEpisodeDetails: &newEpisodeDetails
-              )
-              syncProgressCurrent += 1
-            }
+          if index >= maxConcurrent, let result = await group.next() {
+            collect(result)
           }
 
           let rssUrl = podcast.podcastInfo.rssUrl
@@ -317,14 +320,7 @@ class BackgroundSyncManager {
 
         // Collect remaining results
         for await result in group {
-          processSyncResult(
-            result, podcasts: podcasts,
-            episodesWithUserData: episodesWithUserData,
-            totalNewEpisodes: &totalNewEpisodes,
-            notifiableNewEpisodes: &notifiableNewEpisodes,
-            newEpisodeDetails: &newEpisodeDetails
-          )
-          syncProgressCurrent += 1
+          collect(result)
         }
       }
 
