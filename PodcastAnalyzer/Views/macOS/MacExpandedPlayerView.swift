@@ -226,11 +226,16 @@ struct MacExpandedPlayerView: View {
       } else {
         List {
           ForEach(viewModel.queue.enumerated(), id: \.element.id) { index, episode in
+            // A tap gesture, not a Button: a button in a Mac List row takes
+            // the mouse-down that drag-to-reorder starts from. The traits
+            // and action give VoiceOver what a Button would.
             MacQueueRow(episode: episode)
               .contentShape(Rectangle())
               .onTapGesture {
                 viewModel.skipToQueueItem(at: index)
               }
+              .accessibilityAddTraits(.isButton)
+              .accessibilityAction { viewModel.skipToQueueItem(at: index) }
               .swipeActions(edge: .trailing) {
                 Button(role: .destructive) {
                   viewModel.removeFromQueue(at: index)

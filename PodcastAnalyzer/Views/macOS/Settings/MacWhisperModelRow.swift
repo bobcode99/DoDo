@@ -71,6 +71,7 @@ struct MacWhisperModelRow: View {
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.plain)
+        .help("Cancel download")
       }
     case .ready:
       HStack(spacing: 8) {
