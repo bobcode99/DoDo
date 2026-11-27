@@ -129,6 +129,27 @@ struct EpisodeDetailView: View {
 
     // MARK: - Action row (Play / Download + Transcript / AI Analysis rows)
 
+    /// Transcribing and translating both keep running after their page
+    /// closes, so the Transcript row reports their progress here too.
+    private var transcriptRowSubtitle: LocalizedStringKey {
+        switch viewModel.transcript.transcriptState {
+        case .downloadingModel(let progress):
+            return "Downloading model… \(Int(progress * 100))%"
+        case .transcribing(let progress):
+            return "Transcribing… \(Int(progress * 100))%"
+        case .idle, .completed, .error:
+            break
+        }
+        switch viewModel.translation.translationStatus {
+        case .preparingSession:
+            return "Translating..."
+        case .translating(_, let completed, let total):
+            return "Translating… \(completed)/\(total)"
+        case .idle, .completed, .failed:
+            return "Synced · tap a line to seek"
+        }
+    }
+
     private var actionRow: some View {
         VStack(spacing: 14) {
             HStack(spacing: 10) {
@@ -163,7 +184,7 @@ struct EpisodeDetailView: View {
                         icon: "captions.bubble",
                         tint: .purple,
                         title: "Transcript",
-                        subtitle: "Synced · tap a line to seek"
+                        subtitle: transcriptRowSubtitle
                     )
                 }
                 .buttonStyle(.plain)
