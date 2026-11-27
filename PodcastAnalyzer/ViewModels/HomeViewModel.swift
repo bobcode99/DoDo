@@ -269,7 +269,7 @@ final class HomeViewModel {
     restartObserversIfNeeded()
     if !hasLoadedInitialContent {
       startInitialLoadIfNeeded()
-    } else if needsDiscoveryRefresh {
+    } else if needsDiscoveryRefresh || loadedChartLengths != Self.chartLengths {
       regionChangeTask?.cancel()
       regionChangeTask = Task { [weak self] in
         guard let self else { return }
@@ -343,15 +343,20 @@ final class HomeViewModel {
 
   // MARK: - Load All Data
 
+  /// The chart lengths the shown charts were fetched with; a change in
+  /// Settings makes Home refetch when it next appears.
+  @ObservationIgnored private var loadedChartLengths: [Int] = []
+  private static var chartLengths: [Int] { [DiscoveryChartLength.episodes, DiscoveryChartLength.shows] }
+
   private func loadAll(forceRefresh: Bool = false) async {
+    loadedChartLengths = Self.chartLengths
     // Load feeds first, then episodes (episodes depend on feeds)
     await loadPodcastFeeds()
-    // Load up next and top podcasts in parallel
+    // The two charts are independent requests, so all three load together.
     async let upNextTask: () = loadUpNextEpisodes()
     async let topPodcastsTask: () = loadTopPodcasts(forceRefresh: forceRefresh)
-    _ = await (upNextTask, topPodcastsTask)
-    // Trending depends on topPodcasts being loaded
-    await loadTrendingEpisodes(forceRefresh: forceRefresh)
+    async let trendingTask: () = loadTrendingEpisodes(forceRefresh: forceRefresh)
+    _ = await (upNextTask, topPodcastsTask, trendingTask)
   }
 
   func refresh() async {
@@ -377,15 +382,16 @@ final class HomeViewModel {
   }
 
   private func refreshDiscoveryContent(forceRefresh: Bool) async {
-    // Top Episodes waits on the chart load before its own fetch starts, so
-    // spin from the start, and swap the old region's list for the new
-    // region's saved one (or the placeholder) like Popular Shows does.
+    loadedChartLengths = Self.chartLengths
+    // Swap the old region's Top Episodes for the new region's saved list (or
+    // the placeholder) at once, like Popular Shows does.
     isLoadingTrendingEpisodes = true
     if Self.cachedTrendingRegion != selectedRegion {
       trendingEpisodes = DiscoveryCacheStore.loadTrendingEpisodes(region: selectedRegion) ?? []
     }
-    await loadTopPodcasts(forceRefresh: forceRefresh)
-    await loadTrendingEpisodes(forceRefresh: forceRefresh)
+    async let topPodcastsTask: () = loadTopPodcasts(forceRefresh: forceRefresh)
+    async let trendingTask: () = loadTrendingEpisodes(forceRefresh: forceRefresh)
+    _ = await (topPodcastsTask, trendingTask)
 
     if !Task.isCancelled {
       needsDiscoveryRefresh = false
@@ -724,8 +730,10 @@ extension HomeViewModel {
   /// regions return 500 for high limits, so step down 200 → 100 → 50.
   private func makeTopPodcastsTask(region regionToLoad: String) -> Task<[AppleRSSPodcast], Error> {
     Task { () -> [AppleRSSPodcast] in
-      // Try with limit 200 first; some regions return 500 for high limits
-      let limits = [200, 100, 50]
+      // Some regions return 500 for high limits, so step down from the
+      // chosen length.
+      let chosen = DiscoveryChartLength.shows
+      let limits = [chosen] + [100, 50].filter { $0 < chosen }
       var lastError: Error?
       for limit in limits {
         do {
@@ -955,13 +963,16 @@ extension HomeViewModel {
 
     isLoadingTrendingEpisodes = true
     defer { isLoadingTrendingEpisodes = false }
-    // First 10 of the already-loaded topPodcasts (lightweight iTunes Lookup API).
-    // Per-podcast failures are swallowed, so offline this returns [] instead of
-    // throwing — treat empty as "nothing fresh" and never wipe what's on screen.
-    let episodes = (try? await applePodcastService.fetchTrendingEpisodesFromLookup(
-      topPodcasts: Array(topPodcasts.prefix(10)),
-      episodesPerPodcast: 2
-    )) ?? []
+    // Apple's episode chart. Offline or failed, this is [] rather than a
+    // throw: treat empty as "nothing fresh" and never wipe what's on screen.
+    let episodes: [ApplePodcastService.TrendingEpisode]
+    do {
+      episodes = try await applePodcastService.fetchTopEpisodes(
+        region: regionToLoad, limit: DiscoveryChartLength.episodes)
+    } catch {
+      logger.warning("Top episodes chart failed for \(regionToLoad): \(error.localizedDescription, privacy: .public)")
+      episodes = []
+    }
     guard !episodes.isEmpty else {
       logger.warning("No trending episodes fetched for \(regionToLoad); keeping saved list")
       if trendingEpisodes.isEmpty, selectedRegion == regionToLoad {

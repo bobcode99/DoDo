@@ -760,12 +760,13 @@ struct AppearanceSettingsScreen: View {
           get: { viewModel.showTrendingEpisodes },
           set: { viewModel.setShowTrendingEpisodes($0) }
         )) {
-          Text("Trending Episodes")
+          Text("Show Top Episodes")
         }
+        DiscoveryChartLengthPickers()
       } header: {
         Text("Home Screen")
       } footer: {
-        Text("Trending shows popular episodes from top podcasts.")
+        Text("Top Episodes and Popular Shows come from Apple's charts for your region. Longer charts take a moment more to load.")
       }
     }
     .navigationTitle("Appearance")

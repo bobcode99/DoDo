@@ -43,7 +43,8 @@ struct AppleRSSPodcast: Codable, Identifiable, Hashable {
 }
 
 struct AppleRSSGenre: Codable {
-    let genreId: String
+    /// The episode chart sometimes names a genre without its id or link.
+    let genreId: String?
     let name: String
-    let url: String
+    let url: String?
 }
