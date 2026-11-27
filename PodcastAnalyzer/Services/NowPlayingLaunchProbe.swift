@@ -5,6 +5,7 @@
 
 #if DEBUG && os(iOS)
 import AppIntents
+import CarPlay
 import UIKit
 
 nonisolated enum NowPlayingLaunchProbe {
@@ -68,6 +69,11 @@ final class NowPlayingProbeAppDelegate: NSObject, UIApplicationDelegate {
     options: UIScene.ConnectionOptions
   ) -> UISceneConfiguration {
     NowPlayingLaunchProbe.log("configurationForConnecting \(NowPlayingLaunchProbe.describe(options))")
+    // CarPlay's scene is declared in Info.plist; taking it by name keeps its
+    // delegate, where a nameless configuration would drop it.
+    if connectingSceneSession.role == .carTemplateApplication {
+      return UISceneConfiguration(name: "CarPlay", sessionRole: connectingSceneSession.role)
+    }
     let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
     if connectingSceneSession.role == .windowApplication {
       configuration.delegateClass = NowPlayingProbeSceneDelegate.self
