@@ -723,9 +723,9 @@ struct AppearanceSettingsScreen: View {
         .labelsHidden()
         #endif
       } header: {
-        Text("Up Next")
+        Text("Card Size")
       } footer: {
-        Text("Larger cards have bigger artwork and play buttons, easier to tap.")
+        Text("For Up Next and the category rows on Home. Larger cards have bigger artwork and are easier to tap.")
       }
 
       Section {

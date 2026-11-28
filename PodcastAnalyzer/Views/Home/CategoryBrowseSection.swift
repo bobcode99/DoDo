@@ -98,11 +98,14 @@ struct TopCategoriesSection: View {
   let viewModel: HomeViewModel
   var inset: CGFloat = 16
   @AppStorage(TopCategoryCount.storageKey) private var count = 3
+  /// Up Next's setting: both rows are carousels of cover cards.
+  @AppStorage(UpNextCardSize.storageKey) private var cardSizeRaw = UpNextCardSize.standard.rawValue
 
   var body: some View {
+    let cardWidth = (UpNextCardSize(rawValue: cardSizeRaw) ?? .standard).width
     // Only shown rows exist, so a hidden row never fetches its chart.
     ForEach(viewModel.topCategories.prefix(count)) { genre in
-      TopCategoryRow(genre: genre, viewModel: viewModel, inset: inset)
+      TopCategoryRow(genre: genre, viewModel: viewModel, inset: inset, cardWidth: cardWidth)
     }
   }
 }
@@ -111,6 +114,7 @@ private struct TopCategoryRow: View {
   let genre: PodcastGenre
   let viewModel: HomeViewModel
   let inset: CGFloat
+  let cardWidth: CGFloat
   /// nil while the first load runs; empty once a load failed with nothing saved.
   @State private var chart: [AppleRSSPodcast]?
   @State private var chartRegion: String?
@@ -133,7 +137,7 @@ private struct TopCategoryRow: View {
         if let shows {
           carousel(shows)
         } else {
-          ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+          ProgressView().frame(maxWidth: .infinity, minHeight: cardWidth + 50)
         }
       }
     }
@@ -184,7 +188,7 @@ private struct TopCategoryRow: View {
         ForEach(shows, id: \.id) { podcast in
           NavigationLink(value: podcast) {
             VStack(alignment: .leading, spacing: 4) {
-              CachedArtworkImage(urlString: podcast.safeArtworkUrl, size: 150, cornerRadius: 10)
+              CachedArtworkImage(urlString: podcast.safeArtworkUrl, size: cardWidth, cornerRadius: 10)
               Text(podcast.name)
                 .font(.subheadline.weight(.medium))
                 .lineLimit(1)
@@ -193,7 +197,7 @@ private struct TopCategoryRow: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             }
-            .frame(width: 150, alignment: .leading)
+            .frame(width: cardWidth, alignment: .leading)
           }
           .buttonStyle(.plain)
         }

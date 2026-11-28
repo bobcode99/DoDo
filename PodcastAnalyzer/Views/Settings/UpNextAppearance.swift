@@ -2,8 +2,8 @@
 //  UpNextAppearance.swift
 //  PodcastAnalyzer
 //
-//  Home "Up Next" card size. Read with @AppStorage in UpNextSection directly:
-//  it's one carousel, not a per-row list, so one observer costs nothing.
+//  Home card size, for Up Next and the category rows. Read with @AppStorage
+//  once per section, not per card, so one observer costs nothing.
 //
 
 import SwiftUI
