@@ -155,6 +155,7 @@ struct PlayEpisodeIntent {
     func perform() async throws -> some IntentResult {
         guard case .podcastEpisode(let entity) = audioEntity,
               let episode = PodcastEpisodeEntity.playableEpisodes().first(where: { $0.id == entity.id })
+                ?? PodcastEpisodeEntity.storedEpisode(id: entity.id)
         else { return .result() }
         let manager = AudioManager.shared
         switch queueLocation {

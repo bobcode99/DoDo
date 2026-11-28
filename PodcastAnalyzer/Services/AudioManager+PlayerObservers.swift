@@ -204,6 +204,7 @@ extension AudioManager {
       sleepTimerOption = .off
       sleepTimerRemaining = 0
       currentTime = 0
+      markNowPlayingPosition()
       clearPlaybackState()
       return
     }

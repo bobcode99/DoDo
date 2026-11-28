@@ -184,6 +184,8 @@ struct LibraryView: View {
         guard !Task.isCancelled else { return }
         isVisible = true
         applyPodcastsIfChanged(subscribedPodcasts)
+        // Playing an episode leaves the shows unchanged, so this order is refreshed here.
+        if showSort == .recentlyPlayed { sortedPodcasts = ordered(sortedPodcasts) }
         // Re-fetch saved/starred episodes so stars set from Home/Search/Trending
         // (outside the Library tab) surface on return. Throttled because a
         // quick out-and-back would otherwise refetch both sections twice.

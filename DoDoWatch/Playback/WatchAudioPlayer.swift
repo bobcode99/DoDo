@@ -83,7 +83,8 @@ final class WatchAudioPlayer {
   // MARK: - Transport
 
   func play(_ episode: WatchPlayableEpisode, resumingAt position: TimeInterval = 0) async {
-    if self.episode?.id == episode.id, player != nil {
+    // progressKey, not id: a show's feed rows use the audio URL as their id.
+    if self.episode?.progressKey == episode.progressKey, player != nil {
       resume()
       return
     }
@@ -241,7 +242,11 @@ final class WatchAudioPlayer {
     UserDefaults.standard.removeObject(forKey: Self.lastEpisodeKey)
     mediaSession = nil
     publishPlaybackState()
-    Task { _ = try? await AVAudioSession.sharedInstance().deactivate(options: .notifyOthersOnDeactivation) }
+    Task {
+      // An episode started since stop() owns the session now.
+      guard episode == nil else { return }
+      _ = try? await AVAudioSession.sharedInstance().deactivate(options: .notifyOthersOnDeactivation)
+    }
   }
 
   // MARK: - Time

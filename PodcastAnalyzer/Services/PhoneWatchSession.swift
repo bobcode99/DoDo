@@ -178,6 +178,8 @@ final class PhoneWatchSession: NSObject {
       if manager.currentEpisode?.title == episode.title,
         manager.currentEpisode?.podcastTitle == episode.podcastTitle
       {
+        // The watch's spot is exact, so the long-pause rewind mustn't move it.
+        manager.pausedAt = nil
         manager.seek(to: time)
         if !manager.isPlaying { manager.resume() }
       } else {
