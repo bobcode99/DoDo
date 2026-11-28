@@ -70,6 +70,18 @@ enum DiscoveryCacheStore {
     return episodes
   }
 
+  /// A category's chart, so its Home row and chart page still show offline.
+  static func saveCategoryChart(_ podcasts: [AppleRSSPodcast], genreID: Int, region: String) {
+    guard !podcasts.isEmpty else { return }
+    write(podcasts, to: fileURL("genre\(genreID)", region: region))
+  }
+
+  static func loadCategoryChart(genreID: Int, region: String) -> [AppleRSSPodcast]? {
+    guard let podcasts = read([AppleRSSPodcast].self, from: fileURL("genre\(genreID)", region: region)),
+          !podcasts.isEmpty else { return nil }
+    return podcasts
+  }
+
   private static func write(_ value: some Encodable, to url: URL) {
     do {
       try JSONEncoder().encode(value).write(to: url, options: .atomic)

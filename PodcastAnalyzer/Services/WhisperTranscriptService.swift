@@ -23,9 +23,6 @@ nonisolated struct TranscriptionProgressUpdate: Sendable {
 
 // MARK: - WhisperTranscriptService
 
-/// Actor-isolated service that transcribes audio files using WhisperKit.
-/// Output format is SRT, matching what TranscriptService (Apple Speech) produces,
-/// so the rest of the pipeline (FileStorageManager, EnhancedAudioManager) is unchanged.
 actor WhisperTranscriptService {
 
     private let logger = Logger(subsystem: "com.podcast.analyzer", category: "WhisperTranscriptService")

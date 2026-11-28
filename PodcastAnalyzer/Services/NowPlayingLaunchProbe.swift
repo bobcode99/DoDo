@@ -2,17 +2,10 @@
 //  NowPlayingLaunchProbe.swift
 //  PodcastAnalyzer
 //
-//  TEMPORARY device probe (DEBUG, iOS). Records every launch signal the system
-//  can hand the app, to check whether opening from system Now Playing (Dynamic
-//  Island, Control Center, Lock Screen) differs from tapping the app icon.
-//  Also tags Now Playing with the show's App Entity (iOS 27) to see whether a
-//  tap is routed through ProbeOpenPodcastIntent. Output: Documents/np-probe.txt.
-//  Delete this file and its `NowPlayingLaunchProbe` hooks after the test.
-//
 
 #if DEBUG && os(iOS)
 import AppIntents
-import MediaPlayer
+import CarPlay
 import UIKit
 
 nonisolated enum NowPlayingLaunchProbe {
@@ -57,19 +50,6 @@ nonisolated enum NowPlayingLaunchProbe {
       + " source=\(options.sourceApplication ?? "nil")"
       + " notification=\(options.notificationResponse?.actionIdentifier ?? "nil")"
   }
-
-  @MainActor
-  static func addEntityIdentifier(to info: inout [String: Any], podcastTitle: String) {
-    guard #available(iOS 27.0, *),
-          let rssUrl = PlaybackStateCoordinator.shared?.feedURL(forPodcastTitle: podcastTitle),
-          let id = MPAppEntityIdentifier(
-            entityIdentifier: EntityIdentifier(for: PodcastAppEntity.self, identifier: rssUrl))
-    else {
-      log("entity id not set for \(podcastTitle)")
-      return
-    }
-    info[MPNowPlayingInfoPropertyAppEntityIdentifiers] = [id]
-  }
 }
 
 final class NowPlayingProbeAppDelegate: NSObject, UIApplicationDelegate {
@@ -89,6 +69,11 @@ final class NowPlayingProbeAppDelegate: NSObject, UIApplicationDelegate {
     options: UIScene.ConnectionOptions
   ) -> UISceneConfiguration {
     NowPlayingLaunchProbe.log("configurationForConnecting \(NowPlayingLaunchProbe.describe(options))")
+    // CarPlay's scene is declared in Info.plist; taking it by name keeps its
+    // delegate, where a nameless configuration would drop it.
+    if connectingSceneSession.role == .carTemplateApplication {
+      return UISceneConfiguration(name: "CarPlay", sessionRole: connectingSceneSession.role)
+    }
     let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
     if connectingSceneSession.role == .windowApplication {
       configuration.delegateClass = NowPlayingProbeSceneDelegate.self

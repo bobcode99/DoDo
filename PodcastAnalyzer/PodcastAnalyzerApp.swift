@@ -48,7 +48,7 @@ struct PodcastAnalyzerApp: App {
   /// `SubscriptionSyncCoordinator.shared`), so a host on the real stores let a
   /// test's fake feed land in the iCloud-synced subscriptions, where the app
   /// kept trying to auto-subscribe to it.
-  static let isHostingTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+  nonisolated static let isHostingTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
   let sharedModelContainer: ModelContainer = {
     let fullSchema = Schema([
@@ -174,7 +174,12 @@ struct PodcastAnalyzerApp: App {
     if PlaybackStateCoordinator.shared == nil {
       _ = PlaybackStateCoordinator(modelContext: sharedModelContainer.mainContext)
     }
+    // Before anything reads Up Next or the current episode: a background
+    // launch has no view to restore them, and the watch, Siri and the widget
+    // would otherwise see an empty queue and treat it as real.
+    AudioManager.shared.restoreLastEpisode()
     #if os(iOS)
+    PhoneWatchSession.shared.setModelContainer(sharedModelContainer)
     PhoneWatchSession.shared.activate()
     #endif
 
@@ -245,7 +250,6 @@ struct PodcastAnalyzerApp: App {
           // phrase mappings stay current after a fresh install or app update.
           // Cheap to call; no-op on Siri's side if nothing changed.
           PodcastAnalyzerShortcuts.updateAppShortcutParameters()
-          Task { await AppIntentsModelStore.donateRelevantPodcasts() }
 
           // Request critical permissions early so they don't interrupt mid-session.
           // Only for users who already finished onboarding — new users grant these
@@ -300,6 +304,7 @@ struct PodcastAnalyzerApp: App {
     .commands {
       SidebarCommands()
       MacPlaybackCommands()
+      MacEpisodeCommands()
       MacWindowCommands()
     }
     // MacAppDelegate decides at launch whether a window opens, so a login-item
@@ -326,7 +331,12 @@ struct PodcastAnalyzerApp: App {
       case .background:
         // Land any debounced Up Next queue write before the process can be
         // suspended and lose it.
-        PlaybackStateCoordinator.shared?.flushQueueWrites(EnhancedAudioManager.shared.queue)
+        PlaybackStateCoordinator.shared?.flushQueueWrites(AudioManager.shared.queue)
+        // Follows, unfollows and stars of this session reach Spotlight here.
+        Task { await SpotlightIndexer.reindexAll() }
+        #if os(iOS)
+        PhoneWatchSession.shared.refreshLibrary()
+        #endif
         // App going to background - stop foreground timer, schedule background task
         BackgroundSyncManager.shared.stopForegroundSync()
         if BackgroundSyncManager.shared.isBackgroundSyncEnabled {
@@ -343,8 +353,8 @@ struct PodcastAnalyzerApp: App {
         // Only while playing: a paused episode already pushed on pause/seek, and
         // re-posting its in-memory position here stamps it "newest" — so a device
         // that merely had the episode loaded overwrote progress made elsewhere.
-        if EnhancedAudioManager.shared.isPlaying {
-          EnhancedAudioManager.shared.syncPlaybackProgressNow()
+        if AudioManager.shared.isPlaying {
+          AudioManager.shared.syncPlaybackProgressNow()
         }
       case .inactive:
         break

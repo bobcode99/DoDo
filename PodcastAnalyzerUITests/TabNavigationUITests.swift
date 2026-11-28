@@ -10,6 +10,7 @@
 
 import XCTest
 
+@MainActor
 final class TabNavigationUITests: XCTestCase {
 
     override func setUp() {

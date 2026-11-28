@@ -556,20 +556,6 @@ class ShortcutsAIService {
         // Deep link to create a new shortcut
         URL(string: "shortcuts://create-shortcut")
     }
-
-    /// Check if Shortcuts app is available
-    var isShortcutsAvailable: Bool {
-        #if os(iOS)
-        guard let url = URL(string: "shortcuts://") else { return false }
-        return UIApplication.shared.canOpenURL(url)
-        #else
-        // On macOS, Shortcuts is available on macOS 12+
-        if #available(macOS 12.0, *) {
-            return true
-        }
-        return false
-        #endif
-    }
 }
 
 // MARK: - Shortcuts Errors

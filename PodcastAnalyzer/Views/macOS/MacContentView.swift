@@ -29,13 +29,18 @@ enum MacSidebarItem: String, CaseIterable, Identifiable, Hashable {
 
 struct MacContentView: View {
   // @Observable singletons: use computed properties for read-only access
-  private var audioManager: EnhancedAudioManager { .shared }
+  private var audioManager: AudioManager { .shared }
   private var notificationManager: NotificationNavigationManager { .shared }
   // importManager needs @State because $binding syntax is required for sheet
   @State private var importManager = PodcastImportManager.shared
   @Environment(\.modelContext) private var modelContext
 
-  @State private var selectedSidebarItem: MacSidebarItem? = .home
+  /// Saved with the window, so a relaunch reopens the section you left.
+  @SceneStorage("sidebarSelection") private var sidebarSelection: MacSidebarItem = .home
+  private var selectedSidebarItem: MacSidebarItem? { sidebarSelection }
+  private var sidebarBinding: Binding<MacSidebarItem?> {
+    Binding(get: { sidebarSelection }, set: { if let item = $0 { sidebarSelection = item } })
+  }
   @State private var searchText: String = ""
   @State private var columnVisibility: NavigationSplitViewVisibility = .all
   @State private var showExpandedPlayer = false
@@ -53,10 +58,10 @@ struct MacContentView: View {
     @Bindable var importManager = importManager
 
     NavigationSplitView(columnVisibility: $columnVisibility) {
-      MacSidebar(selection: $selectedSidebarItem)
+      MacSidebar(selection: sidebarBinding)
         .navigationTitle("Podcasts")
         .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 300)
-        .onChange(of: selectedSidebarItem) {
+        .onChange(of: sidebarSelection) {
           // Reset the navigation path so any pushed view (e.g. EpisodeDetail) is
           // dismissed — this ensures onDisappear fires and ViewModels are cleaned up.
           navigationPath = NavigationPath()
@@ -92,7 +97,6 @@ struct MacContentView: View {
     .sheet(isPresented: $showExpandedPlayer) {
       MacExpandedPlayerView()
     }
-    .onAppear { audioManager.restoreLastEpisode() }
     .sheet(isPresented: $importManager.showImportSheet) {
       PodcastImportSheet().frame(minWidth: 400, minHeight: 300)
     }

@@ -480,7 +480,7 @@ final class DownloadManager {
     guard let candidates = try? context.fetch(descriptor), !candidates.isEmpty else { return }
 
     let cutoff = now.addingTimeInterval(-24 * 3600)  // ponytail: fixed 24h grace; make it a setting if asked
-    let current = EnhancedAudioManager.shared.currentEpisode
+    let current = AudioManager.shared.currentEpisode
 
     var deleted = 0
     for model in candidates {

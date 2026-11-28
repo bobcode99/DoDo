@@ -9,7 +9,6 @@ import AVFoundation
 import Foundation
 import OSLog
 
-@available(iOS 26.0, *)
 extension TranscriptService {
 
   // TODO: split chunk planning, the parallel transcribe and the stitch step.
@@ -101,7 +100,8 @@ extension TranscriptService {
           totalParts: chunks.count, completedParts: 0, phase: .transcribing
         ))
 
-        // Apple Speech allows ~2 simultaneous recognition sessions.
+        // Apple Speech allows ~2 running recognizers per process, so this job
+        // takes both; TranscriptManager.laneWidth runs one on-device job at a time.
         let maxConcurrent = 2
         let progressTracker = ChunkProgressTracker(totalChunks: chunks.count)
 

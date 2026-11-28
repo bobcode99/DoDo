@@ -48,22 +48,29 @@ final class ShareViewController: UIViewController {
 
   /// A URL attachment if there is one, else the first link found in shared text.
   private func sharedLink(in providers: [NSItemProvider]) async -> URL? {
+    // Loading as a URL object covers both what Safari vends (a URL) and apps
+    // that vend the URL's data representation.
     if let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.url.identifier) }),
-       let raw = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier)
-    {
-      // Safari vends URL, some apps vend the URL's data representation.
-      if let url = (raw as? URL) ?? (raw as? Data).flatMap({ URL(dataRepresentation: $0, relativeTo: nil) }) {
-        return url
-      }
+       let url = await load(URL.self, from: provider) {
+      return url
     }
     for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
-      guard let text = try? await provider.loadItem(forTypeIdentifier: UTType.plainText.identifier) as? String,
+      guard let text = await load(String.self, from: provider),
             let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue),
             let match = detector.firstMatch(in: text, range: NSRange(text.startIndex..., in: text))
       else { continue }
       return match.url
     }
     return nil
+  }
+
+  /// `loadObject(ofClass:)` has no async form. Its handler is `@Sendable`, so
+  /// it's safe on whichever queue the provider calls it.
+  private func load<T: _ObjectiveCBridgeable & Sendable>(_ type: T.Type, from provider: NSItemProvider) async -> T?
+  where T._ObjectiveCType: NSItemProviderReading {
+    await withCheckedContinuation { continuation in
+      _ = provider.loadObject(ofClass: type) { object, _ in continuation.resume(returning: object) }
+    }
   }
 
   /// UIApplication.shared is unavailable in extensions — walk the responder

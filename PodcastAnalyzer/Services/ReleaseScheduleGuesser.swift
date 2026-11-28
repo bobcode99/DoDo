@@ -52,6 +52,11 @@ struct ReleaseScheduleGuesser {
     // If the spread is wider than 60% of the mean, treat as irregular
     guard coefficientOfVariation < 0.6 else { return (.irregular, nil) }
 
+    // The shortest recent gap, not the cadence's nominal period: predicting a
+    // twice-weekly show a full week out made every sync skip its mid-week
+    // episode. Predicting early only costs one extra feed fetch.
+    let shortestGap = gaps.min() ?? medianGap
+
     let cadence: PodcastCadence
     let predictedGap: TimeInterval
 
@@ -59,15 +64,12 @@ struct ReleaseScheduleGuesser {
     case 0..<(1.5 * 86400):        // ~1 day
       cadence = isWeekdaysOnly(dates: sorted) ? .weekdays : .daily
       predictedGap = nextWeekdayGap(from: sorted.first ?? Date(), cadence: cadence)
-    case (1.5 * 86400)..<(4 * 86400):  // 1.5–4 days → weekly
+    case (1.5 * 86400)..<(10 * 86400): // 1.5–10 days → weekly
       cadence = .weekly
-      predictedGap = 7 * 86400
-    case (4 * 86400)..<(10 * 86400): // 4–10 days → weekly
-      cadence = .weekly
-      predictedGap = 7 * 86400
+      predictedGap = shortestGap
     case (10 * 86400)..<(21 * 86400): // 10–21 days → biweekly
       cadence = .biweekly
-      predictedGap = 14 * 86400
+      predictedGap = shortestGap
     default:
       return (.irregular, nil)
     }

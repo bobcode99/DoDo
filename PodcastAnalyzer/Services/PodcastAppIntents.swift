@@ -222,7 +222,7 @@ struct GetCurrentTranscriptIntent: AppIntent {
 
     @MainActor
     private func getCurrentTranscript() -> String {
-        guard let episode = EnhancedAudioManager.shared.currentEpisode else {
+        guard let episode = AudioManager.shared.currentEpisode else {
             return "No episode is currently playing."
         }
 
@@ -394,14 +394,12 @@ struct SkipBackwardIntent: AudioPlaybackIntent {
 /// Lightweight Sendable snapshot of a subscribed podcast, suitable for
 /// passing across the AppIntents boundary. The id is the RSS URL — stable
 /// across renames and matches `PodcastInfo.id`.
-struct PodcastAppEntity: AppEntity, Sendable {
-    var id: String
+@AppEntity(schema: .audio.podcastShow)
+struct PodcastAppEntity: Sendable {
+    let id: String
     var title: String
+    var showDescription: String?
     var imageURL: String
-
-    static var typeDisplayRepresentation: TypeDisplayRepresentation {
-        TypeDisplayRepresentation(name: "Podcast")
-    }
 
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(title: "\(title)", image: URL(string: imageURL).map { .init(url: $0) })
@@ -415,7 +413,9 @@ extension PodcastAppEntity {
     /// latter decodes the whole episode blob per podcast just for one string.
     @MainActor
     init(_ model: PodcastInfoModel) {
-        self.init(id: model.rssUrl, title: model.title, imageURL: model.imageURL)
+        id = model.rssUrl
+        imageURL = model.imageURL
+        title = model.title
     }
 }
 
@@ -497,7 +497,7 @@ struct PlayPodcastByNameIntent: AudioPlaybackIntent {
             guid: latest.guid
         )
 
-        EnhancedAudioManager.shared.play(
+        AudioManager.shared.play(
             episode: playbackEpisode,
             audioURL: audioURL,
             startTime: startTime,
@@ -531,31 +531,16 @@ enum AppIntentsModelStore {
         )
         return ((try? context.fetch(descriptor)) ?? []).filter(include).map(PodcastAppEntity.init)
     }
-
-    /// iOS 27: offer subscribed shows to the system's Now Playing suggestions,
-    /// so they can surface before the person has ever played them. Each call
-    /// replaces the previous set, so an unsubscribe drops out next launch.
-    /// ponytail: refreshed once per launch; call after subscribe/unsubscribe
-    /// too if suggestions need to track changes within a session.
-    static func donateRelevantPodcasts() async {
-        guard #available(iOS 27, macOS 27, *) else { return }
-        let podcasts = Array(subscribedPodcasts().prefix(10))
-        try? await RelevantEntities.shared.updateEntities(podcasts, for: .audio(.nowPlaying))
-    }
 }
 
 @MainActor
 private enum SiriPlaybackController {
     static func play() {
-        let audioManager = EnhancedAudioManager.shared
-        if audioManager.currentEpisode == nil {
-            audioManager.restoreLastEpisode()
-        }
-        audioManager.resume()
+        AudioManager.shared.resume()
     }
 
     static func togglePlayPause() {
-        let audioManager = EnhancedAudioManager.shared
+        let audioManager = AudioManager.shared
         if audioManager.isPlaying {
             audioManager.pause()
         } else {
@@ -564,15 +549,15 @@ private enum SiriPlaybackController {
     }
 
     static func pause() {
-        EnhancedAudioManager.shared.pause()
+        AudioManager.shared.pause()
     }
 
     static func skipForward() {
-        EnhancedAudioManager.shared.skipForward()
+        AudioManager.shared.skipForward()
     }
 
     static func skipBackward() {
-        EnhancedAudioManager.shared.skipBackward()
+        AudioManager.shared.skipBackward()
     }
 }
 

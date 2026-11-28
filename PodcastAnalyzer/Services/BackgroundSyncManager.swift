@@ -169,12 +169,17 @@ class BackgroundSyncManager {
   }
 
   private func submitBackgroundRefresh() {
-    let request = BGAppRefreshTaskRequest(identifier: Self.backgroundTaskIdentifier)
-    // Schedule for 4 hours from now (iOS may delay based on system conditions)
-    request.earliestBeginDate = Date(timeIntervalSinceNow: 4 * 60 * 60)
+    Task {
+      let request = BGAppRefreshTaskRequest(identifier: Self.backgroundTaskIdentifier)
+      // Schedule for 4 hours from now (iOS may delay based on system conditions)
+      request.earliestBeginDate = Date(timeIntervalSinceNow: 4 * 60 * 60)
+      await submit(request)
+    }
+  }
 
+  private func submit(_ request: BGAppRefreshTaskRequest) async {
     do {
-      try BGTaskScheduler.shared.submit(request)
+      try await BGTaskScheduler.shared.submitTaskRequest(request)
       logger.info("Background refresh scheduled for 4 hours from now")
     } catch {
       // `localizedDescription` on a BGTaskScheduler error is just "The
@@ -197,7 +202,7 @@ class BackgroundSyncManager {
 
     // Wrap sync in a child Task so the expiration handler can cooperatively cancel it.
     // setTaskCompleted is called exactly once after syncTask resolves.
-    let syncTask = Task { await self.performSync() }
+    let syncTask = Task { await self.performSync(skippingPredicted: true) }
 
     task.expirationHandler = { [weak self] in
       self?.logger.warning("Background refresh expired — cancelling sync")
@@ -231,12 +236,16 @@ class BackgroundSyncManager {
 
   func syncNow() async {
     guard !isSyncing else { return }
-    _ = await performSync()
+    _ = await performSync(skippingPredicted: false)
   }
 
   // MARK: - Core Sync Logic
 
-  private func performSync() async -> Bool {
+  /// `skippingPredicted` passes over shows not expected to publish for 2+
+  /// hours. Only background refresh, with its few seconds of budget, wants
+  /// that; a sync the user can see must fetch every show, or a bonus or early
+  /// episode stays missing from the Library until the predicted date.
+  private func performSync(skippingPredicted: Bool) async -> Bool {
     guard let container = modelContainer else {
       logger.warning("ModelContainer not set, cannot sync")
       return false
@@ -271,6 +280,18 @@ class BackgroundSyncManager {
       var notifiableNewEpisodes = 0
       var newEpisodeDetails: [(podcastTitle: String, episodeTitle: String, audioURL: String?, imageURL: String?, language: String, summary: String?)] = []
 
+      // Folds one finished feed into the totals and the progress count.
+      func collect(_ result: (Int, PodcastInfo?, String?, Error?)) {
+        processSyncResult(
+          result, podcasts: podcasts,
+          episodesWithUserData: episodesWithUserData,
+          totalNewEpisodes: &totalNewEpisodes,
+          notifiableNewEpisodes: &notifiableNewEpisodes,
+          newEpisodeDetails: &newEpisodeDetails
+        )
+        syncProgressCurrent += 1
+      }
+
       // Sync all podcasts in parallel (up to 6 at a time) for faster refresh
       let maxConcurrent = 6
       await withTaskGroup(of: (Int, PodcastInfo?, String?, Error?).self) { group in
@@ -282,24 +303,16 @@ class BackgroundSyncManager {
           }
 
           // Once we've launched maxConcurrent tasks, wait for one to finish before adding more
-          if index >= maxConcurrent {
-            if let result = await group.next() {
-              processSyncResult(
-                result, podcasts: podcasts,
-                episodesWithUserData: episodesWithUserData,
-                totalNewEpisodes: &totalNewEpisodes,
-                notifiableNewEpisodes: &notifiableNewEpisodes,
-                newEpisodeDetails: &newEpisodeDetails
-              )
-              syncProgressCurrent += 1
-            }
+          if index >= maxConcurrent, let result = await group.next() {
+            collect(result)
           }
 
           let rssUrl = podcast.podcastInfo.rssUrl
-          let cachedHeader = podcast.httpCacheHeader
+          // A 304 would never deliver a category to a row saved before them.
+          let cachedHeader = podcast.feedCategory == nil ? nil : podcast.httpCacheHeader
 
           // Adaptive refresh: skip if we predict the feed won't update for at least 2 hours
-          if let predicted = podcast.predictedNextReleaseDate,
+          if skippingPredicted, let predicted = podcast.predictedNextReleaseDate,
              predicted.timeIntervalSinceNow > 2 * 3600 {
             logger.info("Skipping \(podcast.podcastInfo.title) — next episode predicted at \(predicted)")
             syncProgressCurrent += 1
@@ -313,14 +326,7 @@ class BackgroundSyncManager {
 
         // Collect remaining results
         for await result in group {
-          processSyncResult(
-            result, podcasts: podcasts,
-            episodesWithUserData: episodesWithUserData,
-            totalNewEpisodes: &totalNewEpisodes,
-            notifiableNewEpisodes: &notifiableNewEpisodes,
-            newEpisodeDetails: &newEpisodeDetails
-          )
-          syncProgressCurrent += 1
+          collect(result)
         }
       }
 
@@ -587,7 +593,7 @@ extension BackgroundSyncManager {
     }
     guard !settings.isEmpty else { return }
 
-    let audioManager = EnhancedAudioManager.shared
+    let audioManager = AudioManager.shared
     // Oldest first, so a show set to "top" ends up with its newest episode
     // nearest the front rather than buried under the rest of the batch.
     for detail in details.reversed() {

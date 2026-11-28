@@ -22,16 +22,11 @@ struct ResumePlaybackIntent: AudioPlaybackIntent {
     Self.logger.info("ResumePlaybackIntent.perform() called in app process")
 
     await MainActor.run {
-      let audioManager = EnhancedAudioManager.shared
+      let audioManager = AudioManager.shared
 
       guard !audioManager.isPlaying else {
         Self.logger.info("Already playing — nothing to do")
         return
-      }
-
-      // Ensure the last episode is loaded (may not be if app was suspended)
-      if audioManager.currentEpisode == nil {
-        audioManager.restoreLastEpisode()
       }
 
       // resume() handles all cases:
@@ -54,7 +49,7 @@ struct PausePlaybackIntent: AudioPlaybackIntent {
   @MainActor
   func perform() async throws -> some IntentResult {
     // On a cold launch, creating `shared` also corrects a widget left on "playing".
-    let audioManager = EnhancedAudioManager.shared
+    let audioManager = AudioManager.shared
     if audioManager.isPlaying {
       audioManager.pause()
     }

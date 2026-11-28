@@ -16,19 +16,12 @@ struct EpisodeDetailToolbarItems: ToolbarContent {
             }
         }
         #if os(iOS)
-        if #available(iOS 27, *) {
-            // The system's own overflow (•••) — standard glyph, placement and
-            // VoiceOver label instead of a hand-rolled Menu.
-            ToolbarOverflowMenu { moreActions }
-        } else {
-            moreMenu
-        }
+        ToolbarOverflowMenu { moreActions }
         #else
         moreMenu
         #endif
     }
 
-    /// Pre-iOS 27 (and macOS) stand-in for `ToolbarOverflowMenu`.
     private var moreMenu: some ToolbarContent {
         ToolbarItem(placement: Self.placement) {
             Menu("More options", systemImage: "ellipsis.circle") {

@@ -185,50 +185,107 @@ class ApplePodcastService: Sendable {
         }
     }
 
-    /// Lightweight trending episodes fetch using iTunes Lookup API (no RSS parsing).
-    /// Much faster than the old RSS approach — single JSON call per podcast.
-    /// - Parameters:
-    ///   - topPodcasts: Already-fetched top podcasts to reuse
-    ///   - episodesPerPodcast: Number of latest episodes per podcast (default 2)
-    /// - Returns: Array of trending episodes sorted by release date
-    func fetchTrendingEpisodesFromLookup(
-        topPodcasts: [AppleRSSPodcast],
-        episodesPerPodcast: Int = 2
-    ) async throws -> [TrendingEpisode] {
-        var allTrending: [TrendingEpisode] = []
+    /// Apple's top episodes chart for `region`, in chart order, as playable
+    /// episodes.
+    ///
+    /// The chart names episodes but carries no audio, and Lookup can't find an
+    /// episode by its own id. Each chart link does hold its show's id, so one
+    /// batched Lookup fetches every charting show's recent episodes and the
+    /// chart's ids are matched against them: two requests in all. A charting
+    /// episode older than its show's recent ones is left out.
+    func fetchTopEpisodes(region: String, limit: Int = 25) async throws -> [TrendingEpisode] {
+        guard let url = URL(string: "\(rssBaseURL)/\(region)/podcasts/top/\(limit)/podcast-episodes.json") else {
+            throw URLError(.badURL)
+        }
+        let chart = try JSONDecoder().decode(AppleRSSFeedResponse.self, from: try await chartData(from: url)).feed.results
+        var seen = Set<Int>()
+        let showIDs = chart.compactMap { Self.showID(fromEpisodeURL: $0.url) }.filter { seen.insert($0).inserted }
+        let recent = try await fetchRecentEpisodes(forShows: showIDs, perShow: 20)
+        let byID = Dictionary(recent.compactMap { episode in episode.trackId.map { (String($0), episode) } }) { first, _ in first }
+        return chart.compactMap { byID[$0.id].map(TrendingEpisode.init(searchResult:)) }
+    }
 
-        await withTaskGroup(of: [TrendingEpisode].self) { group in
-            for podcast in topPodcasts {
-                group.addTask {
-                    do {
-                        let episodes = try await self.fetchEpisodes(
-                            for: Int(podcast.id) ?? 0,
-                            limit: episodesPerPodcast
-                        )
-                        return episodes.map { episode in
-                            TrendingEpisode(
-                                id: "\(podcast.id)_\(episode.trackName)",
-                                podcastName: podcast.name,
-                                podcastArtworkUrl: podcast.artworkUrl100,
-                                podcastId: podcast.id,
-                                episode: episode
-                            )
-                        }
-                    } catch {
-                        return []
-                    }
+    /// Top shows in one Apple category for `region`, in chart order.
+    ///
+    /// The Marketing Tools API has no per-category charts, so this reads the
+    /// older iTunes feed, which does. It's undocumented and could go away, so
+    /// callers treat a failure as "no chart", never as an error to surface.
+    func fetchCategoryChart(region: String, genreID: Int, limit: Int = 50) async throws -> [AppleRSSPodcast] {
+        guard let url = URL(string: "\(baseURL)/\(region)/rss/toppodcasts/limit=\(limit)/genre=\(genreID)/json") else {
+            throw URLError(.badURL)
+        }
+        let (data, _) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 15))
+        let feed = (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["feed"] as? [String: Any]
+        let entries = feed?["entry"] as? [[String: Any]] ?? []
+        return entries.compactMap(Self.chartPodcast(fromLegacyEntry:))
+    }
+
+    /// One legacy-feed entry: every value sits under a "label", and ids under
+    /// "attributes".
+    private static func chartPodcast(fromLegacyEntry entry: [String: Any]) -> AppleRSSPodcast? {
+        func label(_ key: String) -> String? { (entry[key] as? [String: Any])?["label"] as? String }
+        let idNode = entry["id"] as? [String: Any]
+        guard let id = (idNode?["attributes"] as? [String: Any])?["im:id"] as? String,
+              let name = label("im:name") else { return nil }
+        let images = entry["im:image"] as? [[String: Any]] ?? []
+        let category = (entry["category"] as? [String: Any])?["attributes"] as? [String: Any]
+        return AppleRSSPodcast(
+            id: id,
+            artistName: label("im:artist") ?? "",
+            name: name,
+            artworkUrl100: images.last?["label"] as? String,
+            url: idNode?["label"] as? String ?? "",
+            genres: (category?["label"] as? String).map {
+                [AppleRSSGenre(genreId: category?["im:id"] as? String, name: $0, url: nil)]
+            },
+            contentAdvisoryRating: nil,
+            releaseDate: label("im:releaseDate"),
+            kind: nil
+        )
+    }
+
+    /// The chart gateway often hangs ~30s and then answers 504, and a retry
+    /// usually goes straight through, so fail each try fast and try again.
+    private func chartData(from url: URL, attempts: Int = 3) async throws -> Data {
+        var lastError: Error = URLError(.unknown)
+        for attempt in 1...attempts {
+            do {
+                let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 10))
+                guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                    throw URLError(.badServerResponse)
                 }
-            }
-
-            for await episodes in group {
-                allTrending.append(contentsOf: episodes)
+                return data
+            } catch {
+                lastError = error
+                logger.warning("Chart request \(attempt)/\(attempts) failed: \(error.localizedDescription, privacy: .public)")
+                // Retrying can't help a cancelled load or a device with no connection.
+                if Task.isCancelled || (error as? URLError)?.code == .notConnectedToInternet { break }
             }
         }
+        throw lastError
+    }
 
-        // Sort by release date (newest first)
-        return allTrending.sorted { e1, e2 in
-            (e1.episode.releaseDate ?? "") > (e2.episode.releaseDate ?? "")
+    /// "…/podcast/ep717/id1500839292?i=1000803937176" → 1500839292
+    nonisolated static func showID(fromEpisodeURL url: String) -> Int? {
+        url.firstMatch(of: /\/id(\d+)/).flatMap { Int($0.1) }
+    }
+
+    /// One Lookup for several shows at once; `perShow` applies to each show.
+    private func fetchRecentEpisodes(forShows ids: [Int], perShow: Int) async throws -> [Episode] {
+        guard !ids.isEmpty else { return [] }
+        let list = ids.map(String.init).joined(separator: ",")
+        guard let url = URL(string: "\(baseURL)/lookup?id=\(list)&entity=podcastEpisode&limit=\(perShow)") else {
+            throw URLError(.badURL)
         }
+        let (data, _) = try await URLSession.shared.data(from: url)
+        let results = (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["results"] as? [[String: Any]] ?? []
+        // Each show's own record comes back first; only its episodes decode.
+        return results
+            .filter { $0["wrapperType"] as? String == "podcastEpisode" }
+            .compactMap { item in
+                (try? JSONSerialization.data(withJSONObject: item))
+                    .flatMap { try? JSONDecoder().decode(Episode.self, from: $0) }
+            }
     }
 
     // Search podcasts

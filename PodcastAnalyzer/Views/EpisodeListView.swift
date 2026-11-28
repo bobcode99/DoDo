@@ -5,6 +5,7 @@
 //  Unified view for browsing podcast episodes - works for both subscribed and unsubscribed podcasts.
 //
 
+import AppIntents
 import SwiftData
 import SwiftUI
 
@@ -222,6 +223,8 @@ struct EpisodeListView: View {
     // first frame just drew is torn down and rebuilt (tint state included)
     // exactly when the push finishes.
     episodeListContent(viewModel: viewModel)
+      // The show this page is about, for "this show" in Siri and Apple Intelligence.
+      .appEntityIdentifier(EntityIdentifier(for: PodcastAppEntity.self, identifier: podcastModel.rssUrl))
       .task {
         // Initialize ViewModel and refresh in a single task to prevent race conditions
         self.podcastModel = podcastModel
@@ -455,13 +458,7 @@ struct EpisodeListView: View {
     #endif
     .toolbar {
       #if os(iOS)
-      if #available(iOS 27, *) {
-        // The system's own overflow (•••) button — same glyph, placement and
-        // accessibility label as every other app, no hand-rolled Menu.
-        ToolbarOverflowMenu { showActionsMenu }
-      } else {
-        moreMenuItem
-      }
+      ToolbarOverflowMenu { showActionsMenu }
       #else
       moreMenuItem
       #endif
@@ -744,7 +741,7 @@ extension EpisodeListView {
     // so seeking a fresh player item there would stop it immediately.
     let startTime = (model?.isCompleted ?? false) ? 0 : (model?.lastPlaybackPosition ?? 0)
 
-    EnhancedAudioManager.shared.play(
+    AudioManager.shared.play(
       episode: PlaybackEpisode(
         id: key,
         title: episode.title,
@@ -772,7 +769,7 @@ extension EpisodeListView {
     return code.uppercased()
   }
 
-  /// Pre-iOS 27 (and macOS) stand-in for `ToolbarOverflowMenu`.
+  /// macOS stand-in for `ToolbarOverflowMenu`, which is iOS-only.
   private var moreMenuItem: some ToolbarContent {
     ToolbarItem(placement: toolbarPlacement) {
       // Label, not a bare Image: a toolbar Menu renders icon-only anyway, and

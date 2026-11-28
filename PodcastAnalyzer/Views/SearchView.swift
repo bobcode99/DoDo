@@ -256,7 +256,7 @@ struct PodcastSearchView: View {
             duration: episode.duration,
             guid: episode.guid
         )
-        EnhancedAudioManager.shared.play(
+        AudioManager.shared.play(
             episode: playbackEpisode,
             audioURL: audioURL,
             startTime: 0,

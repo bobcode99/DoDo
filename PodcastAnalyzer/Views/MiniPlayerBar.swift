@@ -32,7 +32,7 @@ struct MiniPlayerBar: View {
   @Environment(\.modelContext) private var modelContext
   @Environment(\.tabNavigationCoordinator) private var coordinator
   // Access singleton directly without @State to avoid unnecessary observation overhead
-  private var audioManager: EnhancedAudioManager { .shared }
+  private var audioManager: AudioManager { .shared }
   @State private var showExpandedPlayer = false
   @State private var deferredNavigation: ExpandedPlayerNavigation = .none
 
@@ -53,6 +53,7 @@ struct MiniPlayerBar: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Open expanded player")
+        .accessibilityIdentifier("MiniPlayerBar")
 
         HStack(spacing: 12) {
           HStack(spacing: 12) {
@@ -102,8 +103,10 @@ struct MiniPlayerBar: View {
 
           Spacer()
 
-          // Play/Pause button
-          Button(action: handlePlayPauseAction) {
+          // Play/Pause button. Acted on the next turn: changed inside the tap,
+          // the redraw lands in the press-release animation and the old and new
+          // glyphs crossfade.
+          Button { Task { handlePlayPauseAction() } } label: {
             Image(systemName: audioManager.isPlaying ? "pause.fill" : "play.fill")
               .font(.title2)
               .foregroundStyle(.primary)
@@ -162,18 +165,7 @@ struct MiniPlayerBar: View {
       return
     }
 
-    // Case 3: No current episode - try to restore last played
-    audioManager.restoreLastEpisode()
-    if audioManager.currentEpisode != nil {
-      // Successfully restored - start playing
-      Task {
-        try? await Task.sleep(for: .seconds(0.1))
-        audioManager.resume()
-      }
-      return
-    }
-
-    // Case 4: No last episode - find one from SwiftData (async to avoid blocking UI)
+    // Case 3: No last episode - find one from SwiftData (async to avoid blocking UI)
     Task { @MainActor in
       if let episode = findEpisodeToPlay() {
         audioManager.play(
@@ -279,7 +271,7 @@ struct MiniPlayerBar: View {
 /// time-observer ticks (~4×/sec during playback) re-render just this view
 /// instead of the whole MiniPlayerBar accessory.
 private struct MiniPlayerProgressBar: View {
-  private var audioManager: EnhancedAudioManager { .shared }
+  private var audioManager: AudioManager { .shared }
 
   private var progress: Double {
     guard audioManager.duration > 0 else { return 0 }

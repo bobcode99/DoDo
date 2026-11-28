@@ -18,7 +18,7 @@ You are a **Senior iOS Engineer** specializing in SwiftUI, SwiftData, Swift conc
 ## Project Context
 
 This is a PodcastAnalyzer iOS/macOS app built with SwiftUI and SwiftData, following MVVM architecture. Key patterns:
-- Singleton services: `EnhancedAudioManager.shared`, `DownloadManager.shared`, `FileStorageManager.shared`
+- Singleton services: `AudioManager.shared`, `DownloadManager.shared`, `FileStorageManager.shared`
 - Actor-based concurrency for services (`PodcastRssService`, `FileStorageManager`)
 - `@Observable` classes for ViewModels with `@MainActor` annotation
 - SwiftData for persistence with no CloudKit sync

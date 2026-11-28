@@ -24,7 +24,7 @@ struct UpNextListView: View {
   @State private var showTranscribeSheet = false
 
   // Access singleton directly to determine now-playing without creating a timer
-  private var audioManager: EnhancedAudioManager { .shared }
+  private var audioManager: AudioManager { .shared }
 
   // Episodes arrive pre-ordered by HomeViewModel as a single composite-scored list:
   // now-playing pinned at position 0, then everything else by score (which already
@@ -85,8 +85,8 @@ struct UpNextListView: View {
       onRemoveFromUpNext: episode.id == nowPlayingId
         ? nil
         : {
-          if let queued = EnhancedAudioManager.shared.queue.first(where: { $0.id == episode.id }) {
-            EnhancedAudioManager.shared.removeFromQueue(queued)
+          if let queued = AudioManager.shared.queue.first(where: { $0.id == episode.id }) {
+            AudioManager.shared.removeFromQueue(queued)
           } else {
             onDismiss(episode)
           }

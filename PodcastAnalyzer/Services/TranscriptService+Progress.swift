@@ -12,7 +12,6 @@ import AVFoundation
 
 /// Coarse pipeline phase surfaced to the generating UI so it can show the real
 /// step ("Splitting audio", "Merging") instead of guessing from the percentage.
-/// Top-level (not gated on iOS 26) so the coordinator + views can reference it.
 public enum TranscriptionPhase: String, Sendable {
   case preparing
   case splitting
@@ -20,7 +19,6 @@ public enum TranscriptionPhase: String, Sendable {
   case merging
 }
 
-@available(iOS 26.0, *)
 extension TranscriptService {
 
   // MARK: - TranscriptionProgress

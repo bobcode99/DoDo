@@ -11,6 +11,7 @@ import Foundation
 import Testing
 @testable import DoDoWatch
 
+@MainActor
 @Suite("Up Next on the watch")
 struct UpNextMergeTests {
 
@@ -26,23 +27,24 @@ struct UpNextMergeTests {
 
     @Test("The Play Next queue leads, then the phone's list in its order")
     func queueThenPhone() {
-        let merged = UpNextRows.merged(queue: [queued("Q")], phoneUpNext: [phone("A"), phone("B")])
+        let merged = HomeView.merged(queue: [queued("Q")], phoneUpNext: [phone("A"), phone("B")])
         #expect(merged.map(\.title) == ["Q", "A", "B"])
     }
 
     @Test("An episode in both lists appears once, in its queue position")
     func dropsRepeats() {
-        let merged = UpNextRows.merged(
+        let merged = HomeView.merged(
             queue: [queued("B")], phoneUpNext: [phone("A"), phone("B"), phone("A")])
         #expect(merged.map(\.title) == ["B", "A"])
     }
 
     @Test("With nothing from either side the list is empty")
     func empty() {
-        #expect(UpNextRows.merged(queue: [], phoneUpNext: []).isEmpty)
+        #expect(HomeView.merged(queue: [], phoneUpNext: []).isEmpty)
     }
 }
 
+@MainActor
 @Suite("Phone context")
 struct PhoneContextTests {
 
@@ -86,6 +88,7 @@ struct PhoneContextTests {
     }
 }
 
+@MainActor
 @Suite("Watch episode")
 struct WatchPlayableEpisodeTests {
 
@@ -129,6 +132,100 @@ struct WatchPlayableEpisodeTests {
     }
 }
 
+@MainActor
+@Suite("Up Next after an episode ends")
+struct AutoAdvanceTests {
+
+    private let upNext = ["A", "B", "C", "D"].map {
+        WatchPlayableEpisode(id: "Show\u{1F}\($0)", title: $0, podcastTitle: "Show", audioURL: "https://example.com/\($0).mp3")
+    }
+
+    @Test("Plays the next unfinished episode, skipping the one that just ended")
+    func skipsFinished() async {
+        let next = await WatchAudioPlayer.nextEpisode(
+            from: upNext, excluding: "Show\u{1F}A", isCompleted: { $0 == "Show\u{1F}B" },
+            isDownloaded: { _ in false }, isReachable: { _ in true })
+        #expect(next?.title == "C")
+    }
+
+    @Test("Offline, the first episode already on the watch plays")
+    func offlinePlaysDownloaded() async {
+        let next = await WatchAudioPlayer.nextEpisode(
+            from: upNext, excluding: "Show\u{1F}A", isCompleted: { _ in false },
+            isDownloaded: { $0 == "Show\u{1F}D" }, isReachable: { _ in false })
+        #expect(next?.title == "D")
+    }
+
+    @Test("Offline, only the first episode is checked over the network")
+    func offlineChecksOnce() async {
+        var checked: [String] = []
+        _ = await WatchAudioPlayer.nextEpisode(
+            from: upNext, excluding: "Show\u{1F}A", isCompleted: { _ in false },
+            isDownloaded: { _ in false }, isReachable: { checked.append($0.title); return false })
+        #expect(checked == ["B"])
+    }
+
+    @Test("A downloaded first episode plays without a network check")
+    func downloadedSkipsCheck() async {
+        var checked = 0
+        let next = await WatchAudioPlayer.nextEpisode(
+            from: upNext, excluding: "Show\u{1F}A", isCompleted: { _ in false },
+            isDownloaded: { $0 == "Show\u{1F}B" }, isReachable: { _ in checked += 1; return true })
+        #expect(next?.title == "B")
+        #expect(checked == 0)
+    }
+
+    @Test("With nothing left to play, playback stops")
+    func nothingLeft() async {
+        let next = await WatchAudioPlayer.nextEpisode(
+            from: upNext, excluding: "Show\u{1F}A", isCompleted: { _ in true },
+            isDownloaded: { _ in true }, isReachable: { _ in true })
+        #expect(next == nil)
+    }
+}
+
+@MainActor
+@Suite("Where the watch starts an episode")
+struct ResumePositionTests {
+
+    private let episode = WatchPlayableEpisode(
+        id: "Show\u{1F}Ep", title: "Ep", podcastTitle: "Show", audioURL: "https://example.com/1.mp3")
+    private let now = Date(timeIntervalSinceReferenceDate: 1_000_000)
+
+    private func live(_ time: TimeInterval, playing: Bool, secondsAgo: TimeInterval, title: String = "Ep") -> WidgetPlaybackData {
+        WidgetPlaybackData(
+            episodeTitle: title, podcastTitle: "Show", imageURL: nil, audioURL: nil, currentTime: time,
+            duration: 3600, isPlaying: playing, lastUpdated: now.addingTimeInterval(-secondsAgo))
+    }
+
+    @Test("Paused on the iPhone after iCloud last synced: start where the iPhone stopped")
+    func newerPhonePauseWins() {
+        let start = WatchProgressStore.resumePosition(
+            saved: 300, savedAt: now.addingTimeInterval(-600), live: live(900, playing: false, secondsAgo: 60),
+            episode: episode, now: now)
+        #expect(start == 900)
+    }
+
+    @Test("Still playing on the iPhone: start where it is now, not where it was sent")
+    func playingPhoneIsExtrapolated() {
+        let start = WatchProgressStore.resumePosition(
+            saved: 300, savedAt: nil, live: live(900, playing: true, secondsAgo: 20), episode: episode, now: now)
+        #expect(start == 920)
+    }
+
+    @Test("A newer listen on the watch, or another episode on the iPhone, keeps the saved position")
+    func savedWinsOtherwise() {
+        let older = WatchProgressStore.resumePosition(
+            saved: 300, savedAt: now, live: live(900, playing: false, secondsAgo: 60), episode: episode, now: now)
+        let other = WatchProgressStore.resumePosition(
+            saved: 300, savedAt: nil, live: live(900, playing: false, secondsAgo: 1, title: "Other"),
+            episode: episode, now: now)
+        #expect(older == 300)
+        #expect(other == 300)
+    }
+}
+
+@MainActor
 @Suite("Hand-off to iPhone")
 struct HandOffTests {
 

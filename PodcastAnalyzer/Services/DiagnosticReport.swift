@@ -63,7 +63,7 @@ enum DiagnosticReport {
     var systemInfo = utsname()
     uname(&systemInfo)
     return withUnsafeBytes(of: &systemInfo.machine) { bytes in
-      String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+      String(bytes: bytes.prefix { $0 != 0 }, encoding: .utf8) ?? "unknown"
     }
   }
 

@@ -17,7 +17,7 @@ struct UpNextRowContextMenu: View {
 
   var body: some View {
     let checker = EpisodeStatusChecker(episode: episode)
-    let isQueued = EnhancedAudioManager.shared.queue.contains { $0.id == episode.id }
+    let isQueued = AudioManager.shared.queue.contains { $0.id == episode.id }
     UpNextContextMenu(
       episode: episode,
       isStarred: episode.isStarred,
@@ -28,11 +28,11 @@ struct UpNextRowContextMenu: View {
       onTogglePlayed: { viewModel.togglePlayed(for: episode) },
       onPlayNext: {
         guard let playbackEpisode = PlaybackEpisode(episode) else { return }
-        EnhancedAudioManager.shared.playNext(playbackEpisode)
+        AudioManager.shared.playNext(playbackEpisode)
       },
       onAddToQueue: {
         guard let playbackEpisode = PlaybackEpisode(episode) else { return }
-        EnhancedAudioManager.shared.addToQueue(playbackEpisode)
+        AudioManager.shared.addToQueue(playbackEpisode)
       },
       onDownload: {
         DownloadManager.shared.downloadEpisode(
@@ -63,7 +63,7 @@ struct UpNextRowContextMenu: View {
       onRemoveFromQueue: isQueued
         ? {
           guard let playbackEpisode = PlaybackEpisode(episode) else { return }
-          EnhancedAudioManager.shared.removeFromQueue(playbackEpisode)
+          AudioManager.shared.removeFromQueue(playbackEpisode)
         }
         : nil,
       onDismissSuggestion: { viewModel.dismissFromUpNext(episode) }

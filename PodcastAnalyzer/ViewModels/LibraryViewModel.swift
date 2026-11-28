@@ -251,12 +251,6 @@ final class LibraryViewModel {
     progressTimer = nil
   }
 
-  /// Listen for playback position updates posted by `EnhancedAudioManager`
-  /// (every 5s during playback, on pause/seek, and at end-of-episode) and
-  /// update the matching `LibraryEpisode` in each visible array. The structs
-  /// are immutable snapshots, so we rebuild them in place with the fresh
-  /// playback fields — the @Observable array reassignment triggers a row
-  /// re-render in any list currently on screen.
   private func observePlaybackPositionUpdates() {
     playbackPositionTask?.cancel()
     playbackPositionTask = Task { [weak self] in
@@ -775,6 +769,37 @@ final class LibraryViewModel {
 
   // Removed loadPodcastFeeds as it's replaced by @Query injection via setPodcasts
 
+  // MARK: - Episode Collections
+
+  /// In Progress, History and Transcribed: one fetch of stored episode rows,
+  /// mapped off the main actor the same way Saved is.
+  func loadEpisodes(_ collection: LibraryEpisodeCollection) async -> [LibraryEpisode] {
+    guard let context = modelContext else { return [] }
+    var descriptor: FetchDescriptor<EpisodeDownloadModel>
+    switch collection {
+    case .inProgress:
+      descriptor = FetchDescriptor(
+        predicate: #Predicate { !$0.isCompleted && $0.lastPlaybackPosition > 0 },
+        sortBy: [SortDescriptor(\.lastPlayedDate, order: .reverse)])
+    case .history:
+      descriptor = FetchDescriptor(
+        predicate: #Predicate { $0.lastPlayedDate != nil },
+        sortBy: [SortDescriptor(\.lastPlayedDate, order: .reverse)])
+      descriptor.fetchLimit = 200
+    case .transcribed:
+      let ids = Array(TranscriptStore.shared.existingEpisodeIds())
+      descriptor = FetchDescriptor(
+        predicate: #Predicate { ids.contains($0.id) },
+        sortBy: [SortDescriptor(\.pubDate, order: .reverse)])
+    }
+    let snapshots = ((try? context.fetch(descriptor)) ?? []).map { FullEpisodeSnapshot(from: $0) }
+    let infoMap = podcastInfoByTitle
+    let delimiter = Self.episodeKeyDelimiter
+    return await Task.detached(priority: .userInitiated) {
+      snapshots.map { Self.makeLibraryEpisode(from: $0, podcastInfoMap: infoMap, delimiter: delimiter) }
+    }.value
+  }
+
   // MARK: - Load Saved Episodes
 
   private func loadSavedEpisodes() async {
@@ -1201,7 +1226,7 @@ final class LibraryViewModel {
         guid: episode.episodeInfo.guid
       )
     }
-    EnhancedAudioManager.shared.updateAutoPlayCandidates(playbackEpisodes)
+    AudioManager.shared.updateAutoPlayCandidates(playbackEpisodes)
     logger.info("Updated auto-play candidates with \(playbackEpisodes.count) unplayed episodes")
   }
 

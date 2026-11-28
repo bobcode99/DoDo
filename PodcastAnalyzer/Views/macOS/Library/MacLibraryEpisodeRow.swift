@@ -90,7 +90,7 @@ extension MacLibraryEpisodeRow {
     ) else { return }
     // Live store, not a row snapshot (can be stale); returns 0 for completed
     // episodes — see EpisodeRowView.playAction().
-    EnhancedAudioManager.shared.play(
+    AudioManager.shared.play(
       episode: playbackEpisode,
       audioURL: playbackEpisode.audioURL,
       startTime: PlaybackStateCoordinator.savedPlaybackPosition(

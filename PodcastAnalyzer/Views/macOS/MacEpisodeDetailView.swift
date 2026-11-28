@@ -12,6 +12,7 @@
 //
 
 #if os(macOS)
+import AppIntents
 import SwiftData
 import SwiftUI
 
@@ -79,6 +80,7 @@ struct MacEpisodeDetailView: View {
         )
         .navigationTitle(viewModel.title)
         .navigationSubtitle(viewModel.podcastTitle)
+        .focusedSceneValue(\.focusedEpisode, viewModel)
         .toolbar {
             EpisodeDetailToolbarItems(
                 viewModel: viewModel,
@@ -87,6 +89,7 @@ struct MacEpisodeDetailView: View {
                 showDeleteConfirmation: $showDeleteConfirmation
             )
         }
+        .appEntityIdentifier(.episode(podcastTitle: viewModel.podcastTitle, episodeTitle: viewModel.title))
         .episodeDetailSheetsAndAlerts(
             viewModel: viewModel,
             showDeleteConfirmation: $showDeleteConfirmation,

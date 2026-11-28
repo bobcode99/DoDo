@@ -10,10 +10,7 @@ import SwiftUI
 
 struct MacMiniPlayerBar: View {
   @Binding var showExpandedPlayer: Bool
-  private var audioManager: EnhancedAudioManager { .shared }
-  // Lightweight view model shared with PlayerControlsView for transport state.
-  // Wraps EnhancedAudioManager.shared, so a second instance here doesn't
-  // create a competing source of truth.
+  private var audioManager: AudioManager { .shared }
   @State private var playerViewModel = ExpandedPlayerViewModel()
   @State private var isHoveringProgress = false
   @State private var isDraggingProgress = false
@@ -129,7 +126,7 @@ private struct MacMiniPlayerProgressBar: View {
   @Binding var isHoveringProgress: Bool
   @Binding var isDraggingProgress: Bool
   @State private var dragProgress: Double = 0
-  private var audioManager: EnhancedAudioManager { .shared }
+  private var audioManager: AudioManager { .shared }
 
   private var progressPercentage: Double {
     guard audioManager.duration > 0 else { return 0 }
@@ -180,7 +177,7 @@ private struct MacMiniPlayerProgressBar: View {
 /// Isolates the per-tick "elapsed / total" text so it doesn't invalidate the
 /// surrounding controls on every time-observer update.
 private struct MacMiniPlayerTimeLabel: View {
-  private var audioManager: EnhancedAudioManager { .shared }
+  private var audioManager: AudioManager { .shared }
 
   var body: some View {
     Text("\(Formatters.formatPlaybackTime(audioManager.currentTime)) / \(Formatters.formatPlaybackTime(audioManager.duration))")

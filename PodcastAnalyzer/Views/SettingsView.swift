@@ -48,6 +48,14 @@ struct SettingsView: View {
             value: Text(verbatim: Formatters.formatSpeed(viewModel.defaultPlaybackSpeed))
           )
         }
+
+        #if os(iOS)
+        if PhoneWatchSession.shared.isPaired {
+          NavigationLink(value: SettingsRoute.appleWatch) {
+            SettingsRowLabel(title: "Apple Watch", systemImage: "applewatch", tint: .red)
+          }
+        }
+        #endif
       }
 
       // Understanding an episode: transcript in, analysis out.
@@ -145,6 +153,9 @@ extension SettingsView {
     case .notifyShows: NotifyShowsView()
     case .autoTranscription: AutoTranscribeManagementView()
     case .transcriptContext: TranscriptContextManagementView()
+    #if os(iOS)
+    case .appleWatch: AppleWatchSettingsView()
+    #endif
     #if DEBUG
     case .shortcutsDebug: ShortcutsDebugView()
     #endif

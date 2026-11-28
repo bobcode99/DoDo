@@ -2,12 +2,6 @@
 //  WatchCommand.swift
 //  PodcastAnalyzer
 //
-//  What the watch can ask the phone to do when the user has picked the phone
-//  as the play source. Deliberately tiny: Pocket Casts carries ~30 message
-//  types (podcasts/WatchConstants.swift) because their watch also mutates
-//  library state over the wire. Ours does not — subscriptions, progress and
-//  Up Next all travel through CloudKit — so this covers transport only.
-//
 
 import Foundation
 
@@ -26,6 +20,22 @@ nonisolated enum WatchCommand: Codable, Sendable, Equatable {
   /// context at all. Sending this wakes the phone app, which answers with one.
   /// Pocket Casts does the same from `SessionManager.setup()` (`:18-23`).
   case requestNowPlaying
+
+  case setSaved(PlaybackEpisode, Bool)
+  case setWatchEpisodeCount(rssUrl: String, count: Int)
+  case unsubscribe(rssUrl: String)
+}
+
+nonisolated struct WatchLibrarySnapshot: Codable, Sendable, Equatable {
+  var saved: [PlaybackEpisode] = []
+  var downloads: [PlaybackEpisode] = []
+  var showEpisodeCounts: [String: Int] = [:]
+
+  static let episodeCountChoices = [0, 1, 2, 3, 5]
+}
+
+nonisolated struct WatchStatus: Codable, Sendable, Equatable {
+  var downloadedIDs: [String] = []
 }
 
 /// Keys for the `[String: Any]` dictionaries WatchConnectivity actually moves.
@@ -42,4 +52,8 @@ nonisolated enum WatchMessageKey {
   /// explicit queue, which is usually empty, so without this the watch's Up
   /// Next looked bare next to the phone's.
   static let upNext = "upNext"
+  /// A JSON-encoded `WatchLibrarySnapshot`, phone → watch.
+  static let library = "library"
+  /// A JSON-encoded `WatchStatus`, watch → phone, in the watch's own context.
+  static let watchStatus = "watchStatus"
 }

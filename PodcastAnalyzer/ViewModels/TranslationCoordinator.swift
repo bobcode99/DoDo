@@ -216,7 +216,6 @@ final class TranslationCoordinator {
 
   /// The view-hosted session only prepares the language pair (which may ask
   /// the user to download it); the manager then translates without the view.
-  @available(iOS 17.4, macOS 14.4, *)
   func prepareAndStart(using session: TranslationSession) async {
     // Read before suspending: leaving the page runs cleanup(), which empties
     // the live segments, but a prepared pair should still start the job.
@@ -244,11 +243,11 @@ final class TranslationCoordinator {
       episodeTitle: episode.title,
       podcastTitle: podcastTitle,
       source: source,
-      target: target
+      target: target,
+      quality: subtitleSettings.translationQuality
     )
   }
 
-  @available(iOS 17.4, macOS 14.4, *)
   func performDescriptionTranslation(using session: TranslationSession) async {
     #if canImport(Translation)
     guard let description = episode.podcastEpisodeDescription, !description.isEmpty else { return }
@@ -263,7 +262,6 @@ final class TranslationCoordinator {
     #endif
   }
 
-  @available(iOS 17.4, macOS 14.4, *)
   func performTitleTranslation(using session: TranslationSession) async {
     #if canImport(Translation)
     let title = episode.title
@@ -278,7 +276,6 @@ final class TranslationCoordinator {
     #endif
   }
 
-  @available(iOS 17.4, macOS 14.4, *)
   func performPodcastTitleTranslation(using session: TranslationSession) async {
     #if canImport(Translation)
     let title = podcastTitle

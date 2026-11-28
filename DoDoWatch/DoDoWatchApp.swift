@@ -98,11 +98,13 @@ struct DoDoWatchApp: App {
     // container handed to it rather than an @Environment context.
     WatchProgressStore.shared.setModelContainer(sharedModelContainer)
     WatchDownloadManager.shared.setModelContainer(sharedModelContainer)
+    WatchAudioPlayer.shared.setModelContainer(sharedModelContainer)
+    WatchSessionManager.shared.activate()
   }
 
   var body: some Scene {
     WindowGroup {
-      RootMenuView()
+      RootView()
     }
     .modelContainer(sharedModelContainer)
   }

@@ -2,20 +2,13 @@
 //  WatchAudioPlayer.swift
 //  DoDoWatch
 //
-//  The watch plays audio itself rather than driving the phone. Deliberately
-//  its own small player instead of a port of EnhancedAudioManager: that class
-//  is 1619 lines wired to captions, downloads and the widget's App Group, and
-//  Pocket Casts' equivalent decision — compiling their 2400-line PlaybackManager
-//  into the watch behind ~20 `#if os(watchOS)` branches — is the part of their
-//  setup most likely to break when iOS playback changes.
-//
 
 import AVFoundation
 import Foundation
-import ImageIO
-import MediaPlayer
+import NowPlaying
 import Observation
 import OSLog
+import SwiftData
 import WidgetKit
 
 private let logger = Logger(subsystem: "com.jn.PodcastAnalyzer.watch", category: "Playback")
@@ -25,9 +18,7 @@ private let logger = Logger(subsystem: "com.jn.PodcastAnalyzer.watch", category:
 final class WatchAudioPlayer {
   static let shared = WatchAudioPlayer()
 
-  private(set) var episode: WatchPlayableEpisode? {
-    didSet { if episode?.id != oldValue?.id { loadArtwork() } }
-  }
+  private(set) var episode: WatchPlayableEpisode?
   private(set) var isPlaying = false
   private(set) var currentTime: TimeInterval = 0
   private(set) var duration: TimeInterval = 0
@@ -58,13 +49,14 @@ final class WatchAudioPlayer {
   /// Set when the caller wants playback to resume from a saved position; the
   /// seek only lands once the item reports a usable duration.
   private var pendingResume: TimeInterval?
+  private var wantsPlayback = false
   private var statusObservation: NSKeyValueObservation?
   private var timeControlObservation: NSKeyValueObservation?
   private var endObserverTask: Task<Void, Never>?
-  /// The system Now Playing screen shows only what nowPlayingInfo carries —
-  /// without this the watch's own playback had no picture at all.
-  private var artwork: MPMediaItemArtwork?
-  private var artworkTask: Task<Void, Never>?
+  @ObservationIgnored private var mediaSession: MediaSession<WatchAudioPlayer>?
+  @ObservationIgnored private var context: ModelContext?
+  private var nowPlayingElapsed: TimeInterval = 0
+  private var nowPlayingTimestamp = Date.now
   /// Position last written to the progress store, so playback checkpoints every
   /// `checkpointInterval` instead of only on pause — a watch app is suspended
   /// or killed mid-episode far more often than a phone app.
@@ -75,8 +67,12 @@ final class WatchAudioPlayer {
   private static let lastPositionKey = "watchLastPosition"
 
   private init() {
-    configureRemoteCommands()
+    observeAudioSession()
     restoreLastEpisode()
+  }
+
+  func setModelContainer(_ container: ModelContainer) {
+    context = container.mainContext
   }
 
   var progress: Double {
@@ -87,7 +83,8 @@ final class WatchAudioPlayer {
   // MARK: - Transport
 
   func play(_ episode: WatchPlayableEpisode, resumingAt position: TimeInterval = 0) async {
-    if self.episode?.id == episode.id, player != nil {
+    // progressKey, not id: a show's feed rows use the audio URL as their id.
+    if self.episode?.progressKey == episode.progressKey, player != nil {
       resume()
       return
     }
@@ -119,20 +116,12 @@ final class WatchAudioPlayer {
     pendingResume = position > 0 ? position : nil
     saveLastEpisode()
 
-    // watchOS wants the session active before the player starts, and its
-    // activation is async — unlike iOS, where setActive(_:) is synchronous.
-    do {
-      let session = AVAudioSession.sharedInstance()
-      try session.setCategory(.playback, mode: .spokenAudio, policy: .longFormAudio)
-      try await session.activate()
-    } catch {
-      // Non-fatal: playback through the built-in speaker can still work, and
-      // failing loudly here would block an otherwise usable session.
-      logger.error("Audio session activation failed: \(error.localizedDescription, privacy: .public)")
-    }
+    let activated = await activateSession()
     // A newer play() or a stop() tore down while this call waited; the
     // player it would build now has nothing to stop it, so build none.
     guard request == playRequest else { return }
+    guard activated else { return }
+    claimNowPlaying()
 
     let item = AVPlayerItem(url: url)
     // KVO rather than a check inside the periodic observer: a failed item never
@@ -165,7 +154,8 @@ final class WatchAudioPlayer {
     }
     player.play()
     isPlaying = true
-    updateNowPlayingInfo()
+    wantsPlayback = true
+    publishPlaybackState()
   }
 
   func togglePlayPause() {
@@ -175,12 +165,13 @@ final class WatchAudioPlayer {
   func pause() {
     player?.pause()
     isPlaying = false
-    updateNowPlayingInfo()
+    wantsPlayback = false
+    publishPlaybackState()
     persistProgress()
   }
 
   func resume() {
-    guard player != nil else {
+    guard let player else {
       // Restored after a relaunch, or torn down after a failure: build the
       // player again from where it stopped.
       if let episode {
@@ -188,9 +179,36 @@ final class WatchAudioPlayer {
       }
       return
     }
-    player?.play()
-    isPlaying = true
-    updateNowPlayingInfo()
+    wantsPlayback = true
+    Task {
+      let activated = await activateSession()
+      guard wantsPlayback, self.player === player else { return }
+      guard activated else {
+        wantsPlayback = false
+        return
+      }
+      player.play()
+      isPlaying = true
+      publishPlaybackState()
+      claimNowPlaying()
+    }
+  }
+
+  /// Before every start, not just the first: the system deactivates a
+  /// suspended app's session, and activating is when watchOS checks for a
+  /// usable output and, if there is none (no headphones, speaker off on the
+  /// charger), shows its own "Choose where to play audio" sheet. Fails when the
+  /// listener cancels that sheet or nothing can play.
+  private func activateSession() async -> Bool {
+    do {
+      let session = AVAudioSession.sharedInstance()
+      try session.setCategory(.playback, mode: .spokenAudio, policy: .longFormAudio)
+      try await session.activate()
+      return true
+    } catch {
+      logger.error("Audio session activation failed: \(error.localizedDescription, privacy: .public)")
+      return false
+    }
   }
 
   func seek(to time: TimeInterval) {
@@ -198,7 +216,7 @@ final class WatchAudioPlayer {
     let clamped = max(0, duration > 0 ? min(time, duration) : time)
     player.seek(to: CMTime(seconds: clamped, preferredTimescale: 600))
     currentTime = clamped
-    updateNowPlayingInfo()
+    publishPlaybackState()
     persistProgress()
   }
 
@@ -207,7 +225,7 @@ final class WatchAudioPlayer {
     UserDefaults.standard.set(newRate, forKey: Self.rateKey)
     player?.defaultRate = newRate
     if isPlaying { player?.rate = newRate }
-    updateNowPlayingInfo()
+    publishPlaybackState()
   }
 
   func skipForward() { seek(to: currentTime + skipForwardInterval) }
@@ -222,7 +240,13 @@ final class WatchAudioPlayer {
     teardown()
     episode = nil
     UserDefaults.standard.removeObject(forKey: Self.lastEpisodeKey)
-    updateNowPlayingInfo()
+    mediaSession = nil
+    publishPlaybackState()
+    Task {
+      // An episode started since stop() owns the session now.
+      guard episode == nil else { return }
+      _ = try? await AVAudioSession.sharedInstance().deactivate(options: .notifyOthersOnDeactivation)
+    }
   }
 
   // MARK: - Time
@@ -239,7 +263,10 @@ final class WatchAudioPlayer {
         // `progress` and then into a ProgressView, which draws nothing and
         // logs for every tick afterwards.
         if time.seconds.isFinite { self.currentTime = time.seconds }
-        if abs(self.currentTime - self.lastPersistedTime) >= Self.checkpointInterval {
+        // Forward progress only: until the resume seek lands the item reports
+        // ~0, which must not overwrite the saved position. A seek back
+        // persists itself.
+        if self.currentTime - self.lastPersistedTime >= Self.checkpointInterval {
           self.persistProgress()
         }
 
@@ -264,32 +291,79 @@ final class WatchAudioPlayer {
     // resume() on a failed item does nothing.
     teardown()
     failureMessage = message ?? String(localized: "Couldn't play this episode.")
-    updateNowPlayingInfo()
+    publishPlaybackState()
   }
 
   /// The episode played to the end: record it as finished and park at 0:00 so
   /// Play starts it again instead of sitting on the last frame.
   private func handleItemEnded() {
+    let finished = episode?.progressKey
     if duration > 0 { currentTime = duration }
     persistProgress()
-    isPlaying = false
     currentTime = 0
     lastPersistedTime = 0
-    player?.seek(to: .zero)
     UserDefaults.standard.set(0, forKey: Self.lastPositionKey)
-    updateNowPlayingInfo()
+    teardown()
+    publishPlaybackState()
+    Task { await WatchDownloadManager.shared.reconcile() }
+    if let finished { Task { await playNext(after: finished) } }
   }
+
+  // MARK: - Up Next
+
+  private func playNext(after finished: String) async {
+    let queue = (try? context?.fetch(FetchDescriptor<QueueItemModel>(sortBy: [SortDescriptor(\.position)]))) ?? []
+    let upNext = HomeView.merged(
+      queue: queue.map(WatchPlayableEpisode.init(queueItem:)), phoneUpNext: WatchSessionManager.shared.upNext)
+    let next = await Self.nextEpisode(
+      from: upNext, excluding: finished, isCompleted: WatchProgressStore.shared.isCompleted,
+      isDownloaded: WatchDownloadManager.shared.isDownloaded
+    ) { await Self.isReachable($0.audioURL) }
+    // The user started something else while the probe ran.
+    guard let next, episode?.progressKey == finished, player == nil else { return }
+    logger.info("Up Next: playing \(next.title, privacy: .public)")
+    await play(next, resumingAt: WatchProgressStore.shared.resumePosition(for: next))
+  }
+
+  /// The first unfinished episode in Up Next order, or, when it can't stream,
+  /// the first one already on the watch. At most one network check: nothing
+  /// is playing while this runs, and watchOS can suspend the app at any point.
+  static func nextEpisode(
+    from upNext: [WatchPlayableEpisode],
+    excluding finished: String,
+    isCompleted: (String) -> Bool,
+    isDownloaded: (String) -> Bool,
+    isReachable: (WatchPlayableEpisode) async -> Bool
+  ) async -> WatchPlayableEpisode? {
+    let candidates = upNext.filter { $0.progressKey != finished && !isCompleted($0.progressKey) }
+    guard let first = candidates.first else { return nil }
+    if isDownloaded(first.progressKey) { return first }
+    if await isReachable(first) { return first }
+    return candidates.dropFirst().first { isDownloaded($0.progressKey) }
+  }
+
+  /// A HEAD request rather than NWPathMonitor: watchOS keeps a path monitor
+  /// unsatisfied for apps that aren't streaming at that moment (TN3135).
+  private static func isReachable(_ urlString: String) async -> Bool {
+    guard let url = URL(string: urlString) else { return false }
+    var request = URLRequest(url: url, timeoutInterval: 5)
+    request.httpMethod = "HEAD"
+    return (try? await URLSession.shared.data(for: request)) != nil
+  }
+
+  var holdsCurrentFile: Bool { player != nil }
 
   /// Something other than our own pause() stopped playback.
   private func systemDidPause() {
     guard isPlaying, player?.timeControlStatus == .paused else { return }
     isPlaying = false
     persistProgress()
-    updateNowPlayingInfo()
+    publishPlaybackState()
   }
 
   private func teardown() {
     playRequest += 1
+    wantsPlayback = false
     persistProgress()
     endObserverTask?.cancel()
     endObserverTask = nil
@@ -336,105 +410,55 @@ final class WatchAudioPlayer {
     episode = saved
     currentTime = UserDefaults.standard.double(forKey: Self.lastPositionKey)
     lastPersistedTime = currentTime
+    // So a Play from AirPods reaches the watch after a relaunch. Deferred: this
+    // runs inside `shared`'s initializer.
+    Task { self.claimNowPlaying() }
   }
 
-  // MARK: - Now Playing
-
-  private func configureRemoteCommands() {
-    let center = MPRemoteCommandCenter.shared()
-
-    // Hopped onto the main actor rather than asserted onto it: the thread these
-    // handlers run on is not documented, so `MainActor.assumeIsolated` would be
-    // a crash waiting for a system that decides to call us elsewhere.
-    center.playCommand.addTarget { [weak self] _ in
-      Task { @MainActor in self?.resume() }
-      return .success
+  private func observeAudioSession() {
+    let center = NotificationCenter.default
+    let session = AVAudioSession.sharedInstance()
+    _ = center.addObserver(
+      forName: AVAudioSession.resumptionRecommendationNotification, object: session, queue: .main
+    ) { [weak self] notification in
+      let context = notification.userInfo?[AVAudioSession.resumptionContextKey]
+        as? AVAudioSession.ResumptionContext
+      guard context?.recommendation == .shouldResume else { return }
+      MainActor.assumeIsolated { self?.resumeAfterInterruption() }
     }
-    center.pauseCommand.addTarget { [weak self] _ in
-      Task { @MainActor in self?.pause() }
-      return .success
-    }
-    // What a headphone button sends; play/pause alone leave it unhandled.
-    center.togglePlayPauseCommand.addTarget { [weak self] _ in
-      Task { @MainActor in self?.togglePlayPause() }
-      return .success
-    }
-    center.changePlaybackRateCommand.supportedPlaybackRates = Self.supportedRates.map { NSNumber(value: $0) }
-    center.changePlaybackRateCommand.addTarget { [weak self] event in
-      guard let event = event as? MPChangePlaybackRateCommandEvent else { return .commandFailed }
-      let rate = event.playbackRate
-      Task { @MainActor in self?.setRate(rate) }
-      return .success
-    }
-    center.changePlaybackPositionCommand.addTarget { [weak self] event in
-      guard let event = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
-      let position = event.positionTime
-      Task { @MainActor in self?.seek(to: position) }
-      return .success
-    }
-    center.skipForwardCommand.preferredIntervals = [NSNumber(value: skipForwardInterval)]
-    center.skipForwardCommand.addTarget { [weak self] _ in
-      Task { @MainActor in self?.skipForward() }
-      return .success
-    }
-    center.skipBackwardCommand.preferredIntervals = [NSNumber(value: skipBackInterval)]
-    center.skipBackwardCommand.addTarget { [weak self] _ in
-      Task { @MainActor in self?.skipBackward() }
-      return .success
+    _ = center.addObserver(
+      forName: AVAudioSession.routeChangeNotification, object: session, queue: .main
+    ) { [weak self] notification in
+      let reason = (notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt)
+        .flatMap(AVAudioSession.RouteChangeReason.init(rawValue:))
+      guard reason == .oldDeviceUnavailable else { return }
+      MainActor.assumeIsolated { self?.wantsPlayback = false }
     }
   }
 
-  private func updateNowPlayingInfo() {
+  private func resumeAfterInterruption() {
+    guard wantsPlayback, player != nil else { return }
+    resume()
+  }
+
+  private func publishPlaybackState() {
+    nowPlayingElapsed = currentTime
+    nowPlayingTimestamp = .now
     publishComplicationState()
-    guard let episode else {
-      MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
-      return
+  }
+
+  private func claimNowPlaying() {
+    guard mediaSession == nil else { return }
+    let session = MediaSession(self)
+    mediaSession = session
+    Task {
+      do {
+        try await session.requestToBecomeApplicationPrimary()
+      } catch {
+        if mediaSession === session { mediaSession = nil }
+        logger.error("Now Playing claim failed: \(error.localizedDescription, privacy: .public)")
+      }
     }
-    var info: [String: Any] = [
-      MPMediaItemPropertyTitle: episode.title,
-      MPMediaItemPropertyArtist: episode.podcastTitle,
-      MPMediaItemPropertyPlaybackDuration: duration,
-      MPNowPlayingInfoPropertyElapsedPlaybackTime: currentTime,
-      MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? Double(rate) : 0.0,
-      MPNowPlayingInfoPropertyDefaultPlaybackRate: Double(rate),
-    ]
-    info[MPMediaItemPropertyArtwork] = artwork
-    MPNowPlayingInfoCenter.default().nowPlayingInfo = info
-  }
-
-  private func loadArtwork() {
-    artworkTask?.cancel()
-    artwork = nil
-    guard let string = episode?.imageURL, let url = URL(string: string) else { return }
-    artworkTask = Task {
-      guard let image = await Self.thumbnail(from: url), !Task.isCancelled else { return }
-      artwork = Self.makeArtwork(image)
-      updateNowPlayingInfo()
-    }
-  }
-
-  /// Feed art is often 3000 px square — about 36 MB decoded, which a watch
-  /// cannot spare. 512 px covers the largest watch screen. Cache first, like
-  /// WatchArtwork: offline playback of a download is the common case here.
-  private nonisolated static func thumbnail(from url: URL) async -> UIImage? {
-    let request = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad)
-    guard let (data, _) = try? await URLSession.shared.data(for: request),
-      let source = CGImageSourceCreateWithData(data as CFData, nil),
-      let image = CGImageSourceCreateThumbnailAtIndex(
-        source, 0,
-        [
-          kCGImageSourceCreateThumbnailFromImageAlways: true,
-          kCGImageSourceCreateThumbnailWithTransform: true,
-          kCGImageSourceThumbnailMaxPixelSize: 512,
-        ] as CFDictionary)
-    else { return nil }
-    return UIImage(cgImage: image)
-  }
-
-  /// Nonisolated so the handler isn't main-actor-bound: the system calls it on
-  /// its own queue, and a main-actor closure traps there under Swift 6.
-  private nonisolated static func makeArtwork(_ image: UIImage) -> MPMediaItemArtwork {
-    MPMediaItemArtwork(boundsSize: image.size) { _ in image }
   }
 
   /// Pushed to the watch face. Only on episode/play-state changes rather than
@@ -457,5 +481,48 @@ final class WatchAudioPlayer {
 
     WatchComplicationStore.write(next)
     WidgetCenter.shared.reloadTimelines(ofKind: WatchComplicationStore.widgetKind)
+  }
+}
+
+extension WatchAudioPlayer: @MainActor MediaSessionRepresentable {
+  var id: String { "DoDoWatch" }
+
+  var content: (any MediaContentRepresentable)? {
+    guard let episode else { return nil }
+    return PodcastContent(
+      id: episode.progressKey,
+      episodeTitle: episode.title,
+      showName: episode.podcastTitle,
+      releaseDate: episode.pubDate,
+      type: .audio,
+      duration: duration > 0 ? .finite(duration) : nil,
+      artwork: Artwork.podcastCover(episode.imageURL)
+    )
+  }
+
+  var playbackSnapshot: MediaPlaybackSnapshot? {
+    guard episode != nil else { return nil }
+    return MediaPlaybackSnapshot(
+      state: isPlaying ? .playing(rate: rate) : .paused,
+      defaultPlaybackRate: rate,
+      elapsedTime: nowPlayingElapsed,
+      timestamp: nowPlayingTimestamp
+    )
+  }
+
+  var commands: [MediaCommand] {
+    [
+      .play { self.resume() },
+      .pause { self.pause() },
+      .togglePlayPause { self.togglePlayPause() },
+      .changePlaybackRate(supported: Self.supportedRates) { self.setRate($0) },
+      .seekToPosition { self.seek(to: $0) },
+      .skipForward(preferredIntervals: [skipForwardInterval]) { _ in self.skipForward() },
+      .skipBackward(preferredIntervals: [skipBackInterval]) { _ in self.skipBackward() },
+      // AirPods double and triple presses arrive only as next and previous,
+      // as on iPhone.
+      .next { self.skipForward() },
+      .previous { self.skipBackward() },
+    ]
   }
 }

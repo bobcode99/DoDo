@@ -4,7 +4,7 @@
 //
 //  The speed and sleep timer menus read and set their choice through the view
 //  model, so it has to report the current choice and apply a new one. Nested in
-//  the serialized player suite: both choices live on `EnhancedAudioManager.shared`.
+//  the serialized player suite: both choices live on `AudioManager.shared`.
 //
 
 import Foundation
@@ -19,7 +19,7 @@ struct ExpandedPlayerMenuSelection {
 
     @Test("The speed menu marks the preset the playback rate matches")
     func selectedSpeedFollowsRate() {
-        let audio = EnhancedAudioManager.shared
+        let audio = AudioManager.shared
         let previous = audio.playbackRate
         defer { audio.setPlaybackRate(previous) }
         let viewModel = ExpandedPlayerViewModel()
@@ -32,7 +32,7 @@ struct ExpandedPlayerMenuSelection {
 
     @Test("A rate that is not a preset leaves the speed menu without a mark")
     func selectedSpeedIsNilOffPreset() {
-        let audio = EnhancedAudioManager.shared
+        let audio = AudioManager.shared
         let previous = audio.playbackRate
         defer { audio.setPlaybackRate(previous) }
         let viewModel = ExpandedPlayerViewModel()
@@ -44,7 +44,7 @@ struct ExpandedPlayerMenuSelection {
 
     @Test("Choosing a sleep timer in the menu starts it, and Off stops it")
     func sleepTimerSelectionRoundTrips() {
-        let audio = EnhancedAudioManager.shared
+        let audio = AudioManager.shared
         defer { audio.setSleepTimer(.off) }
         let viewModel = ExpandedPlayerViewModel()
 

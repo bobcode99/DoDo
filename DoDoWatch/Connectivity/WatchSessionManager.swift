@@ -27,6 +27,8 @@ final class WatchSessionManager: NSObject {
   private(set) var nowPlaying: WidgetPlaybackData?
   /// The phone's Up Next, in its order. Empty until the phone sends one.
   private(set) var upNext: [PlaybackEpisode] = []
+  private(set) var library = WatchLibrarySnapshot()
+  private(set) var hasLibrary = false
   private(set) var isReachable = false
 
   private override init() {
@@ -58,10 +60,10 @@ final class WatchSessionManager: NSObject {
     guard let data = try? JSONEncoder().encode(command) else { return }
     let message = [WatchMessageKey.command: data]
 
-    if session.isReachable {
-      session.sendMessage(message, replyHandler: nil) { error in
-        logger.error("Command send failed: \(error.localizedDescription, privacy: .public)")
-      }
+    // A library edit must land even if late, and a failed sendMessage is gone
+    // for good while the watch already shows the edit.
+    if session.isReachable, !command.editsLibrary {
+      session.sendMessage(message, replyHandler: nil, errorHandler: Self.logSendFailure)
     } else if session.isCompanionAppInstalled {
       // Queued for the next time the phone is awake. Transport commands are
       // near-useless late, but delivering a stale pause beats silently
@@ -76,10 +78,72 @@ final class WatchSessionManager: NSObject {
     }
   }
 
+  /// Plays `episode` on the phone; `onDelivered` runs only once the phone has
+  /// the command, so a failed send leaves the watch playing.
+  func handOff(_ episode: PlaybackEpisode, at time: TimeInterval, onDelivered: @escaping @MainActor () -> Void) {
+    let session = WCSession.default
+    guard WCSession.isSupported(), session.activationState == .activated, session.isReachable,
+      let data = try? JSONEncoder().encode(WatchCommand.play(episode, at: time))
+    else { return }
+    session.sendMessage(
+      [WatchMessageKey.command: data], replyHandler: Self.onReply(onDelivered),
+      errorHandler: Self.logSendFailure)
+  }
+
+  /// Built here so the closure isn't main-actor isolated: WCSession calls it on its own queue.
+  private nonisolated static func onReply(
+    _ action: @escaping @MainActor () -> Void
+  ) -> @Sendable ([String: Any]) -> Void {
+    { _ in Task { @MainActor in action() } }
+  }
+
+  func setSaved(_ episode: WatchPlayableEpisode, _ saved: Bool) {
+    library.saved.removeAll { WatchPlayableEpisode(playbackEpisode: $0).progressKey == episode.progressKey }
+    if saved { library.saved.insert(episode.playbackEpisode, at: 0) }
+    send(.setSaved(episode.playbackEpisode, saved))
+  }
+
+  func setEpisodeCount(_ count: Int, rssUrl: String) {
+    library.showEpisodeCounts[rssUrl] = count == 0 ? nil : count
+    send(.setWatchEpisodeCount(rssUrl: rssUrl, count: count))
+  }
+
+  func isSaved(_ episode: WatchPlayableEpisode) -> Bool {
+    library.saved.contains { WatchPlayableEpisode(playbackEpisode: $0).progressKey == episode.progressKey }
+  }
+
+  var watchIsSource: Bool {
+    let player = WatchAudioPlayer.shared
+    return player.episode != nil && (player.isPlaying || nowPlaying?.isPlaying != true)
+  }
+
+  func report(_ status: WatchStatus) {
+    guard WCSession.isSupported(), WCSession.default.activationState == .activated,
+      let data = try? JSONEncoder().encode(status)
+    else { return }
+    do {
+      try WCSession.default.updateApplicationContext([WatchMessageKey.watchStatus: data])
+    } catch {
+      logger.error("Status push failed: \(error.localizedDescription, privacy: .public)")
+    }
+  }
+
+  /// WCSession calls this on its own queue. A closure written inline in this
+  /// main-actor class is main-actor isolated and traps there, which crashed
+  /// the app whenever a send timed out.
+  private nonisolated static func logSendFailure(_ error: any Error) {
+    logger.error("Command send failed: \(error.localizedDescription, privacy: .public)")
+  }
+
   // MARK: - Receiving
 
   private func apply(_ context: PhoneContext) {
     if let upNext = context.upNext { self.upNext = upNext }
+    if let library = context.library, library != self.library || !hasLibrary {
+      self.library = library
+      hasLibrary = true
+      Task { await WatchDownloadManager.shared.reconcile() }
+    }
     guard let snapshot = context.nowPlaying,
       Self.isNewer(snapshot, than: nowPlaying)
     else { return }
@@ -114,6 +178,7 @@ extension WatchSessionManager {
 nonisolated struct PhoneContext: Sendable {
   var nowPlaying: WidgetPlaybackData?
   var upNext: [PlaybackEpisode]?
+  var library: WatchLibrarySnapshot?
 
   /// Decoded off the main actor so only the `Sendable` result crosses the hop —
   /// a `[String: Any]` cannot cross one at all.
@@ -124,6 +189,9 @@ nonisolated struct PhoneContext: Sendable {
     }
     if let data = context[WatchMessageKey.upNext] as? Data {
       upNext = try? decoder.decode([PlaybackEpisode].self, from: data)
+    }
+    if let data = context[WatchMessageKey.library] as? Data {
+      library = try? decoder.decode(WatchLibrarySnapshot.self, from: data)
     }
   }
 }
@@ -148,9 +216,8 @@ extension WatchSessionManager: WCSessionDelegate {
 
     Task { @MainActor in
       self.isReachable = reachable
-      if context.nowPlaying != nil {
-        self.apply(context)
-      } else {
+      self.apply(context)
+      if context.nowPlaying == nil {
         // Never received one. The phone only pushes from its playback funnel,
         // so if nothing has played since this watch app was installed there is
         // nothing waiting — ask, which also wakes the phone app.
@@ -173,6 +240,15 @@ extension WatchSessionManager: WCSessionDelegate {
       // actually up rather than showing "nothing playing" until playback
       // happens to change on the phone.
       if reachable, self.nowPlaying == nil { self.send(.requestNowPlaying) }
+    }
+  }
+}
+
+extension WatchCommand {
+  fileprivate var editsLibrary: Bool {
+    switch self {
+    case .setSaved, .setWatchEpisodeCount, .unsubscribe: true
+    case .togglePlayPause, .skipForward, .skipBackward, .seek, .setRate, .play, .requestNowPlaying: false
     }
   }
 }

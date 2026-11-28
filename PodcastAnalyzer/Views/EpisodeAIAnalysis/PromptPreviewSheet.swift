@@ -54,6 +54,11 @@ struct PromptPreviewSheet: View {
               Label("Custom format", systemImage: "text.append")
                 .foregroundStyle(.blue)
             }
+            if !AISettingsManager.shared.analysisInstructions
+                .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+              Label("Custom instructions", systemImage: "text.badge.star")
+                .foregroundStyle(.blue)
+            }
             if transcript.isEmpty {
               Label("No transcript", systemImage: "exclamationmark.triangle")
                 .foregroundStyle(.orange)

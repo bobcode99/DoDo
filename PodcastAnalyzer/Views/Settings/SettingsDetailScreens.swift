@@ -453,6 +453,15 @@ struct TranslationSettingsScreen: View {
       } footer: {
         Text("Target language for transcripts and episode descriptions. Translating automatically runs as soon as a transcript loads.")
       }
+
+      Section {
+        Picker("Quality", selection: $subtitleSettings.translationQuality) {
+          Text("Fast").tag(TranslationQuality.fast)
+          Text("Natural").tag(TranslationQuality.natural)
+        }
+      } footer: {
+        Text("Fast translates long transcripts quickly with on-device models. Natural reads more fluently using Apple Intelligence, but takes much longer.")
+      }
     }
     .navigationTitle("Translation")
     .platformToolbarTitleDisplayMode()
@@ -751,12 +760,18 @@ struct AppearanceSettingsScreen: View {
           get: { viewModel.showTrendingEpisodes },
           set: { viewModel.setShowTrendingEpisodes($0) }
         )) {
-          Text("Trending Episodes")
+          Text("Show Top Episodes")
+        }
+        HomeLengthPickers()
+        NavigationLink {
+          CategoryVisibilityScreen()
+        } label: {
+          LabeledContent("Categories") { CategoryShownCount() }
         }
       } header: {
         Text("Home Screen")
       } footer: {
-        Text("Trending shows popular episodes from top podcasts.")
+        Text("Top Episodes and Popular Shows come from Apple's charts for your region. Longer charts take a moment more to load.")
       }
     }
     .navigationTitle("Appearance")

@@ -29,6 +29,7 @@ final class WatchDownloadModel {
 
   var downloadedDate: Date = Date.now
   var fileSize: Int64 = 0
+  var isAutomatic: Bool = false
 
   init(
     id: String,
@@ -38,7 +39,8 @@ final class WatchDownloadModel {
     imageURL: String? = nil,
     fileName: String,
     downloadedDate: Date = Date.now,
-    fileSize: Int64 = 0
+    fileSize: Int64 = 0,
+    isAutomatic: Bool = false
   ) {
     self.id = id
     self.episodeTitle = episodeTitle
@@ -48,6 +50,7 @@ final class WatchDownloadModel {
     self.fileName = fileName
     self.downloadedDate = downloadedDate
     self.fileSize = fileSize
+    self.isAutomatic = isAutomatic
   }
 
   var localPath: String {

@@ -6,7 +6,7 @@ type: project
 
 ## Redundant `await MainActor.run {}` in `@MainActor` classes
 
-`BackgroundSyncManager`, `DownloadManager`, and `EnhancedAudioManager` are all `@MainActor @Observable`. Tasks spawned from their methods inherit that isolation, so `await MainActor.run {}` inside those Tasks is a no-op and should be removed.
+`BackgroundSyncManager`, `DownloadManager`, and `AudioManager` are all `@MainActor @Observable`. Tasks spawned from their methods inherit that isolation, so `await MainActor.run {}` inside those Tasks is a no-op and should be removed.
 
 **Why:** Tasks created inside `@MainActor` context inherit `@MainActor` isolation. All state mutations (e.g., `notificationPermissionStatus = .authorized`) are already on the main actor.
 
@@ -36,7 +36,7 @@ Same applies to `AsyncThrowingStream.makeStream(of:)` for `audioToSRTWithProgres
 Properties added:
 - `BackgroundSyncManager`: `foregroundSyncTask` was already stored (good)
 - `LibraryViewModel`: `initTask: Task<Void, Never>?` — previously bare `Task { await loadAll() }` in init; now stored and cancelled in `cleanup()`
-- `EnhancedAudioManager`: `captionLoadTask: Task<Void, Never>?` — cancels previous load before starting new one; checked `Task.isCancelled` before writing state; cancelled in `cleanup()`
+- `AudioManager`: `captionLoadTask: Task<Void, Never>?` — cancels previous load before starting new one; checked `Task.isCancelled` before writing state; cancelled in `cleanup()`
 - `TranscriptManager`: added `cancelAll()` to cancel all `processingTasks` and clear all state dictionaries
 
 ## Weak-self pattern inside `@MainActor` class Task

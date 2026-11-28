@@ -50,10 +50,16 @@ struct AppearanceSettingsTab: View {
             viewModel.setShowEpisodeArtwork(newValue)
           }
 
-        Toggle("Trending Episodes", isOn: $viewModel.showTrendingEpisodes)
+        Toggle("Show Top Episodes", isOn: $viewModel.showTrendingEpisodes)
           .onChange(of: viewModel.showTrendingEpisodes) { _, newValue in
             viewModel.setShowTrendingEpisodes(newValue)
           }
+        HomeLengthPickers()
+        DisclosureGroup {
+          CategoryVisibilityList()
+        } label: {
+          LabeledContent("Categories") { CategoryShownCount() }
+        }
       } header: {
         Text("Episode Lists")
       } footer: {

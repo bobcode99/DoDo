@@ -25,6 +25,8 @@ final class HomeViewModel {
   var upNextEpisodes: [LibraryEpisode] = []
   // Scored version — used by HomeView cards to show reason badges
   var scoredUpNextEpisodes: [ScoredEpisode] = []
+  /// The categories listened to most, for "Your Top Categories".
+  var topCategories: [PodcastGenre] = []
   /// False until the first full Up Next load lands, so the section can tell
   /// "still loading" from "nothing to suggest" instead of flashing its empty state.
   private(set) var hasLoadedUpNext = false
@@ -34,7 +36,7 @@ final class HomeViewModel {
   /// Number of in-progress (Continue Listening) episodes in the Up Next list,
   /// excluding the currently playing episode.  Used by the view to show the section subtitle.
   var continueListeningCount: Int {
-    let nowPlayingId = EnhancedAudioManager.shared.currentEpisode?.id
+    let nowPlayingId = AudioManager.shared.currentEpisode?.id
     return scoredUpNextEpisodes.count { scored in
       guard scored.episode.id != nowPlayingId else { return false }
       if case .inProgress = scored.reason { return true }
@@ -241,21 +243,15 @@ final class HomeViewModel {
     startCurrentEpisodeObserver()
   }
 
-  /// Observe `EnhancedAudioManager` for changes that reorder Up Next and reload it.
-  ///
-  /// Tracks the queue as well as the current episode: queued episodes lead the
-  /// Up Next list, so a Play Next / Add to Queue / remove has to be reflected
-  /// immediately — otherwise the row only appears at the next unrelated reload
-  /// and the menu action looks like it did nothing.
   private func startCurrentEpisodeObserver() {
     withObservationTracking {
-      _ = EnhancedAudioManager.shared.currentEpisode
-      _ = EnhancedAudioManager.shared.queue
+      _ = AudioManager.shared.currentEpisode
+      _ = AudioManager.shared.queue
     } onChange: { [weak self] in
       Task { @MainActor [weak self] in
         guard let self else { return }
-        let newId = EnhancedAudioManager.shared.currentEpisode?.id
-        let newQueueIds = EnhancedAudioManager.shared.queue.map(\.id)
+        let newId = AudioManager.shared.currentEpisode?.id
+        let newQueueIds = AudioManager.shared.queue.map(\.id)
         if newId != self.lastCurrentEpisodeId || newQueueIds != self.lastQueueIds {
           self.lastCurrentEpisodeId = newId
           self.lastQueueIds = newQueueIds
@@ -275,7 +271,7 @@ final class HomeViewModel {
     restartObserversIfNeeded()
     if !hasLoadedInitialContent {
       startInitialLoadIfNeeded()
-    } else if needsDiscoveryRefresh {
+    } else if needsDiscoveryRefresh || loadedChartLengths != Self.chartLengths {
       regionChangeTask?.cancel()
       regionChangeTask = Task { [weak self] in
         guard let self else { return }
@@ -289,9 +285,7 @@ final class HomeViewModel {
   /// when `loadAll()` lands.
   private func seedUpNextWithCurrentEpisode(context: ModelContext) {
     guard !hasLoadedUpNext, upNextEpisodes.isEmpty else { return }
-    let audioManager = EnhancedAudioManager.shared
-    audioManager.restoreLastEpisode()  // idempotent; ContentView may not have run it yet
-    guard let current = audioManager.currentEpisode else { return }
+    guard let current = AudioManager.shared.currentEpisode else { return }
     let key = Self.makeEpisodeKey(podcastTitle: current.podcastTitle, episodeTitle: current.title)
     let model = try? context.fetch(
       FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.id == key })
@@ -351,15 +345,20 @@ final class HomeViewModel {
 
   // MARK: - Load All Data
 
+  /// The chart lengths the shown charts were fetched with; a change in
+  /// Settings makes Home refetch when it next appears.
+  @ObservationIgnored private var loadedChartLengths: [Int] = []
+  private static var chartLengths: [Int] { [DiscoveryChartLength.episodes, DiscoveryChartLength.shows] }
+
   private func loadAll(forceRefresh: Bool = false) async {
+    loadedChartLengths = Self.chartLengths
     // Load feeds first, then episodes (episodes depend on feeds)
     await loadPodcastFeeds()
-    // Load up next and top podcasts in parallel
+    // The two charts are independent requests, so all three load together.
     async let upNextTask: () = loadUpNextEpisodes()
     async let topPodcastsTask: () = loadTopPodcasts(forceRefresh: forceRefresh)
-    _ = await (upNextTask, topPodcastsTask)
-    // Trending depends on topPodcasts being loaded
-    await loadTrendingEpisodes(forceRefresh: forceRefresh)
+    async let trendingTask: () = loadTrendingEpisodes(forceRefresh: forceRefresh)
+    _ = await (upNextTask, topPodcastsTask, trendingTask)
   }
 
   func refresh() async {
@@ -385,8 +384,16 @@ final class HomeViewModel {
   }
 
   private func refreshDiscoveryContent(forceRefresh: Bool) async {
-    await loadTopPodcasts(forceRefresh: forceRefresh)
-    await loadTrendingEpisodes(forceRefresh: forceRefresh)
+    loadedChartLengths = Self.chartLengths
+    // Swap the old region's Top Episodes for the new region's saved list (or
+    // the placeholder) at once, like Popular Shows does.
+    isLoadingTrendingEpisodes = true
+    if Self.cachedTrendingRegion != selectedRegion {
+      trendingEpisodes = DiscoveryCacheStore.loadTrendingEpisodes(region: selectedRegion) ?? []
+    }
+    async let topPodcastsTask: () = loadTopPodcasts(forceRefresh: forceRefresh)
+    async let trendingTask: () = loadTrendingEpisodes(forceRefresh: forceRefresh)
+    _ = await (topPodcastsTask, trendingTask)
 
     if !Task.isCancelled {
       needsDiscoveryRefresh = false
@@ -507,7 +514,7 @@ extension HomeViewModel {
     modelsByKey: [String: EpisodeDownloadModel],
     currentKey: String?
   ) -> [LibraryEpisode] {
-    let queuedEpisodes = EnhancedAudioManager.shared.queue
+    let queuedEpisodes = AudioManager.shared.queue
     guard !queuedEpisodes.isEmpty else { return result }
     var queuedRows: [LibraryEpisode] = []
     for (index, playbackEpisode) in queuedEpisodes.enumerated() {
@@ -549,7 +556,7 @@ extension HomeViewModel {
     for scored in allScored { scoredByKey[scored.id] = scored }
 
     // Now-playing key (pinned to position 0 below).
-    let currentEpisode = EnhancedAudioManager.shared.currentEpisode
+    let currentEpisode = AudioManager.shared.currentEpisode
     let currentKey: String? = currentEpisode.map {
       Self.makeEpisodeKey(podcastTitle: $0.podcastTitle, episodeTitle: $0.title)
     }
@@ -597,6 +604,8 @@ extension HomeViewModel {
 
     upNextEpisodes = result
     hasLoadedUpNext = true
+    let top = ListeningCategories.top(TopCategoryCount.most, from: allModels, in: context)
+    if top != topCategories { topCategories = top }
     scoredUpNextEpisodes = result.compactMap { episode in
       if let existing = scoredByKey[episode.id] { return existing }
       return ScoredEpisode(episode: episode, downloadModel: modelsByKey[episode.id],
@@ -608,7 +617,7 @@ extension HomeViewModel {
     logger.info("Loaded \(self.upNextEpisodes.count) up-next episodes (inProgress=\(inProgressCount))")
 
     // Populate auto-play candidates from up next episodes, excluding the currently playing episode
-    let currentPlayingId = EnhancedAudioManager.shared.currentEpisode?.id
+    let currentPlayingId = AudioManager.shared.currentEpisode?.id
     let autoPlayEpisodes = upNextEpisodes.compactMap { episode -> PlaybackEpisode? in
       guard episode.id != currentPlayingId else { return nil }
       guard let audioURL = episode.episodeInfo.audioURL else { return nil }
@@ -625,7 +634,7 @@ extension HomeViewModel {
       )
     }
     // Replace (not append) so the scored Up Next order is authoritative
-    EnhancedAudioManager.shared.updateAutoPlayCandidates(autoPlayEpisodes)
+    AudioManager.shared.updateAutoPlayCandidates(autoPlayEpisodes)
   }
 
   private static func makeEpisodeKey(podcastTitle: String, episodeTitle: String) -> String {
@@ -653,7 +662,7 @@ extension HomeViewModel {
     // near the end resumed from wherever it was when Home loaded.
     let startTime = PlaybackStateCoordinator.savedPlaybackPosition(
       podcastTitle: episode.podcastTitle, episodeTitle: episode.episodeInfo.title)
-    EnhancedAudioManager.shared.play(
+    AudioManager.shared.play(
       episode: playbackEpisode,
       audioURL: audioURL,
       startTime: startTime,
@@ -725,8 +734,10 @@ extension HomeViewModel {
   /// regions return 500 for high limits, so step down 200 → 100 → 50.
   private func makeTopPodcastsTask(region regionToLoad: String) -> Task<[AppleRSSPodcast], Error> {
     Task { () -> [AppleRSSPodcast] in
-      // Try with limit 200 first; some regions return 500 for high limits
-      let limits = [200, 100, 50]
+      // Some regions return 500 for high limits, so step down from the
+      // chosen length.
+      let chosen = DiscoveryChartLength.shows
+      let limits = [chosen] + [100, 50].filter { $0 < chosen }
       var lastError: Error?
       for limit in limits {
         do {
@@ -956,13 +967,16 @@ extension HomeViewModel {
 
     isLoadingTrendingEpisodes = true
     defer { isLoadingTrendingEpisodes = false }
-    // First 10 of the already-loaded topPodcasts (lightweight iTunes Lookup API).
-    // Per-podcast failures are swallowed, so offline this returns [] instead of
-    // throwing — treat empty as "nothing fresh" and never wipe what's on screen.
-    let episodes = (try? await applePodcastService.fetchTrendingEpisodesFromLookup(
-      topPodcasts: Array(topPodcasts.prefix(10)),
-      episodesPerPodcast: 2
-    )) ?? []
+    // Apple's episode chart. Offline or failed, this is [] rather than a
+    // throw: treat empty as "nothing fresh" and never wipe what's on screen.
+    let episodes: [ApplePodcastService.TrendingEpisode]
+    do {
+      episodes = try await applePodcastService.fetchTopEpisodes(
+        region: regionToLoad, limit: DiscoveryChartLength.episodes)
+    } catch {
+      logger.warning("Top episodes chart failed for \(regionToLoad): \(error.localizedDescription, privacy: .public)")
+      episodes = []
+    }
     guard !episodes.isEmpty else {
       logger.warning("No trending episodes fetched for \(regionToLoad); keeping saved list")
       if trendingEpisodes.isEmpty, selectedRegion == regionToLoad {
@@ -1044,7 +1058,7 @@ extension HomeViewModel {
       // position, and that write must land before the played flag is set or it
       // reads as a replay and clears it again.
       if !model.isCompleted {
-        EnhancedAudioManager.shared.pauseIfCurrent(episodeId: key)
+        AudioManager.shared.pauseIfCurrent(episodeId: key)
       }
       model.setCompleted(!model.isCompleted)
       model.lastPlaybackPosition = 0

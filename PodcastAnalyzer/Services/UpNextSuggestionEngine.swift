@@ -14,10 +14,6 @@ import Foundation
 /// The highest-priority applicable reason is shown as a badge on the card
 /// (except `.inProgress` — the play button already shows time left).
 enum SuggestionReason: Equatable {
-    /// The user explicitly queued this episode. Not produced by scoring — the
-    /// view model stamps it on rows taken from `EnhancedAudioManager.queue`,
-    /// which are ordered ahead of every scored suggestion. Explicit intent
-    /// outranks anything the engine can infer.
     case inQueue(position: Int)
     case inProgress                         // "In Progress"
     case starred                            // "Saved"

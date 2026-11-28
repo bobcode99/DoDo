@@ -16,6 +16,7 @@ struct LibraryView: View {
   @State private var pendingTranscriptEpisode: TranscriptJobRoute?
   @Environment(\.tabNavigationCoordinator) private var tabCoordinator
   @AppStorage("showEpisodeArtwork") private var showEpisodeArtwork = true
+  @AppStorage("libraryShowSort") private var showSort: LibraryShowSort = .newestEpisode
   @Environment(\.modelContext) private var modelContext
 
   @Query(
@@ -113,7 +114,15 @@ struct LibraryView: View {
         // invalidate the entire LibraryView body on every update.
         TranscriptToolbarBadge(showSheet: $showTranscriptProgressSheet)
       }
+      ToolbarItem(placement: .primaryAction) {
+        Menu("Sort By", systemImage: "arrow.up.arrow.down") {
+          Picker("Sort By", selection: $showSort) {
+            ForEach(LibraryShowSort.allCases, id: \.self) { Text($0.title).tag($0) }
+          }
+        }
+      }
     }
+    .onChange(of: showSort) { sortedPodcasts = ordered(sortedPodcasts) }
     .sheet(isPresented: $showTranscriptProgressSheet, onDismiss: pushPendingTranscriptEpisode) {
       TranscriptGenerationProgressOverallView(
         onSelectJob: { pendingTranscriptEpisode = $0 }
@@ -138,6 +147,9 @@ struct LibraryView: View {
         LatestEpisodesView(viewModel: viewModel, showEpisodeArtwork: showEpisodeArtwork)
       case .downloadingEpisodes:
         ActiveDownloadsView(viewModel: viewModel)
+      case .collection(let collection):
+        LibraryEpisodeCollectionView(
+          collection: collection, viewModel: viewModel, showEpisodeArtwork: showEpisodeArtwork)
       }
     }
     .refreshable {
@@ -172,6 +184,8 @@ struct LibraryView: View {
         guard !Task.isCancelled else { return }
         isVisible = true
         applyPodcastsIfChanged(subscribedPodcasts)
+        // Playing an episode leaves the shows unchanged, so this order is refreshed here.
+        if showSort == .recentlyPlayed { sortedPodcasts = ordered(sortedPodcasts) }
         // Re-fetch saved/starred episodes so stars set from Home/Search/Trending
         // (outside the Library tab) surface on return. Throttled because a
         // quick out-and-back would otherwise refetch both sections twice.
@@ -307,12 +321,51 @@ struct LibraryView: View {
     }
     gridItemCache = rebuiltCache
 
-    sortedPodcasts = items.sorted {
-      PodcastRecencyOrder.isOrderedBefore(
-        $0.latestEpisodeDate, $0.title, $1.latestEpisodeDate, $1.title)
+    sortedPodcasts = ordered(items)
+  }
+
+  private func ordered(_ items: [PodcastGridItem]) -> [PodcastGridItem] {
+    switch showSort {
+    case .newestEpisode:
+      return items.sorted {
+        PodcastRecencyOrder.isOrderedBefore($0.latestEpisodeDate, $0.title, $1.latestEpisodeDate, $1.title)
+      }
+    case .recentlyPlayed:
+      let played = lastPlayedByShow()
+      return items.sorted {
+        PodcastRecencyOrder.isOrderedBefore(played[$0.title], $0.title, played[$1.title], $1.title)
+      }
+    case .title:
+      return items.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
   }
 
+  /// When each show was last played, from the stored episode rows: one fetch
+  /// of two columns, no episode blob decoded.
+  private func lastPlayedByShow() -> [String: Date] {
+    var descriptor = FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.lastPlayedDate != nil })
+    descriptor.propertiesToFetch = [\.podcastTitle, \.lastPlayedDate]
+    var latest: [String: Date] = [:]
+    for model in (try? modelContext.fetch(descriptor)) ?? [] {
+      guard let played = model.lastPlayedDate else { continue }
+      latest[model.podcastTitle] = max(latest[model.podcastTitle] ?? .distantPast, played)
+    }
+    return latest
+  }
+
+}
+
+/// How the Library's show grid is ordered.
+enum LibraryShowSort: String, CaseIterable {
+  case newestEpisode, recentlyPlayed, title
+
+  var title: LocalizedStringKey {
+    switch self {
+    case .newestEpisode: "Newest Episode"
+    case .recentlyPlayed: "Recently Played"
+    case .title: "Title"
+    }
+  }
 }
 
 /// A `PodcastGridItem` tagged with the recency stamp it was built from, so

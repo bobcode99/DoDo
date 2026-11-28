@@ -225,6 +225,14 @@ struct EpisodeDetailHeaderView: View {
                     .accessibilityLabel("Transcript Available")
             }
 
+            if viewModel.translation.translationStatus.isTranslating {
+                Image(systemName: "translate")
+                    .font(.system(size: statusIconSize))
+                    .foregroundStyle(.blue)
+                    .symbolEffect(.pulse)
+                    .accessibilityLabel("Translating in progress")
+            }
+
             if viewModel.aiAnalysis.hasAIAnalysis {
                 Image(systemName: "sparkles")
                     .font(.system(size: statusIconSize))

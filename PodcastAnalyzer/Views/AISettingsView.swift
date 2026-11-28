@@ -31,10 +31,10 @@ struct AISettingsView: View {
         }
         .frame(minWidth: 500, minHeight: 400)
         .navigationTitle("AI Settings")
-        .alert(modelState.testResultSuccess ? "Success" : "Error", isPresented: $modelState.showingTestResult) {
+        .alert(modelState.testResult?.succeeded == true ? "Success" : "Error", item: $modelState.testResult) { _ in
             Button("OK", role: .cancel) {}
-        } message: {
-            Text(modelState.testResultMessage)
+        } message: { result in
+            Text(result.message)
         }
         .onAppear { modelState.autoFetchIfNeeded(for: settings.selectedProvider) }
         .onDisappear { modelState.cancelProbes() }
@@ -48,10 +48,10 @@ struct AISettingsView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("AI Settings")
-        .alert(modelState.testResultSuccess ? "Success" : "Error", isPresented: $modelState.showingTestResult) {
+        .alert(modelState.testResult?.succeeded == true ? "Success" : "Error", item: $modelState.testResult) { _ in
             Button("OK", role: .cancel) {}
-        } message: {
-            Text(modelState.testResultMessage)
+        } message: { result in
+            Text(result.message)
         }
         .onAppear { modelState.autoFetchIfNeeded(for: settings.selectedProvider) }
         .onDisappear { modelState.cancelProbes() }
@@ -75,6 +75,7 @@ struct AISettingsView: View {
         }
 
         AISettingsLanguageSection()
+        AISettingsInstructionsSection()
         AISettingsOtherProvidersSection(modelState: modelState)
     }
 }

@@ -16,6 +16,8 @@ struct WatchPlayableEpisode: Identifiable, Hashable, Codable, Sendable {
   var imageURL: String?
   /// Set once the episode is on disk; playback prefers it over the network.
   var localPath: String?
+  var pubDate: Date?
+  var duration: Int?
 
   /// The project-wide composite key (see CLAUDE.md), so a position written
   /// here lands on the same CloudKit row the phone reads.
@@ -38,7 +40,9 @@ extension WatchPlayableEpisode {
       title: episode.title,
       podcastTitle: podcastTitle,
       audioURL: audioURL,
-      imageURL: episode.imageURL ?? podcastImageURL
+      imageURL: episode.imageURL ?? podcastImageURL,
+      pubDate: episode.pubDate,
+      duration: episode.duration
     )
   }
 
@@ -49,7 +53,9 @@ extension WatchPlayableEpisode {
       title: episode.title,
       podcastTitle: episode.podcastTitle,
       audioURL: episode.audioURL,
-      imageURL: episode.imageURL
+      imageURL: episode.imageURL,
+      pubDate: episode.pubDate,
+      duration: episode.duration
     )
   }
 
@@ -59,7 +65,15 @@ extension WatchPlayableEpisode {
       title: queueItem.episodeTitle,
       podcastTitle: queueItem.podcastTitle,
       audioURL: queueItem.audioURL,
-      imageURL: queueItem.imageURL
+      imageURL: queueItem.imageURL,
+      pubDate: queueItem.pubDate,
+      duration: queueItem.duration
     )
+  }
+
+  var playbackEpisode: PlaybackEpisode {
+    PlaybackEpisode(
+      id: progressKey, title: title, podcastTitle: podcastTitle, audioURL: audioURL,
+      imageURL: imageURL, pubDate: pubDate, duration: duration)
   }
 }

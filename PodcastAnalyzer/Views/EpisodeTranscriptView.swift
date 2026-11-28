@@ -2,10 +2,6 @@
 //  EpisodeTranscriptView.swift
 //  PodcastAnalyzer
 //
-//  Standalone transcript page. Reads audio progress directly from the
-//  @Observable EnhancedAudioManager — no in-view polling timer. A single
-//  proxy.scrollTo(activeSentenceID) drives auto-scroll.
-//
 //  Composition:
 //   • Nav-bar toolbar items (search, display mode, transcript actions) are
 //     contributed via `.toolbar` so the host's translate + ellipsis menu
@@ -167,8 +163,9 @@ struct EpisodeTranscriptView: View {
     @State private var stickyDurationMismatch: DurationMismatch?
 
     var body: some View {
+        let source = viewModel.transcriptSource
         VStack(spacing: 0) {
-            if viewModel.transcriptSource == "rss" && viewModel.hasTranscript {
+            if source == "rss" && viewModel.hasTranscript {
                 RSSTranscriptWarningBanner(
                     showRegenerateConfirmation: $showRegenerateConfirmation,
                     hasLocalAudio: viewModel.hasLocalAudio
@@ -189,7 +186,7 @@ struct EpisodeTranscriptView: View {
                     onShowSubtitleSettings: onShowSubtitleSettings
                 )
                 Divider()
-                transcriptScrollContent
+                transcriptScrollContent(isGenerated: source == "local" || source == "yapServer")
             } else {
                 transcriptStatusSection
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -287,19 +284,36 @@ struct EpisodeTranscriptView: View {
 
     // MARK: - Scroll Content
 
-    private var transcriptScrollContent: some View {
+    /// `isGenerated`: DoDo made this transcript with speech recognition, so
+    /// the reader is told up front it can be wrong. A feed's or an imported
+    /// file's accuracy is the publisher's to state.
+    private func transcriptText(isGenerated: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if isGenerated {
+                Label(
+                    "Generated automatically, so it may contain mistakes, especially names and terms.",
+                    systemImage: "waveform"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+            SentenceBasedTranscriptView(
+                sentences: viewModel.transcript.transcriptSentences,
+                currentTime: currentTime,
+                searchQuery: viewModel.transcript.transcriptSearchQuery,
+                onSegmentTap: viewModel.transcript.seekToSegment,
+                subtitleMode: viewModel.translation.effectiveDisplayMode,
+                flashedSentenceID: flashedSentenceID
+            )
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 24)
+    }
+
+    private func transcriptScrollContent(isGenerated: Bool) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                SentenceBasedTranscriptView(
-                    sentences: viewModel.transcript.transcriptSentences,
-                    currentTime: currentTime,
-                    searchQuery: viewModel.transcript.transcriptSearchQuery,
-                    onSegmentTap: viewModel.transcript.seekToSegment,
-                    subtitleMode: viewModel.translation.effectiveDisplayMode,
-                    flashedSentenceID: flashedSentenceID
-                )
-                .padding(.horizontal, 20)
-                .padding(.vertical, 24)
+                transcriptText(isGenerated: isGenerated)
             }
             // NOTE: do NOT add `.scrollPosition(id:anchor:.top)` here. Pairing
             // that binding (which keeps a chosen sentence anchored to .top)

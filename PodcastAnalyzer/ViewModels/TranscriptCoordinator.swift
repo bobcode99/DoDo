@@ -22,7 +22,7 @@ private let logger = Logger(subsystem: "com.podcast.analyzer", category: "Transc
 /// `seekToSegment` and the local file path for generation checks.
 @MainActor
 protocol TranscriptPlaybackBridge: AnyObject {
-  var audioManager: EnhancedAudioManager { get }
+  var audioManager: AudioManager { get }
   var localAudioPath: String? { get }
   var isPlayingThisEpisode: Bool { get }
   func playAction()

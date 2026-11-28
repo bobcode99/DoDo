@@ -81,7 +81,7 @@ struct PodcastPreviewSheet: View {
   private var genresSection: some View {
     if let genres = podcast.genres {
       HStack {
-        ForEach(genres, id: \.genreId) { genre in
+        ForEach(genres, id: \.name) { genre in
           Text(genre.name)
             .font(.caption)
             .padding(.horizontal, 10)

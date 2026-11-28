@@ -220,7 +220,7 @@ final class CloudAIService {
             "confidence": "high/medium/low based on how clearly the transcript addresses this",
             "relatedTopics": ["topic1", "topic2"] or null if none,
             "sources": ["Brief quote or reference from transcript"] or null if none
-        }\(languageLine)
+        }\(Self.transcriptAccuracyNote)\(languageLine)
 
         Transcript:
         \(transcript)
@@ -330,7 +330,7 @@ final class CloudAIService {
             "entertainingMoments": ["moment1"] or null,
             "qaHighlights": [{"question": "question text", "answer": "answer text"}] or null if no Q&A section exists,
             "conclusion": "Overall assessment and who would benefit from this episode"
-        }\(quotesNote)\(formatHintLine)\(speakerBlock)\(languageLine)
+        }\(quotesNote)\(formatHintLine)\(Self.transcriptAccuracyNote)\(customInstructionsLine)\(speakerBlock)\(languageLine)
 
         Transcript:
         \(transcript)
@@ -711,7 +711,7 @@ final class CloudAIService {
             "confidence": "high/medium/low based on how clearly the transcript addresses this",
             "relatedTopics": ["topic1", "topic2"] or null if none,
             "sources": ["Brief quote or reference from transcript"] or null if none
-        }\(languageLine)
+        }\(Self.transcriptAccuracyNote)\(languageLine)
         """
 
         let timestampNote = settings.transcriptFormat == .segmentBased
@@ -816,6 +816,20 @@ final class CloudAIService {
 
     // MARK: - Private: Build Prompts
 
+    /// Most transcripts are speech recognition, even many a feed publishes,
+    /// and it mishears names, terms and same-sounding words (often in
+    /// Chinese). Saying so lets the model read for meaning instead of
+    /// repeating the errors. QuotesFinder falls back to word overlap, so a
+    /// quote with a corrected word still finds its timestamp.
+    private static let transcriptAccuracyNote = "\n\nThe transcript comes from automatic speech recognition and may contain errors: misheard names, terms, or words that sound alike. Infer the intended meaning from context and correct obvious misrecognitions in your answer, but don't invent anything the transcript doesn't support."
+
+    /// The listener's instructions from AI Settings. They steer focus and tone;
+    /// the output format stays DoDo's, or the result couldn't be displayed.
+    private var customInstructionsLine: String {
+        let text = settings.analysisInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? "" : "\n\nListener's instructions (follow them, but keep the output format above): \(text)"
+    }
+
     private func buildSystemPrompt(
         for type: CloudAnalysisType,
         podcastLanguage: String? = nil,
@@ -851,7 +865,7 @@ final class CloudAIService {
                 return """
                 You are an expert podcast analyst. Answer in clear, readable plain text — use short headings and bullet points where helpful. Do NOT return JSON or code blocks; write it as if explaining the episode to a curious listener.
 
-                Cover: a 2–3 paragraph overview; the main topics with their key points; key takeaways and insights; notable people, organizations, products, and resources mentioned; highlights; memorable quotes\(quoteTimestampNote); any action items; and a short conclusion on who would benefit.\(formatHintLine)\(speakerBlock)\(languageLine)
+                Cover: a 2–3 paragraph overview; the main topics with their key points; key takeaways and insights; notable people, organizations, products, and resources mentioned; highlights; memorable quotes\(quoteTimestampNote); any action items; and a short conclusion on who would benefit.\(formatHintLine)\(Self.transcriptAccuracyNote)\(customInstructionsLine)\(speakerBlock)\(languageLine)
                 """
             }
 
@@ -892,7 +906,7 @@ final class CloudAIService {
                 "entertainingMoments": ["moment1"] or null,
                 "qaHighlights": [{"question": "question text", "answer": "answer text"}] or null if no Q&A section exists,
                 "conclusion": "Overall assessment and who would benefit from this episode"
-            }\(quotesNote)\(formatHintLine)\(speakerBlock)\(languageLine)
+            }\(quotesNote)\(formatHintLine)\(Self.transcriptAccuracyNote)\(customInstructionsLine)\(speakerBlock)\(languageLine)
             """
         }
     }

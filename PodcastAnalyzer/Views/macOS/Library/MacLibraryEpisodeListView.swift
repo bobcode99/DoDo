@@ -84,7 +84,7 @@ struct MacLibraryEpisodeListRow: View {
   let onTogglePlayed: () -> Void
   let onDeleteDownload: () -> Void
 
-  private var audioManager: EnhancedAudioManager { .shared }
+  private var audioManager: AudioManager { .shared }
   private var statusChecker: EpisodeStatusChecker {
     EpisodeStatusChecker(episode: episode)
   }

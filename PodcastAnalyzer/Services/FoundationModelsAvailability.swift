@@ -48,9 +48,6 @@ nonisolated enum FoundationModelsAvailability: Equatable {
     /// therefore no window in which the answer is unknown — which is why there
     /// is no "checking" state.
     static var current: FoundationModelsAvailability {
-        guard #available(iOS 26.0, macOS 26.0, *) else {
-            return .unavailable(.deviceNotEligible)
-        }
         switch SystemLanguageModel.default.availability {
         case .available:
             return .available

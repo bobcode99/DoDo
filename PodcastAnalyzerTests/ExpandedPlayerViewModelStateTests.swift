@@ -5,7 +5,7 @@
 //  What the expanded player knows about the episode it opens on: the star flag
 //  and the show behind it. The view model is built before the model context
 //  exists, so these have to arrive with the context. Nested in the serialized
-//  player suite: it sets `EnhancedAudioManager.shared.currentEpisode`.
+//  player suite: it sets `AudioManager.shared.currentEpisode`.
 //
 
 import Foundation
@@ -58,7 +58,7 @@ struct ExpandedPlayerStoredState {
                     rssUrl: "https://example.com/feed.xml", imageURL: "", language: language),
                 lastUpdated: .now))
 
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
         let previous = manager.currentEpisode
         manager.restoreLastEpisode()  // spend the one-shot restore so it can't overwrite ours
         manager.currentEpisode = ep

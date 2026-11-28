@@ -8,7 +8,6 @@
 import Foundation
 
 /// Converts podcast RSS language codes to Foundation Locale identifiers.
-@available(iOS 26.0, *)
 public enum TranscriptLocaleResolver {
 
   /// Default region mappings for language-only codes.

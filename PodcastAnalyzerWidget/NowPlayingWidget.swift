@@ -125,10 +125,14 @@ struct NowPlayingProvider: AppIntentTimelineProvider {
     return Timeline(entries: entries, policy: .after(now.addingTimeInterval(TimeInterval(horizon * 60))))
   }
 
+  /// Keeps the last episode however old it is, so the widget offers it to
+  /// resume instead of going blank after a few idle days.
   private func createEntry() -> NowPlayingEntry {
-    guard let data = WidgetDataManager.readPlaybackData(),
-          !WidgetDataManager.isDataStale(data) else {
-      return .empty
+    guard var data = WidgetDataManager.readPlaybackData() else { return .empty }
+    // The app rewrites this every 5 s while it plays, so an older "playing"
+    // means the app was killed mid-episode.
+    if data.isPlaying, Date.now.timeIntervalSince(data.lastUpdated) > 60 {
+      data.isPlaying = false
     }
     let artworkData = WidgetDataManager.readArtworkData(for: data.imageURL)
     return NowPlayingEntry(date: Date.now, playbackData: data, artworkData: artworkData)

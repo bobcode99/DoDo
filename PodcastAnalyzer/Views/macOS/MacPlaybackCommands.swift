@@ -8,10 +8,8 @@
 #if os(macOS)
 import SwiftUI
 
-/// Playback is app-global (one `EnhancedAudioManager`), so these commands talk
-/// to the shared manager rather than a focused scene value.
 struct MacPlaybackCommands: Commands {
-  private var audioManager: EnhancedAudioManager { .shared }
+  private var audioManager: AudioManager { .shared }
   private var navigation: NotificationNavigationManager { .shared }
 
   var body: some Commands {

@@ -149,6 +149,8 @@ class PodcastInfoModel {
     }
   }
 
+  var watchEpisodeCount: Int = 0
+
   /// Whether a sync sends a notification for this show's new episodes, when
   /// New Episode Notifications is on. Automation (download, queue) ignores it.
   var notifyNewEpisodes: Bool = true
@@ -185,6 +187,11 @@ class PodcastInfoModel {
   /// same reason as the grid fields above: the show header renders the language
   /// on the navigation path, before anything has decoded the episode blob.
   var feedLanguage: String = ""
+
+  /// Feed category (mirrors podcastInfo.category), so Home can rank listening
+  /// by category without decoding episode blobs. nil until the feed is read
+  /// with category support; sync refetches those rows in full once.
+  var feedCategory: String?
 
   /// Hosts credited by `<podcast:person>` at channel level.
   /// Distinct from `hostNames`, which the user maintains and which wins.
@@ -247,6 +254,7 @@ class PodcastInfoModel {
     self.latestEpisodeDate = podcastInfo.episodes.lazy.compactMap(\.pubDate).max()
     self.feedAuthor = podcastInfo.author ?? ""
     self.feedLanguage = podcastInfo.language
+    self.feedCategory = podcastInfo.category
     self.feedHostNames = podcastInfo.people.filter(\.isHost).map(\.name)
     self.episodeGuestNames = podcastInfo.episodePeople.mapValues { people in
       people.filter { $0.role == "guest" }.map(\.name)
@@ -264,6 +272,7 @@ class PodcastInfoModel {
     self.podcastInfo = info
     self.feedAuthor = info.author ?? ""
     self.feedLanguage = info.language
+    self.feedCategory = info.category
     self.feedHostNames = info.people.filter(\.isHost).map(\.name)
     self.episodeGuestNames = info.episodePeople.mapValues { people in
       people.filter { $0.role == "guest" }.map(\.name)

@@ -44,6 +44,10 @@ enum TranscriptEngine: String, CaseIterable, Identifiable {
         case .yapServer: "server.rack"
         }
     }
+
+    enum Lane: Hashable { case onDevice, remote }
+
+    var lane: Lane { self == .yapServer ? .remote : .onDevice }
 }
 
 // MARK: - WhisperModelVariant

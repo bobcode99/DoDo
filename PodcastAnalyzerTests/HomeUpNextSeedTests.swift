@@ -5,7 +5,7 @@
 //  Opening the app shows the episode being listened to in Up Next straight
 //  away, not the "No unplayed episodes" empty state while the scored list
 //  loads. Nested in the serialized player suite: it sets
-//  `EnhancedAudioManager.shared.currentEpisode`.
+//  `AudioManager.shared.currentEpisode`.
 //
 
 import Foundation
@@ -62,7 +62,7 @@ struct HomeUpNextSeed {
         model.isCompleted = completed
         container.mainContext.insert(model)
 
-        let manager = EnhancedAudioManager.shared
+        let manager = AudioManager.shared
         let previous = manager.currentEpisode
         manager.restoreLastEpisode()  // spend the one-shot restore so it can't overwrite ours
         manager.currentEpisode = ep

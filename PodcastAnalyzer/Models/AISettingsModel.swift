@@ -417,6 +417,11 @@ final class AISettingsManager {
         didSet { UserDefaults.standard.set(customAnalysisLanguageName, forKey: "ai_custom_analysis_language") }
     }
 
+    /// The listener's own instructions, added to every episode analysis prompt.
+    var analysisInstructions: String {
+        didSet { UserDefaults.standard.set(analysisInstructions, forKey: "ai_analysis_instructions") }
+    }
+
     var transcriptFormat: TranscriptFormatForAI {
         didSet { saveSettings() }
     }
@@ -516,6 +521,7 @@ final class AISettingsManager {
 
         // Load custom analysis language name (only meaningful when analysisLanguage == .custom)
         self.customAnalysisLanguageName = UserDefaults.standard.string(forKey: "ai_custom_analysis_language") ?? ""
+        self.analysisInstructions = UserDefaults.standard.string(forKey: "ai_analysis_instructions") ?? ""
 
         // Load transcript format setting
         if let formatString = UserDefaults.standard.string(forKey: "ai_transcript_format"),

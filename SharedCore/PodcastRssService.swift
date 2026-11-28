@@ -195,6 +195,7 @@ public actor PodcastRssService {
       imageURL: channel.iTunes?.image?.attributes?.href ?? "",
       language: channel.language ?? "",
       author: channel.iTunes?.author,
+      category: channel.iTunes?.categories?.first?.attributes?.text ?? "",
       people: namespace.showPeople,
       episodePeople: namespace.episodePeople
     )

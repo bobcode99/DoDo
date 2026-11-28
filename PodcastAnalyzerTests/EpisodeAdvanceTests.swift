@@ -11,7 +11,7 @@
 //  the player was torn down and rebuilt between episodes, and in the
 //  background the next stream never started.
 //
-//  `EnhancedAudioManager.shared` is a singleton, so this suite is nested in
+//  `AudioManager.shared` is a singleton, so this suite is nested in
 //  the serialized player suite (a sibling suite would run in parallel with it
 //  and see a live player) and every test restores what it touched.
 //  `PlaybackStateCoordinator.shared` is cleared for the duration so no queue
@@ -33,7 +33,7 @@ extension PlayerInteractionFlowTests {
 @Suite("Episode advance at end of playback")
 struct EpisodeAdvance {
 
-    private let manager = EnhancedAudioManager.shared
+    private let manager = AudioManager.shared
 
     private func episode(_ title: String, podcast: String = "Daily Tech") -> PlaybackEpisode {
         PlaybackEpisode(
@@ -95,7 +95,7 @@ struct EpisodeAdvance {
         try await Task.sleep(for: .milliseconds(100))
         if let candidates { manager.autoPlayCandidates = candidates }
         let expectedNext = manager.autoPlayCandidates.first { $0.id != finished }
-        NotificationCenter.default.post(name: .AVPlayerItemDidPlayToEndTime, object: item)
+        NotificationCenter.default.post(name: AVPlayerItem.didPlayToEndTimeNotification, object: item)
         for _ in 0..<100 {
             if !manager.isPlaying || manager.currentEpisode?.id != finished { return expectedNext }
             try await Task.sleep(for: .milliseconds(10))
@@ -213,7 +213,7 @@ struct EpisodeAdvance {
             manager.queue = [episode("C")]
             try await Task.sleep(for: .milliseconds(100))
 
-            NotificationCenter.default.post(name: .AVPlayerItemDidPlayToEndTime, object: oldItem)
+            NotificationCenter.default.post(name: AVPlayerItem.didPlayToEndTimeNotification, object: oldItem)
             try await Task.sleep(for: .milliseconds(200))
 
             #expect(manager.currentEpisode?.title == "B", "only the loaded item's end advances")
@@ -427,7 +427,7 @@ struct EpisodeAdvance {
         (3600.0, 15.0), (86_399.0, 15.0), (86_400.0, 30.0), (604_800.0, 30.0),
     ])
     func resumeRewindScalesWithPause(pause: TimeInterval, rewind: TimeInterval) {
-        #expect(EnhancedAudioManager.resumeRewind(afterPause: pause) == rewind)
+        #expect(AudioManager.resumeRewind(afterPause: pause) == rewind)
     }
 
     @Test("Stopping tears the player down; the next play builds a fresh one")

@@ -126,11 +126,15 @@ private struct EpisodeDetailSheetsModifier: ViewModifier {
     /// equal value leaves `.translationTask` untouched and no session starts —
     /// re-translating to the same language would silently do nothing. Apple's
     /// contract for that case is `invalidate()`, which restarts the session.
-    private func refreshConfig(_ config: inout TranslationSession.Configuration?) {
+    private func refreshConfig(
+        _ config: inout TranslationSession.Configuration?,
+        preferredStrategy: TranslationSession.Strategy? = nil
+    ) {
         guard let targetLang = viewModel.translation.selectedTranslationLanguage?.localeLanguage else { return }
         let newConfig = TranslationService.shared.makeConfiguration(
             sourceLanguage: viewModel.translation.sourceLanguage,
-            targetLanguage: targetLang
+            targetLanguage: targetLang,
+            preferredStrategy: preferredStrategy
         )
         if config == newConfig {
             config?.invalidate()
@@ -140,7 +144,9 @@ private struct EpisodeDetailSheetsModifier: ViewModifier {
     }
 
     private func triggerTranscriptTranslation() {
-        refreshConfig(&transcriptTranslationConfig)
+        refreshConfig(
+            &transcriptTranslationConfig,
+            preferredStrategy: SubtitleSettingsManager.shared.translationQuality.strategy)
     }
 
     private func triggerDescriptionTranslation() {

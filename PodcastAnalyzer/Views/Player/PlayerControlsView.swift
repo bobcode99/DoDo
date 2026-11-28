@@ -111,7 +111,9 @@ struct PlayerControlsView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Skip back \(skipBackwardInterval) seconds")
 
-            Button(action: viewModel.togglePlayPause) {
+            // Next turn, as in MiniPlayerBar: toggled inside the tap, the glyph
+            // swap is caught in the press-release animation and crossfades.
+            Button { Task { viewModel.togglePlayPause() } } label: {
                 Image(systemName: viewModel.isPlaying ? "pause.circle.fill" : "play.circle.fill")
                     .font(.system(size: playSize))
                     .foregroundStyle(.primary)
