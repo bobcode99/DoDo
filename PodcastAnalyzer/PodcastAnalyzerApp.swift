@@ -331,6 +331,8 @@ struct PodcastAnalyzerApp: App {
         // Land any debounced Up Next queue write before the process can be
         // suspended and lose it.
         PlaybackStateCoordinator.shared?.flushQueueWrites(AudioManager.shared.queue)
+        // Follows, unfollows and stars of this session reach Spotlight here.
+        Task { await SpotlightIndexer.reindexAll() }
         #if os(iOS)
         PhoneWatchSession.shared.refreshLibrary()
         #endif
