@@ -95,7 +95,7 @@ struct EpisodeAdvance {
         try await Task.sleep(for: .milliseconds(100))
         if let candidates { manager.autoPlayCandidates = candidates }
         let expectedNext = manager.autoPlayCandidates.first { $0.id != finished }
-        NotificationCenter.default.post(name: .AVPlayerItemDidPlayToEndTime, object: item)
+        NotificationCenter.default.post(name: AVPlayerItem.didPlayToEndTimeNotification, object: item)
         for _ in 0..<100 {
             if !manager.isPlaying || manager.currentEpisode?.id != finished { return expectedNext }
             try await Task.sleep(for: .milliseconds(10))
@@ -213,7 +213,7 @@ struct EpisodeAdvance {
             manager.queue = [episode("C")]
             try await Task.sleep(for: .milliseconds(100))
 
-            NotificationCenter.default.post(name: .AVPlayerItemDidPlayToEndTime, object: oldItem)
+            NotificationCenter.default.post(name: AVPlayerItem.didPlayToEndTimeNotification, object: oldItem)
             try await Task.sleep(for: .milliseconds(200))
 
             #expect(manager.currentEpisode?.title == "B", "only the loaded item's end advances")

@@ -169,12 +169,17 @@ class BackgroundSyncManager {
   }
 
   private func submitBackgroundRefresh() {
-    let request = BGAppRefreshTaskRequest(identifier: Self.backgroundTaskIdentifier)
-    // Schedule for 4 hours from now (iOS may delay based on system conditions)
-    request.earliestBeginDate = Date(timeIntervalSinceNow: 4 * 60 * 60)
+    Task {
+      let request = BGAppRefreshTaskRequest(identifier: Self.backgroundTaskIdentifier)
+      // Schedule for 4 hours from now (iOS may delay based on system conditions)
+      request.earliestBeginDate = Date(timeIntervalSinceNow: 4 * 60 * 60)
+      await submit(request)
+    }
+  }
 
+  private func submit(_ request: BGAppRefreshTaskRequest) async {
     do {
-      try BGTaskScheduler.shared.submit(request)
+      try await BGTaskScheduler.shared.submitTaskRequest(request)
       logger.info("Background refresh scheduled for 4 hours from now")
     } catch {
       // `localizedDescription` on a BGTaskScheduler error is just "The

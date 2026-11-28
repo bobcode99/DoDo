@@ -12,6 +12,7 @@
 
 import XCTest
 
+@MainActor
 final class ScrubberTapUITests: XCTestCase {
 
     override func setUp() {

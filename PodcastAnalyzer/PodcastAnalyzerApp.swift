@@ -48,7 +48,7 @@ struct PodcastAnalyzerApp: App {
   /// `SubscriptionSyncCoordinator.shared`), so a host on the real stores let a
   /// test's fake feed land in the iCloud-synced subscriptions, where the app
   /// kept trying to auto-subscribe to it.
-  static let isHostingTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+  nonisolated static let isHostingTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
   let sharedModelContainer: ModelContainer = {
     let fullSchema = Schema([

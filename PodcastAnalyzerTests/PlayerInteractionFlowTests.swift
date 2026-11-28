@@ -312,7 +312,7 @@ struct PlayerInteractionFlowTests {
         manager.queue = []
         manager.autoPlayCandidates = [episode(title: "Suggested")]
 
-        var intent = PlayEpisodeIntent()
+        let intent = PlayEpisodeIntent()
         intent.audioEntity = .podcastEpisode(PodcastEpisodeEntity(episode(title: "Suggested")))
         intent.queueLocation = .tail
         let previous = PlaybackStateCoordinator.shared
