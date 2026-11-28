@@ -10,6 +10,7 @@
 
 import AppIntents
 import Foundation
+import SwiftData
 
 @AppEntity(schema: .audio.podcastEpisode)
 struct PodcastEpisodeEntity {
@@ -35,7 +36,9 @@ struct PodcastEpisodeEntity {
         @MainActor
         func entities(for identifiers: [String]) async throws -> [PodcastEpisodeEntity] {
             let playable = PodcastEpisodeEntity.playableEpisodes()
-            return PodcastEpisodeEntity.entities(identifiers.compactMap { id in playable.first { $0.id == id } })
+            return PodcastEpisodeEntity.entities(identifiers.compactMap { id in
+                playable.first { $0.id == id } ?? PodcastEpisodeEntity.storedEpisode(id: id)
+            })
         }
 
         @MainActor
@@ -66,6 +69,29 @@ extension PodcastEpisodeEntity {
             AppIntentsModelStore.subscribedPodcasts { titles.contains($0.title) }.map { ($0.title, $0) },
             uniquingKeysWith: { first, _ in first })
         return episodes.map { PodcastEpisodeEntity($0, show: shows[$0.podcastTitle]) }
+    }
+
+    /// An episode of a stored show, found by its composite id, so "this
+    /// episode" on a detail page resolves even when it isn't queued. Decodes
+    /// that one show's episodes.
+    @MainActor
+    static func storedEpisode(id: String) -> PlaybackEpisode? {
+        guard let key = EpisodeKeyUtils.parseKey(id),
+              let context = AppIntentsModelStore.container?.mainContext else { return nil }
+        let podcastTitle = key.podcastTitle
+        let shows = (try? context.fetch(FetchDescriptor<PodcastInfoModel>(
+            predicate: #Predicate { $0.title == podcastTitle }))) ?? []
+        for show in shows {
+            let info = show.podcastInfo
+            guard let episode = info.episodes.first(where: { $0.title == key.episodeTitle }),
+                  let audioURL = episode.audioURL, !audioURL.isEmpty else { continue }
+            return PlaybackEpisode(
+                id: id, title: episode.title, podcastTitle: show.title, audioURL: audioURL,
+                imageURL: episode.imageURL ?? info.imageURL,
+                episodeDescription: episode.podcastEpisodeDescription,
+                pubDate: episode.pubDate, duration: episode.duration, guid: episode.guid)
+        }
+        return nil
     }
 
     /// Only episodes DoDo already knows how to play: the current one and Up Next.
@@ -171,4 +197,14 @@ extension AudioManager {
 private enum SuggestionDonation {
     static var lastIDs: [String]?
     static var task: Task<Void, Never>?
+}
+
+extension EntityIdentifier {
+    /// What an episode page is showing, so Siri and Apple Intelligence can
+    /// act on "this episode".
+    static func episode(podcastTitle: String, episodeTitle: String) -> EntityIdentifier {
+        EntityIdentifier(
+            for: PodcastEpisodeEntity.self,
+            identifier: EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle))
+    }
 }

@@ -11,6 +11,7 @@
 //  are never displayed there at runtime.
 //
 
+import AppIntents
 import SwiftData
 #if os(macOS)
 typealias EpisodeDetailView = MacEpisodeDetailView
@@ -97,6 +98,7 @@ struct EpisodeDetailView: View {
                 showDeleteConfirmation: $showDeleteConfirmation
             )
         }
+        .appEntityIdentifier(.episode(podcastTitle: viewModel.podcastTitle, episodeTitle: viewModel.title))
         .episodeDetailSheetsAndAlerts(
             viewModel: viewModel,
             showDeleteConfirmation: $showDeleteConfirmation,

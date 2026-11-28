@@ -5,6 +5,7 @@
 //  Unified view for browsing podcast episodes - works for both subscribed and unsubscribed podcasts.
 //
 
+import AppIntents
 import SwiftData
 import SwiftUI
 
@@ -222,6 +223,8 @@ struct EpisodeListView: View {
     // first frame just drew is torn down and rebuilt (tint state included)
     // exactly when the push finishes.
     episodeListContent(viewModel: viewModel)
+      // The show this page is about, for "this show" in Siri and Apple Intelligence.
+      .appEntityIdentifier(EntityIdentifier(for: PodcastAppEntity.self, identifier: podcastModel.rssUrl))
       .task {
         // Initialize ViewModel and refresh in a single task to prevent race conditions
         self.podcastModel = podcastModel

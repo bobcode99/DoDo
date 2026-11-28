@@ -12,6 +12,7 @@
 //
 
 #if os(macOS)
+import AppIntents
 import SwiftData
 import SwiftUI
 
@@ -87,6 +88,7 @@ struct MacEpisodeDetailView: View {
                 showDeleteConfirmation: $showDeleteConfirmation
             )
         }
+        .appEntityIdentifier(.episode(podcastTitle: viewModel.podcastTitle, episodeTitle: viewModel.title))
         .episodeDetailSheetsAndAlerts(
             viewModel: viewModel,
             showDeleteConfirmation: $showDeleteConfirmation,
