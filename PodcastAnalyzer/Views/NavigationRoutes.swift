@@ -107,6 +107,14 @@ enum LibrarySubpageRoute: Hashable {
   case downloadedPodcast(String)
   case latest
   case downloadingEpisodes
+  case collection(LibraryEpisodeCollection)
+}
+
+/// Library episode lists built from stored episode rows.
+enum LibraryEpisodeCollection: Hashable {
+  case inProgress
+  case history
+  case transcribed
 }
 
 /// Value-based navigation route for EpisodeListView. Using a route type

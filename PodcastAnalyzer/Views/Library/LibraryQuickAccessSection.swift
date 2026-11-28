@@ -79,7 +79,39 @@ struct LibraryQuickAccessSection: View {
         .background(.regularMaterial, in: .rect(cornerRadius: 12))
       }
       .buttonStyle(.plain)
+
+      VStack(spacing: 0) {
+        collectionRow(.inProgress)
+        Divider().padding(.leading, 44)
+        collectionRow(.history)
+        Divider().padding(.leading, 44)
+        collectionRow(.transcribed)
+      }
+      .background(.regularMaterial, in: .rect(cornerRadius: 12))
     }
+  }
+
+  private func collectionRow(_ collection: LibraryEpisodeCollection) -> some View {
+    NavigationLink(value: LibrarySubpageRoute.collection(collection)) {
+      HStack(spacing: 8) {
+        Image(systemName: collection.symbol)
+          .font(.body)
+          .foregroundStyle(collection.tint)
+          .frame(width: 20)
+        Text(collection.title)
+          .font(.subheadline)
+          .fontWeight(.medium)
+          .foregroundStyle(.primary)
+        Spacer()
+        Image(systemName: "chevron.right")
+          .font(.caption)
+          .foregroundStyle(.secondary)
+      }
+      .padding(.horizontal, 16)
+      .padding(.vertical, 14)
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
   }
 }
 
