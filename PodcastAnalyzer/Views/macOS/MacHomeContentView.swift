@@ -14,6 +14,8 @@ struct MacHomeContentView: View {
   @State private var syncManager = BackgroundSyncManager.shared
   @Environment(\.modelContext) private var modelContext
   @State private var showRegionPicker = false
+  @AppStorage(HiddenCategories.key) private var hiddenCategoriesRaw = ""
+  @AppStorage(UpNextCardCount.storageKey) private var upNextCardCount = 10
 
   var body: some View {
     ScrollView {
@@ -21,6 +23,10 @@ struct MacHomeContentView: View {
         upNextSection
 
         trendingEpisodesSection
+
+        TopCategoriesSection(viewModel: viewModel, inset: 24)
+
+        categorySection
 
         popularShowsSection
       }
@@ -32,6 +38,9 @@ struct MacHomeContentView: View {
     }
     .navigationDestination(for: PopularShowsDestination.self) { _ in
       PopularShowsListView(viewModel: viewModel)
+    }
+    .navigationDestination(for: CategoryChartRoute.self) { route in
+      CategoryChartView(genre: route.genre, viewModel: viewModel)
     }
     .navigationDestination(for: UpNextListRoute.self) { _ in
       // Bind to the live VM array (not the route's frozen snapshot) so
@@ -136,7 +145,7 @@ struct MacHomeContentView: View {
       } else {
         ScrollView(.horizontal) {
           HStack(spacing: 14) {
-            ForEach(viewModel.scoredUpNextEpisodes.prefix(12)) { scored in
+            ForEach(viewModel.scoredUpNextEpisodes.prefix(upNextCardCount)) { scored in
               NavigationLink(
                 value: EpisodeDetailRoute(
                   episode: scored.episode.episodeInfo,
@@ -211,6 +220,34 @@ struct MacHomeContentView: View {
           )
         }
       }
+    }
+  }
+
+  // MARK: - Category Section
+
+  /// A wrapping grid rather than iPhone's sideways chip row: a mouse can't
+  /// scroll sideways, and a window has the width to show every category.
+  @ViewBuilder
+  private var categorySection: some View {
+    let genres = HiddenCategories.visible(hiddenCategoriesRaw)
+    if !genres.isEmpty {
+      categoryGrid(genres)
+    }
+  }
+
+  private func categoryGrid(_ genres: [PodcastGenre]) -> some View {
+    VStack(alignment: .leading, spacing: 12) {
+      Text("Browse by Category")
+        .font(.title2)
+        .bold()
+        .padding(.horizontal, 24)
+
+      LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 10)], spacing: 10) {
+        ForEach(genres) { genre in
+          MacCategoryTile(genre: genre)
+        }
+      }
+      .padding(.horizontal, 24)
     }
   }
 
@@ -346,4 +383,44 @@ struct MacHomeContentView: View {
   }
 }
 
+#endif
+
+#if os(macOS)
+private struct MacCategoryTile: View {
+  let genre: PodcastGenre
+  @State private var isHovered = false
+
+  var body: some View {
+    NavigationLink(value: CategoryChartRoute(genre: genre)) {
+      HStack(spacing: 10) {
+        Image(systemName: genre.symbol)
+          .font(.title3)
+          .foregroundStyle(genre.tint)
+          .frame(width: 26)
+        Text(genre.name)
+          .font(.callout.weight(.medium))
+          .foregroundStyle(.primary)
+          .lineLimit(1)
+        Spacer(minLength: 0)
+      }
+      .padding(.horizontal, 14)
+      .frame(height: 50)
+      .background(genre.tint.opacity(isHovered ? 0.24 : 0.12), in: .rect(cornerRadius: 10))
+      .contentShape(.rect(cornerRadius: 10))
+    }
+    .buttonStyle(.plain)
+    .onHover { isHovered = $0 }
+    .animation(.easeOut(duration: 0.12), value: isHovered)
+  }
+}
+
+#Preview("Category tiles") {
+  NavigationStack {
+    LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 10)], spacing: 10) {
+      ForEach(PodcastGenre.all) { MacCategoryTile(genre: $0) }
+    }
+    .padding(24)
+    .frame(width: 900)
+  }
+}
 #endif

@@ -47,6 +47,19 @@ struct PodcastRssParsingTests {
         """
     }
 
+    @Test("The first itunes:category is kept, and maps to Apple's category")
+    func readsCategory() async throws {
+        let info = try await parse(feed(channel: """
+            <itunes:category text="Sports &amp; Recreation"><itunes:category text="Running"/></itunes:category>
+            <itunes:category text="News"/>
+            """))
+        #expect(info.category == "Sports & Recreation")
+        #expect(PodcastGenre.matching(feedCategory: info.category ?? "")?.id == 1545)
+        #expect(try await parse(feed()).category?.isEmpty == true)
+        #expect(PodcastGenre.matching(feedCategory: "Health")?.id == 1512)
+        #expect(PodcastGenre.matching(feedCategory: "Games & Hobbies") == nil)
+    }
+
     private func item(
         title: String = "Episode 1",
         guid: String = "ep-1",

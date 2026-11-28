@@ -54,7 +54,12 @@ struct AppearanceSettingsTab: View {
           .onChange(of: viewModel.showTrendingEpisodes) { _, newValue in
             viewModel.setShowTrendingEpisodes(newValue)
           }
-        DiscoveryChartLengthPickers()
+        HomeLengthPickers()
+        DisclosureGroup {
+          CategoryVisibilityList()
+        } label: {
+          LabeledContent("Categories") { CategoryShownCount() }
+        }
       } header: {
         Text("Episode Lists")
       } footer: {

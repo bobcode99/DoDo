@@ -17,6 +17,9 @@ public struct PodcastInfo: Sendable, Identifiable {
   public let language: String
   /// `itunes:author`. Often a company, so treated as a weak host hint only.
   public let author: String?
+  /// The first `itunes:category`, the only one Apple recognizes. nil means a
+  /// snapshot saved before categories were read; "" means the feed has none.
+  public let category: String?
   /// `<podcast:person>` credits, as JSON.
   ///
   /// A `String`, not `[PodcastPerson]`, because this struct is persisted as a
@@ -34,6 +37,7 @@ public struct PodcastInfo: Sendable, Identifiable {
     self.imageURL = ""
     self.language = ""
     self.author = nil
+    self.category = nil
     self.peopleJSON = nil
   }
 
@@ -41,6 +45,7 @@ public struct PodcastInfo: Sendable, Identifiable {
     title: String, description: String?, episodes: [PodcastEpisodeInfo], rssUrl: String,
     imageURL: String, language: String,
     author: String? = nil,
+    category: String? = nil,
     people: [PodcastPerson] = [],
     episodePeople: [String: [PodcastPerson]] = [:]
   ) {
@@ -53,6 +58,7 @@ public struct PodcastInfo: Sendable, Identifiable {
     self.imageURL = imageURL
     self.language = language
     self.author = author
+    self.category = category
   }
 }
 
@@ -85,6 +91,7 @@ extension PodcastInfo {
       imageURL: updated.imageURL,
       language: updated.language,
       author: updated.author,
+      category: updated.category,
       people: updated.people,
       episodePeople: updated.episodePeople
     )
@@ -95,7 +102,7 @@ extension PodcastInfo {
 extension PodcastInfo: Codable {
   private enum CodingKeys: String, CodingKey {
     case id, title, podcastInfoDescription, episodes, rssUrl, imageURL, language
-    case author, peopleJSON
+    case author, category, peopleJSON
   }
 
   public nonisolated init(from decoder: Decoder) throws {
@@ -110,6 +117,7 @@ extension PodcastInfo: Codable {
     // decodeIfPresent throughout: blobs written before speaker context existed
     // must still decode, and an absent cast list is simply an unknown one.
     self.author = try container.decodeIfPresent(String.self, forKey: .author)
+    self.category = try container.decodeIfPresent(String.self, forKey: .category)
     self.peopleJSON = try container.decodeIfPresent(String.self, forKey: .peopleJSON)
   }
 
@@ -123,6 +131,7 @@ extension PodcastInfo: Codable {
     try container.encode(imageURL, forKey: .imageURL)
     try container.encode(language, forKey: .language)
     try container.encodeIfPresent(author, forKey: .author)
+    try container.encodeIfPresent(category, forKey: .category)
     try container.encodeIfPresent(peopleJSON, forKey: .peopleJSON)
   }
 }

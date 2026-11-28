@@ -40,3 +40,9 @@ enum UpNextCardSize: String, CaseIterable, Identifiable {
     self == .standard ? nil : .large
   }
 }
+
+/// How many cards the Up Next row shows; See All lists the rest.
+enum UpNextCardCount {
+  static let storageKey = "upNextCardCount"
+  static let options = [5, 10, 20, 30]
+}

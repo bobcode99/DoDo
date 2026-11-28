@@ -101,7 +101,11 @@ struct HomeScreen: View {
 
         TrendingEpisodesSection(viewModel: viewModel)
 
+        TopCategoriesSection(viewModel: viewModel)
+
         PopularShowsSection(viewModel: viewModel)
+
+        CategoryBrowseSection()
       }
       .padding(.vertical)
     }
@@ -151,6 +155,9 @@ struct HomeScreen: View {
     }
     .navigationDestination(for: PopularShowsDestination.self) { _ in
       PopularShowsListView(viewModel: viewModel)
+    }
+    .navigationDestination(for: CategoryChartRoute.self) { route in
+      CategoryChartView(genre: route.genre, viewModel: viewModel)
     }
     .navigationTitle(Constants.homeString)
     .platformToolbarTitleDisplayMode()
@@ -232,7 +239,8 @@ private func mockHomeViewModel(
   trending: [ApplePodcastService.TrendingEpisode] = [],
   isLoadingPopularShows: Bool = false,
   isLoadingTrending: Bool = false,
-  popularShowsFetchedAt: Date? = nil
+  popularShowsFetchedAt: Date? = nil,
+  topCategories: [PodcastGenre] = []
 ) -> HomeViewModel {
   let vm = HomeViewModel()
   vm.upNextEpisodes = upNext.map(\.episode)
@@ -242,6 +250,11 @@ private func mockHomeViewModel(
   vm.isLoadingTopPodcasts = isLoadingPopularShows
   vm.isLoadingTrendingEpisodes = isLoadingTrending
   vm.popularShowsFetchedAt = popularShowsFetchedAt
+  vm.topCategories = topCategories
+  // A row shows its saved chart first, so seeding one renders it without a network.
+  for genre in topCategories {
+    DiscoveryCacheStore.saveCategoryChart(popularShows, genreID: genre.id, region: vm.selectedRegion)
+  }
   return vm
 }
 
@@ -350,6 +363,21 @@ private let mockTrending: [ApplePodcastService.TrendingEpisode] = [
     ))
   }
   .modelContainer(for: PodcastInfoModel.self, inMemory: true)
+}
+
+/// The rows alone: HomeScreen's own load would replace the mock categories.
+#Preview("Top Categories") {
+  NavigationStack {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 24) {
+        TopCategoriesSection(viewModel: mockHomeViewModel(
+          popularShows: mockPopularShows,
+          topCategories: PodcastGenre.all.filter { [1324, 1301].contains($0.id) }
+        ))
+      }
+      .padding(.vertical)
+    }
+  }
 }
 
 #Preview("Up Next Empty") {

@@ -308,7 +308,8 @@ class BackgroundSyncManager {
           }
 
           let rssUrl = podcast.podcastInfo.rssUrl
-          let cachedHeader = podcast.httpCacheHeader
+          // A 304 would never deliver a category to a row saved before them.
+          let cachedHeader = podcast.feedCategory == nil ? nil : podcast.httpCacheHeader
 
           // Adaptive refresh: skip if we predict the feed won't update for at least 2 hours
           if skippingPredicted, let predicted = podcast.predictedNextReleaseDate,

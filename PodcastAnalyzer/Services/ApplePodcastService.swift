@@ -205,6 +205,45 @@ class ApplePodcastService: Sendable {
         return chart.compactMap { byID[$0.id].map(TrendingEpisode.init(searchResult:)) }
     }
 
+    /// Top shows in one Apple category for `region`, in chart order.
+    ///
+    /// The Marketing Tools API has no per-category charts, so this reads the
+    /// older iTunes feed, which does. It's undocumented and could go away, so
+    /// callers treat a failure as "no chart", never as an error to surface.
+    func fetchCategoryChart(region: String, genreID: Int, limit: Int = 50) async throws -> [AppleRSSPodcast] {
+        guard let url = URL(string: "\(baseURL)/\(region)/rss/toppodcasts/limit=\(limit)/genre=\(genreID)/json") else {
+            throw URLError(.badURL)
+        }
+        let (data, _) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 15))
+        let feed = (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["feed"] as? [String: Any]
+        let entries = feed?["entry"] as? [[String: Any]] ?? []
+        return entries.compactMap(Self.chartPodcast(fromLegacyEntry:))
+    }
+
+    /// One legacy-feed entry: every value sits under a "label", and ids under
+    /// "attributes".
+    private static func chartPodcast(fromLegacyEntry entry: [String: Any]) -> AppleRSSPodcast? {
+        func label(_ key: String) -> String? { (entry[key] as? [String: Any])?["label"] as? String }
+        let idNode = entry["id"] as? [String: Any]
+        guard let id = (idNode?["attributes"] as? [String: Any])?["im:id"] as? String,
+              let name = label("im:name") else { return nil }
+        let images = entry["im:image"] as? [[String: Any]] ?? []
+        let category = (entry["category"] as? [String: Any])?["attributes"] as? [String: Any]
+        return AppleRSSPodcast(
+            id: id,
+            artistName: label("im:artist") ?? "",
+            name: name,
+            artworkUrl100: images.last?["label"] as? String,
+            url: idNode?["label"] as? String ?? "",
+            genres: (category?["label"] as? String).map {
+                [AppleRSSGenre(genreId: category?["im:id"] as? String, name: $0, url: nil)]
+            },
+            contentAdvisoryRating: nil,
+            releaseDate: label("im:releaseDate"),
+            kind: nil
+        )
+    }
+
     /// The chart gateway often hangs ~30s and then answers 504, and a retry
     /// usually goes straight through, so fail each try fast and try again.
     private func chartData(from url: URL, attempts: Int = 3) async throws -> Data {
@@ -219,6 +258,8 @@ class ApplePodcastService: Sendable {
             } catch {
                 lastError = error
                 logger.warning("Chart request \(attempt)/\(attempts) failed: \(error.localizedDescription, privacy: .public)")
+                // Retrying can't help a cancelled load or a device with no connection.
+                if Task.isCancelled || (error as? URLError)?.code == .notConnectedToInternet { break }
             }
         }
         throw lastError

@@ -25,6 +25,8 @@ final class HomeViewModel {
   var upNextEpisodes: [LibraryEpisode] = []
   // Scored version — used by HomeView cards to show reason badges
   var scoredUpNextEpisodes: [ScoredEpisode] = []
+  /// The categories listened to most, for "Your Top Categories".
+  var topCategories: [PodcastGenre] = []
   /// False until the first full Up Next load lands, so the section can tell
   /// "still loading" from "nothing to suggest" instead of flashing its empty state.
   private(set) var hasLoadedUpNext = false
@@ -602,6 +604,8 @@ extension HomeViewModel {
 
     upNextEpisodes = result
     hasLoadedUpNext = true
+    let top = ListeningCategories.top(TopCategoryCount.most, from: allModels, in: context)
+    if top != topCategories { topCategories = top }
     scoredUpNextEpisodes = result.compactMap { episode in
       if let existing = scoredByKey[episode.id] { return existing }
       return ScoredEpisode(episode: episode, downloadModel: modelsByKey[episode.id],

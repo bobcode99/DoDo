@@ -577,8 +577,11 @@ final class EpisodeListViewModel {
       // re-saved the entire episode blob on the main actor every time the user
       // opened a show past the staleness window — for a large backlog that is
       // the multi-second stall that landed on top of the freshly-drawn list.
+      // A row saved before feed categories were read fetches and saves in
+      // full once, or a 304 or an unchanged feed would never deliver one.
+      let needsCategory = podcastModel.feedCategory == nil
       let result = try await rssService.fetchPodcastConditional(
-        from: podcastInfo.rssUrl, cacheHeader: podcastModel.httpCacheHeader)
+        from: podcastInfo.rssUrl, cacheHeader: needsCategory ? nil : podcastModel.httpCacheHeader)
 
       // Same bookkeeping BackgroundSyncManager does after a refresh: this is a
       // successful look at the feed, and the Library grid / macOS list treat
@@ -608,7 +611,7 @@ final class EpisodeListViewModel {
       // common case. Writing that back costs a whole-blob JSON encode plus a
       // SwiftData save proportional to the backlog — skip it unless something
       // the UI reads actually moved.
-      guard changed(from: podcastInfo, to: merged) else {
+      guard needsCategory || changed(from: podcastInfo, to: merged) else {
         modelContext?.saveOrLog()
         return
       }

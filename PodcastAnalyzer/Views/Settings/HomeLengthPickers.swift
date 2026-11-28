@@ -1,9 +1,10 @@
 //
-//  DiscoveryChartLengthPickers.swift
+//  HomeLengthPickers.swift
 //  PodcastAnalyzer
 //
-//  How many entries Home asks Apple for in each chart. Home reloads the
-//  charts the next time it appears after either changes.
+//  How much each Home row shows, and how many entries Home asks Apple for in
+//  each chart. Home reloads the charts the next time it appears after either
+//  chart length changes; the row counts apply at once.
 //
 
 import SwiftUI
@@ -25,11 +26,21 @@ enum DiscoveryChartLength {
   }
 }
 
-struct DiscoveryChartLengthPickers: View {
+struct HomeLengthPickers: View {
+  @AppStorage(UpNextCardCount.storageKey) private var upNext = 10
+  @AppStorage(TopCategoryCount.storageKey) private var categories = 3
   @AppStorage(DiscoveryChartLength.episodesKey) private var episodes = 25
   @AppStorage(DiscoveryChartLength.showsKey) private var shows = 200
 
   var body: some View {
+    Picker("Number of Up Next Episodes", selection: $upNext) {
+      ForEach(UpNextCardCount.options, id: \.self) { Text("\($0)").tag($0) }
+    }
+    Picker("Number of Top Categories", selection: $categories) {
+      ForEach(TopCategoryCount.options, id: \.self) { count in
+        if count == 0 { Text("Off").tag(count) } else { Text("\(count)").tag(count) }
+      }
+    }
     Picker("Number of Top Episodes", selection: $episodes) {
       ForEach(DiscoveryChartLength.episodeOptions, id: \.self) { Text("\($0)").tag($0) }
     }

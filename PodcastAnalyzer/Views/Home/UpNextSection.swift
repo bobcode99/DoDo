@@ -13,6 +13,7 @@ struct UpNextSection: View {
   @Environment(\.zoomNamespace) private var zoomNamespace
   @Environment(\.episodeRowPlayButtonSize) private var rowPlayButtonSize
   @AppStorage(UpNextCardSize.storageKey) private var cardSizeRaw = UpNextCardSize.standard.rawValue
+  @AppStorage(UpNextCardCount.storageKey) private var cardCount = 10
 
   @ScaledMetric(relativeTo: .largeTitle) private var emptyGlyphSize: CGFloat = 40
 
@@ -76,7 +77,7 @@ struct UpNextSection: View {
   private var carousel: some View {
     ScrollView(.horizontal) {
       LazyHStack(spacing: 12) {
-        ForEach(viewModel.scoredUpNextEpisodes.prefix(10)) { scored in
+        ForEach(viewModel.scoredUpNextEpisodes.prefix(cardCount)) { scored in
           let route = EpisodeDetailRoute(
             episode: scored.episode.episodeInfo,
             podcastTitle: scored.episode.podcastTitle,

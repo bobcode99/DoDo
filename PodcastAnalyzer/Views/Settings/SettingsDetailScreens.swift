@@ -762,7 +762,12 @@ struct AppearanceSettingsScreen: View {
         )) {
           Text("Show Top Episodes")
         }
-        DiscoveryChartLengthPickers()
+        HomeLengthPickers()
+        NavigationLink {
+          CategoryVisibilityScreen()
+        } label: {
+          LabeledContent("Categories") { CategoryShownCount() }
+        }
       } header: {
         Text("Home Screen")
       } footer: {
