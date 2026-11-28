@@ -80,6 +80,7 @@ struct MacEpisodeDetailView: View {
         )
         .navigationTitle(viewModel.title)
         .navigationSubtitle(viewModel.podcastTitle)
+        .focusedSceneValue(\.focusedEpisode, viewModel)
         .toolbar {
             EpisodeDetailToolbarItems(
                 viewModel: viewModel,

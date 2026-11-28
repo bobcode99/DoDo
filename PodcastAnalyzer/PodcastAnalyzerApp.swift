@@ -304,6 +304,7 @@ struct PodcastAnalyzerApp: App {
     .commands {
       SidebarCommands()
       MacPlaybackCommands()
+      MacEpisodeCommands()
       MacWindowCommands()
     }
     // MacAppDelegate decides at launch whether a window opens, so a login-item

@@ -7374,6 +7374,22 @@
         }
       }
     },
+    "Episode" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "节目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "集數"
+          }
+        }
+      }
+    },
     "Episode Analysis" : {
       "localizations" : {
         "zh-Hans" : {
