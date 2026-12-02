@@ -17,15 +17,18 @@ struct YapReachabilityTests {
     @Test("A server that isn't listening fails fast as unreachable")
     func closedPortFailsFast() async throws {
         let base = try #require(URL(string: "http://127.0.0.1:9"))
-        let start = ContinuousClock.now
 
         let error = await #expect(throws: URLError.self) {
             try await YapTranscriptService().ensureReachable(baseURL: base, apiKey: nil)
         }
 
         #expect(error?.code == .cannotConnectToHost)
-        // Well under URLSession.shared's 60s default. Not tighter: a runner that
-        // drops the SYN instead of refusing it waits out AIProbe.timeout.
-        #expect(ContinuousClock.now - start < .seconds(30))
+        // "Fast" is the probe session giving up after AIProbe.timeout rather than
+        // URLSession.shared's 60s. Checked on the session, not timed: a loaded CI
+        // runner stalled every test for 85s while this probe worked as intended.
+        let probe = AIProbe.session.configuration
+        #expect(probe.timeoutIntervalForRequest == AIProbe.timeout)
+        #expect(probe.timeoutIntervalForResource == AIProbe.timeout)
+        #expect(AIProbe.timeout < 60)
     }
 }
