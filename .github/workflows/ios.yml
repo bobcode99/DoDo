@@ -71,4 +71,12 @@ jobs:
           if [ $scheme = default ]; then scheme=$(cat default); fi
           if [ "`ls -A | grep -i \\.xcworkspace\$`" ]; then filetype_parameter="workspace" && file_to_build="`ls -A | grep -i \\.xcworkspace\$`"; else filetype_parameter="project" && file_to_build="`ls -A | grep -i \\.xcodeproj\$`"; fi
           file_to_build=`echo $file_to_build | awk '{$1=$1;print}'`
-          xcodebuild test-without-building -scheme "$scheme" -"$filetype_parameter" "$file_to_build" -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:PodcastAnalyzerTests
+          xcodebuild test-without-building -scheme "$scheme" -"$filetype_parameter" "$file_to_build" -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:PodcastAnalyzerTests -resultBundlePath TestResults.xcresult
+
+      - name: Explain test failures
+        # xcodebuild logs only "failed" for Swift Testing tests; the reasons are in the result bundle.
+        if: failure()
+        run: |
+          [ -d TestResults.xcresult ] || exit 0
+          xcrun xcresulttool get test-results summary --path TestResults.xcresult --compact |
+            ruby -rjson -e 'JSON.parse(STDIN.read)["testFailures"].each { |f| msg = f["failureText"].gsub("%", "%25").gsub("\r", "%0D").gsub("\n", "%0A"); puts "::error title=#{f["testIdentifierString"]}::#{msg}" }'
