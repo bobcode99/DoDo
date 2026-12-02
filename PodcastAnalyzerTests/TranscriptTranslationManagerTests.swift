@@ -38,14 +38,16 @@ struct TranscriptTranslationManagerTests {
         manager.jobs[Self.key]?.status
     }
 
-    /// The job runs in its own task; give it a bounded chance to get there.
-    /// Returns as soon as the condition holds. The deadline is generous because
-    /// the full suite shares the main actor, and on a loaded CI runner the job's
-    /// task can wait seconds for its turn.
+    /// The job runs in its own main-actor task; give it a bounded number of
+    /// turns to get there. Returns as soon as the condition holds. The budget
+    /// counts polls, not wall time: a loaded CI runner has held the main actor
+    /// for over a minute, which spent a wall-clock deadline before the job ever
+    /// ran, while each poll is a turn the job gets too.
     private func waitUntil(_ condition: () -> Bool) async throws {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(30))
-        while !condition(), ContinuousClock.now < deadline {
+        var polls = 0
+        while !condition(), polls < 2_000 {
             try await Task.sleep(for: .milliseconds(5))
+            polls += 1
         }
     }
 
