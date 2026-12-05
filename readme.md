@@ -90,13 +90,29 @@ xcodebuild test \
 
 GitHub Actions runs the `PodcastAnalyzerTests` unit tests by default.
 
-### Packages
+### Credits
 
-- **FeedKit** — RSS/Atom parsing
-- **WhisperKit** — on-device speech-to-text
-- **Nuke** — image loading and caching
-- **ZMarkupParser** — HTML description rendering
-- **MCP Swift SDK** + **Hummingbird** — the Mac app's MCP server
+DoDo is built on these open-source projects. Thank you to their authors and contributors.
+
+| Project | Used for | License |
+|---|---|---|
+| [FeedKit](https://github.com/nmdias/FeedKit) by Nuno Dias | RSS/Atom parsing | MIT |
+| [WhisperKit](https://github.com/argmaxinc/WhisperKit) by Argmax | On-device speech-to-text | MIT |
+| [Nuke](https://github.com/kean/Nuke) by Alexander Grebenyuk | Image loading and caching | MIT |
+| [ZMarkupParser](https://github.com/ZhgChgLi/ZMarkupParser) and [ZNSTextAttachment](https://github.com/ZhgChgLi/ZNSTextAttachment) by ZhgChgLi | Rendering HTML show notes | MIT |
+| [MCP Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) | The Mac app's MCP server | Apache-2.0 (older contributions MIT) |
+| [Hummingbird](https://github.com/hummingbird-project/hummingbird) | HTTP server for the MCP server | Apache-2.0 |
+| [yap](https://github.com/finnvoor/yap) by Finn Voorhees | Transcribing on your own Mac. DoDo sends audio to a yap server from [our fork](https://github.com/bobcode99/yap) ([setup guide](https://github.com/bobcode99/yap/wiki)) | CC0-1.0 |
+
+Special thanks to [yap](https://github.com/finnvoor/yap). Seeing it transcribe audio entirely on device is what started DoDo: the first idea was to pair local transcription with a podcast player.
+
+These projects in turn build on Apple's swift-nio, swift-crypto and swift-collections, and Hugging Face's [swift-transformers](https://github.com/huggingface/swift-transformers).
+
+Also used:
+
+- **Transcription models**: [OpenAI Whisper](https://github.com/openai/whisper) (MIT), run on device through WhisperKit, and Apple's Speech framework.
+- **Podcast search and charts**: Apple's iTunes Search API and Apple Podcasts charts.
+- **Show content**: artwork, audio, show notes and feed transcripts belong to their publishers.
 
 ### Contributing
 
