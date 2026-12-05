@@ -9,6 +9,10 @@
 A podcast player for iPhone, iPad and Apple Watch with on-device transcription and AI-assisted insights, built in SwiftUI.
 
 <p>
+  <a href="https://apps.apple.com/us/app/dodo-podcast-analyzer/id6757319021"><img alt="Download on the App Store" src="https://img.shields.io/badge/App_Store-Download-0D96F6?logo=appstore&logoColor=white"></a>
+</p>
+
+<p>
   <img alt="iOS 26+" src="https://img.shields.io/badge/iOS-26%2B-000000?logo=apple&logoColor=white">
   <img alt="watchOS 26+" src="https://img.shields.io/badge/watchOS-26%2B-000000?logo=apple&logoColor=white">
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white">
@@ -18,7 +22,7 @@ A podcast player for iPhone, iPad and Apple Watch with on-device transcription a
 
 </div>
 
-> The Xcode project and repository are named `PodcastAnalyzer`; the app ships to the App Store as **DoDo**.
+> The Xcode project and repository are named `PodcastAnalyzer`; the app ships to the App Store as **[DoDo](https://apps.apple.com/us/app/dodo-podcast-analyzer/id6757319021)**.
 
 ### Features
 
