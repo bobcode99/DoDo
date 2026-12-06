@@ -35,7 +35,11 @@ nonisolated enum ChunkedTranscriptionService {
     chunkDuration: TimeInterval = 300,
     overlap: TimeInterval = 2.0
   ) async throws -> [AudioChunk] {
-    let asset = AVURLAsset(url: sourceURL)
+    // Without precise timing, AVFoundation turns a VBR MP3's time into a byte
+    // offset at the file's average bitrate. Bitrate varies along a podcast,
+    // so a chunk can start over 15 s away from `startTime` mid-episode, and
+    // every subtitle in that chunk lands early or late by the same error.
+    let asset = AVURLAsset(url: sourceURL, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
     let tempDir = FileManager.default.temporaryDirectory
       .appendingPathComponent("TranscriptChunks-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
