@@ -1,0 +1,186 @@
+//
+//  TranscriptBackgroundTask.swift
+//  PodcastAnalyzer
+//
+//  Keeps transcripts the user started running after they leave the app. One
+//  continued-processing task covers the whole queue; the system shows its
+//  progress in a Live Activity. LongRunningIntent can't do this from a button in
+//  the app: Button(intent:) runs the intent in-process, without the system
+//  context that extends its runtime.
+//
+
+#if os(iOS)
+import BackgroundTasks
+import OSLog
+#endif
+import Foundation
+import Observation
+
+extension TranscriptManager {
+  /// Call when someone starts transcripts, while the app is on screen. If the
+  /// system declines, jobs pause in the background and carry on in the app.
+  func keepRunningInBackground() {
+    #if os(iOS)
+    TranscriptBackgroundTask.shared.begin()
+    #endif
+  }
+}
+
+/// One progress fraction for a whole job. Downloading the episode and the speech
+/// model fill the first fifth when they're needed; transcribing fills the rest.
+/// It never goes back, since the system ends tasks that look stuck.
+struct TranscriptOverallProgress {
+  private(set) var fraction = 0.0
+  private var transcribingFrom: Double?
+
+  mutating func update(_ status: TranscriptJobStatus, episodeDownload: Double) {
+    let reached: Double
+    switch status {
+    case .waitingForDownload: reached = 0.1 * episodeDownload
+    case .downloadingModel(let progress): reached = 0.1 + 0.1 * progress
+    case .transcribing(let progress):
+      let start = transcribingFrom ?? fraction
+      transcribingFrom = start
+      reached = start + (1 - start) * progress
+    case .completed, .failed: reached = 1
+    case .queued: return
+    }
+    fraction = max(fraction, min(reached, 1))
+  }
+}
+
+#if os(iOS)
+@MainActor
+final class TranscriptBackgroundTask {
+  static let shared = TranscriptBackgroundTask()
+
+  /// Info.plist permits `<prefix>.*`. Each request needs its own identifier:
+  /// the system kills an app that registers one twice.
+  private static let identifierPrefix = "com.jn.PodcastAnalyzer.transcribe"
+  private let logger = Logger(subsystem: "com.podcast.analyzer", category: "TranscriptBackgroundTask")
+
+  private var running: BGContinuedProcessingTask?
+  private var followTask: Task<Void, Never>?
+  private var pendingIdentifier: String?
+
+  private struct JobSnapshot: Equatable, Sendable {
+    let id: String
+    let title: String
+    let status: TranscriptJobStatus
+    let download: Double
+  }
+
+  func begin() {
+    // A running task picks up new jobs by itself.
+    guard running == nil, let current = Self.current(in: Self.jobsInFlight()) else { return }
+    if let pendingIdentifier {
+      BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: pendingIdentifier)
+    }
+    let identifier = "\(Self.identifierPrefix).\(UUID().uuidString)"
+    pendingIdentifier = identifier
+    // `.main`: the handler is main-actor isolated and traps on any other queue.
+    let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { task in
+      guard let task = task as? BGContinuedProcessingTask else { return task.setTaskCompleted(success: false) }
+      TranscriptBackgroundTask.shared.run(task)
+    }
+    guard registered else {
+      logger.error("Background transcription identifier isn't permitted in Info.plist")
+      return
+    }
+    let subtitle = Self.subtitle(for: current.status)
+    Task {
+      do {
+        try await Self.submit(identifier: identifier, title: current.title, subtitle: subtitle)
+        logger.notice("Background transcription requested")
+      } catch {
+        logger.error("Background transcription declined: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+      }
+    }
+  }
+
+  /// Off the main thread, as submitTaskRequest asks.
+  @concurrent
+  private static func submit(identifier: String, title: String, subtitle: String) async throws {
+    try await BGTaskScheduler.shared.submitTaskRequest(
+      BGContinuedProcessingTaskRequest(identifier: identifier, title: title, subtitle: subtitle))
+  }
+
+  private func run(_ task: BGContinuedProcessingTask) {
+    guard running == nil else { return task.setTaskCompleted(success: true) }
+    logger.notice("Background transcription running")
+    running = task
+    pendingIdentifier = nil
+    task.expirationHandler = Self.onAnyQueue { TranscriptBackgroundTask.shared.expire() }
+    followTask = Task {
+      await follow(task)
+      if !Task.isCancelled { finish(success: true) }
+    }
+  }
+
+  /// Mirrors the queue into the task until nothing is left to transcribe.
+  private func follow(_ task: BGContinuedProcessingTask) async {
+    var seen: [String: TranscriptOverallProgress] = [:]
+    for await jobs in Observations({ Self.jobsInFlight() }) {
+      guard let current = Self.current(in: jobs) else { return }
+      for job in jobs {
+        seen[job.id, default: TranscriptOverallProgress()].update(job.status, episodeDownload: job.download)
+      }
+      // A job no longer in flight is over, however it ended.
+      let over = Double(seen.count - jobs.count)
+      let fractions = jobs.reduce(over) { $0 + (seen[$1.id]?.fraction ?? 0) }
+      task.progress.totalUnitCount = Int64(seen.count * 1000)
+      task.progress.completedUnitCount = Int64(fractions * 1000)
+      let subtitle = Self.subtitle(for: current.status)
+      if task.title != current.title || task.subtitle != subtitle {
+        task.updateTitle(current.title, subtitle: subtitle)
+      }
+    }
+  }
+
+  /// The system doesn't say whether someone cancelled or it took the time back,
+  /// so the jobs stay: they pause with the app and carry on when it's opened.
+  private func expire() {
+    logger.notice("Background transcription ended early")
+    followTask?.cancel()
+    finish(success: false)
+  }
+
+  private func finish(success: Bool) {
+    running?.setTaskCompleted(success: success)
+    running = nil
+    followTask = nil
+  }
+
+  /// BackgroundTasks picks the queue it expires a task on, so the closure it
+  /// gets can't be main-actor isolated.
+  private nonisolated static func onAnyQueue(_ work: @escaping @MainActor @Sendable () -> Void) -> () -> Void {
+    { Task { @MainActor in work() } }
+  }
+
+  private static func jobsInFlight() -> [JobSnapshot] {
+    TranscriptManager.shared.activeJobs.values.filter(\.status.isInFlight).sorted { $0.id < $1.id }.map { job in
+      var download = 0.0
+      if job.status == .waitingForDownload,
+         case .downloading(let progress) = DownloadManager.shared.getDownloadState(
+           episodeTitle: job.episodeTitle, podcastTitle: job.podcastTitle) {
+        download = progress
+      }
+      return JobSnapshot(id: job.id, title: job.episodeTitle, status: job.status, download: download)
+    }
+  }
+
+  /// The job the Live Activity names: one being transcribed, else the first.
+  private static func current(in jobs: [JobSnapshot]) -> JobSnapshot? {
+    jobs.first { if case .transcribing = $0.status { true } else { false } } ?? jobs.first
+  }
+
+  private static func subtitle(for status: TranscriptJobStatus) -> String {
+    switch status {
+    case .waitingForDownload: String.appLocalized("Downloading episode…")
+    case .queued: String.appLocalized("Waiting to transcribe…")
+    case .downloadingModel: String.appLocalized("Downloading speech model…")
+    case .transcribing, .completed, .failed: String.appLocalized("Transcribing…")
+    }
+  }
+}
+#endif

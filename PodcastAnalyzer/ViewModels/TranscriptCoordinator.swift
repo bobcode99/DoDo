@@ -412,6 +412,7 @@ final class TranscriptCoordinator {
         engine: selectedTranscriptEngine
       )
     }
+    TranscriptManager.shared.keepRunningInBackground()
     observeTranscriptManager()
   }
 

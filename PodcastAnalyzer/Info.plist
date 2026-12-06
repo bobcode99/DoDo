@@ -5,6 +5,7 @@
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.podcast.analyzer.refresh</string>
+		<string>com.jn.PodcastAnalyzer.transcribe.*</string>
 	</array>
 	<key>CFBundleDocumentTypes</key>
 	<array>

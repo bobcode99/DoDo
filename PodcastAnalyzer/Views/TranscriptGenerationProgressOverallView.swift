@@ -207,6 +207,7 @@ private struct TranscriptJobRow: View {
     case .retry:
       Button("Retry", systemImage: "arrow.clockwise.circle.fill") {
         manager.retry(job)
+        manager.keepRunningInBackground()
       }
       .labelStyle(.iconOnly)
       .buttonStyle(.plain)
