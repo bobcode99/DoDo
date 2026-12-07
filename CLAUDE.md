@@ -54,3 +54,7 @@ xcodebuild test ... -only-testing:PodcastAnalyzerTests/SuiteName/testName
 
 - Audio: `{podcast_title}_{episode_title}.mp3` (spaces/special chars → `_`)
 - Captions: `{episode_id}.srt`
+
+## Git
+
+- **Commit messages:** No `Claude-Session:` trailer or other AI attribution lines.
