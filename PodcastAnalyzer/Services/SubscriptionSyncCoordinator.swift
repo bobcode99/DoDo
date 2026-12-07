@@ -285,8 +285,7 @@ final class SubscriptionSyncCoordinator {
         guard !existingByTitle.isSubscribed else { return }
         existingByTitle.setSubscribed(true)
       } else {
-        let model = PodcastInfoModel(podcastInfo: podcastInfo, lastUpdated: .now, isSubscribed: true)
-        context.insert(model)
+        context.insertPodcast(podcastInfo)
       }
       try context.save()
       logger.info("Auto-subscribed from iCloud: \(title, privacy: .public)")

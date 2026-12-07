@@ -411,9 +411,9 @@ extension BackupPodcast {
     init(from model: PodcastInfoModel) {
         self.rssUrl = model.rssUrl
         self.title = model.title
-        self.imageURL = model.podcastInfo.imageURL
-        self.language = model.podcastInfo.language
-        self.podcastDescription = model.podcastInfo.podcastInfoDescription
+        self.imageURL = model.imageURL
+        self.language = model.feedLanguage
+        self.podcastDescription = model.feedDescription
         self.dateAdded = model.dateAdded
         self.isSubscribed = model.isSubscribed
         self.autoTranscribeNewEpisodes = model.autoTranscribeNewEpisodes

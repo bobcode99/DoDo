@@ -230,10 +230,10 @@ struct MiniPlayerBar: View {
       return nil
     }
 
-    // Collect all playable episodes (those with audio URLs) from all podcasts
+    // Collect a show's playable episodes (those with audio URLs)
     var playableEpisodes: [(episode: PodcastEpisodeInfo, audioURL: String, podcastTitle: String, podcastImageURL: String)] = []
-    for podcast in podcasts {
-      // One decode per podcast, not three.
+    // One random show that has any, so the whole library isn't loaded for one pick.
+    for podcast in podcasts.shuffled() where playableEpisodes.isEmpty {
       let info = podcast.podcastInfo
       let podcastTitle = info.title
       let podcastImageURL = info.imageURL

@@ -35,7 +35,7 @@ xcodebuild test ... -only-testing:PodcastAnalyzerTests/SuiteName/testName
 | `DownloadManager.shared` | URLSession background downloads |
 | `FileStorageManager.shared` | Actor — audio (`~/Library/Audio/`), captions (`~/Documents/Captions/`) |
 
-**SwiftData models:** `PodcastInfoModel`, `EpisodeDownloadModel`, `QueueItemModel`, `EpisodeAIAnalysis`, `EpisodeQuickTagsModel`
+**SwiftData models:** `PodcastInfoModel`, `PodcastEpisodeModel` (one row per episode; delete a show with `ModelContext.deletePodcast`), `EpisodeDownloadModel`, `QueueItemModel`, `EpisodeAIAnalysis`, `EpisodeQuickTagsModel`
 
 **Runtime structs:** `PodcastInfo`, `PodcastEpisodeInfo`, `PlaybackEpisode`, `LibraryEpisode`
 

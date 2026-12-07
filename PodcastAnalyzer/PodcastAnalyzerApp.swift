@@ -53,6 +53,7 @@ struct PodcastAnalyzerApp: App {
   let sharedModelContainer: ModelContainer = {
     let fullSchema = Schema([
       PodcastInfoModel.self,
+      PodcastEpisodeModel.self,
       EpisodeDownloadModel.self,
       EpisodeAIAnalysis.self,
       QueueItemModel.self,
@@ -80,6 +81,7 @@ struct PodcastAnalyzerApp: App {
       "local",
       Schema([
         PodcastInfoModel.self,
+        PodcastEpisodeModel.self,
         EpisodeDownloadModel.self,
         EpisodeTranscriptModel.self,
       ]),
@@ -149,6 +151,8 @@ struct PodcastAnalyzerApp: App {
   }()
 
   init() {
+    EpisodeRowMigration.run(in: sharedModelContainer.mainContext)
+
     // Configure Nuke image pipeline with persistent data cache
     configureImagePipeline()
 

@@ -182,36 +182,14 @@ final class LibraryViewModel {
   // Cache for O(1) lookups
   private var podcastTitleMap: [String: PodcastInfoModel] = [:]
 
-  /// Decoded `PodcastInfo` snapshots keyed by title, rebuilt together with
-  /// `podcastTitleMap`. The saved/downloaded loaders previously re-decoded
-  /// every podcast's episode blob (`mapValues { $0.podcastInfo }`) on each
-  /// refresh — i.e. on every Library appearance — which is main-thread work
-  /// proportional to total episode count across the whole library.
-  private var podcastInfoByTitle: [String: PodcastInfo] = [:]
-
-  /// Same decoded snapshots keyed by persistent id, so `loadAllPodcasts` can
-  /// reuse them across rebuilds. Keyed by id rather than title because a feed
-  /// rename changes the title but not the row.
-  private var podcastInfoByID: [UUID: PodcastInfo] = [:]
-
-  /// Decoded snapshot for a podcast title, preferring the cache.
-  ///
-  /// `PodcastInfoModel.podcastInfo` is a SwiftData Codable attribute: every read
-  /// runs a full `JSONDecoder` pass over the entire episode array. Instruments
-  /// (`library-timeprofile-0829.trace`) caught `podcastInfo.getter` →
-  /// `PodcastInfo.init(from:)` at 1,441 ms of main-thread time, because
-  /// `createLibraryEpisode` was called once per downloaded episode and decoded
-  /// the whole show again each time. `loadAllPodcasts` has already decoded every
-  /// blob into `podcastInfoByTitle` — use it, and only fall back to a decode for
-  /// a podcast that map hasn't seen yet.
-  private func podcastInfo(forTitle title: String) -> PodcastInfo? {
-    if let cached = podcastInfoByTitle[title] { return cached }
-    return podcastTitleMap[title]?.podcastInfo
+  /// The stored shows behind `snapshots`, each holding only the episodes the
+  /// snapshots name: one small fetch per show instead of every catalog.
+  private func podcastInfoMap(for snapshots: [FullEpisodeSnapshot]) -> [String: PodcastInfo] {
+    Dictionary(grouping: snapshots, by: \.podcastTitle).reduce(into: [:]) { map, group in
+      guard let podcast = podcastTitleMap[group.key] else { return }
+      map[group.key] = podcast.podcastInfo(with: podcast.episodes(titled: Set(group.value.map(\.episodeTitle))))
+    }
   }
-
-  /// (id → lastUpdated) signature of the last `loadAllPodcasts` fetch.
-  /// Repeat calls with an unchanged store skip the map rebuilds entirely.
-  private var allPodcastsStamp: [UUID: Date] = [:]
 
   @ObservationIgnored private var initTask: Task<Void, Never>?
   /// Tracks the latest unstructured refresh task so it can be cancelled in cleanup().
@@ -458,9 +436,8 @@ final class LibraryViewModel {
         updatedModel = existingModel
       } else {
         // Find the episode from allPodcasts using O(1) lookup
-        guard let podcast = podcastTitleMap[podcastTitle] else { return }
-        let info = podcast.podcastInfo
-        guard let episode = info.episodes.first(where: { $0.title == episodeTitle }),
+        guard let podcast = podcastTitleMap[podcastTitle],
+              let episode = podcast.episode(titled: episodeTitle),
               let audioURL = episode.audioURL else { return }
 
         let model = EpisodeDownloadModel(
@@ -469,7 +446,7 @@ final class LibraryViewModel {
           audioURL: audioURL,
           localAudioPath: localPath,
           downloadedDate: Date.now,
-          imageURL: episode.imageURL ?? info.imageURL,
+          imageURL: episode.imageURL ?? podcast.imageURL,
           pubDate: episode.pubDate
         )
         if let attrs = try? FileManager.default.attributesOfItem(atPath: localPath),
@@ -592,7 +569,7 @@ final class LibraryViewModel {
     guard !duplicates.isEmpty else { return }
 
     for duplicate in duplicates {
-      context.delete(duplicate)
+      context.deletePodcast(duplicate)
     }
     context.saveOrLog()
     logger.warning("Removed \(duplicates.count) duplicate PodcastInfoModel entries")
@@ -696,68 +673,8 @@ final class LibraryViewModel {
     do {
       let podcasts = try context.fetch(descriptor)
 
-      // Skip the (blob-decoding) map rebuilds when no podcast was added,
-      // removed, or refreshed since the last build.
-      let stamp = Dictionary(uniqueKeysWithValues: podcasts.map { ($0.id, $0.lastUpdated) })
-      if stamp == allPodcastsStamp, !podcastTitleMap.isEmpty {
-        self.allPodcasts = podcasts
-        return
-      }
-      // Keep the old stamps to diff against below. This check is all-or-nothing,
-      // but the rebuild no longer is: opening one show refreshes just that feed
-      // and bumps only its `lastUpdated`, and re-decoding every *other* podcast's
-      // blob for it cost 674 ms of main-thread SQL + JSON on the pop back into
-      // Library (Instruments: library-timeprofile-0829).
-      let previousStamp = allPodcastsStamp
-      allPodcastsStamp = stamp
-
-      // Since we're @MainActor, update directly
       self.allPodcasts = podcasts
-
-      // Decode each podcast's episode blob exactly once, building both lookup
-      // maps in a single pass and backfilling the denormalized grid mirrors for
-      // any legacy row persisted before those columns existed. (Previously this
-      // decoded every blob twice — once for the title map, once for mapValues.)
-      var titleMap: [String: PodcastInfoModel] = [:]
-      var infoByTitle: [String: PodcastInfo] = [:]
-      titleMap.reserveCapacity(podcasts.count)
-      infoByTitle.reserveCapacity(podcasts.count)
-      var didBackfill = false
-      var rebuiltInfoByID: [UUID: PodcastInfo] = [:]
-      rebuiltInfoByID.reserveCapacity(podcasts.count)
-      for model in podcasts {
-        // Reuse the previous decode for any show whose feed hasn't moved.
-        let info: PodcastInfo
-        if previousStamp[model.id] == model.lastUpdated, let cached = podcastInfoByID[model.id] {
-          info = cached
-        } else {
-          info = model.podcastInfo
-        }
-        rebuiltInfoByID[model.id] = info
-        titleMap[info.title] = model           // later row wins on duplicate titles
-        infoByTitle[info.title] = info
-        if model.episodeCount == 0 && !info.episodes.isEmpty {
-          model.imageURL = info.imageURL
-          model.episodeCount = info.episodes.count
-          model.latestEpisodeDate = info.episodes.lazy.compactMap(\.pubDate).max()
-          didBackfill = true
-        }
-        // The show header reads these two before the blob is decoded, so a
-        // legacy row missing them would draw a short meta line and then grow it
-        // once the view model lands.
-        if model.feedLanguage.isEmpty && !info.language.isEmpty {
-          model.feedLanguage = info.language
-          didBackfill = true
-        }
-        if model.feedAuthor.isEmpty, let author = info.author, !author.isEmpty {
-          model.feedAuthor = author
-          didBackfill = true
-        }
-      }
-      self.podcastTitleMap = titleMap
-      self.podcastInfoByTitle = infoByTitle
-      self.podcastInfoByID = rebuiltInfoByID
-      if didBackfill { context.saveOrLog() }
+      podcastTitleMap = Dictionary(podcasts.map { ($0.title, $0) }, uniquingKeysWith: { _, later in later })
 
       logger.info("Loaded \(self.allPodcasts.count) total podcasts for episode lookups")
     } catch {
@@ -793,7 +710,7 @@ final class LibraryViewModel {
         sortBy: [SortDescriptor(\.pubDate, order: .reverse)])
     }
     let snapshots = ((try? context.fetch(descriptor)) ?? []).map { FullEpisodeSnapshot(from: $0) }
-    let infoMap = podcastInfoByTitle
+    let infoMap = podcastInfoMap(for: snapshots)
     let delimiter = Self.episodeKeyDelimiter
     return await Task.detached(priority: .userInitiated) {
       snapshots.map { Self.makeLibraryEpisode(from: $0, podcastInfoMap: infoMap, delimiter: delimiter) }
@@ -815,8 +732,7 @@ final class LibraryViewModel {
       let models = try context.fetch(descriptor)
       // Extract Sendable snapshots on MainActor (ModelContext boundary)
       let snapshots = models.map { FullEpisodeSnapshot(from: $0) }
-      // Capture cached Sendable lookup map (built in loadAllPodcasts)
-      let infoMap = self.podcastInfoByTitle
+      let infoMap = podcastInfoMap(for: snapshots)
       let delimiter = Self.episodeKeyDelimiter
 
       // Dedup + map off the MainActor
@@ -855,8 +771,7 @@ final class LibraryViewModel {
       let models = try context.fetch(descriptor)
       // Extract Sendable snapshots on MainActor (ModelContext boundary)
       let snapshots = models.map { FullEpisodeSnapshot(from: $0) }
-      // Capture cached Sendable lookup map (built in loadAllPodcasts)
-      let infoMap = self.podcastInfoByTitle
+      let infoMap = podcastInfoMap(for: snapshots)
       let delimiter = Self.episodeKeyDelimiter
 
       // Dedup + map off the MainActor
@@ -1147,14 +1062,7 @@ final class LibraryViewModel {
       return
     }
 
-    // Reuse the episode blobs already decoded by loadAllPodcasts (keyed by the
-    // reliable title mirror) so we don't re-decode every subscribed podcast on
-    // the main actor here. Falls back to a direct decode only when the cache
-    // isn't warm yet (e.g. setPodcasts → loadLatestSection raced ahead of it).
-    let infoByTitle = self.podcastInfoByTitle
-    let podcasts: [PodcastInfo] = self.podcastInfoModelList.map { model in
-      infoByTitle[model.title] ?? model.podcastInfo
-    }
+    let podcasts = podcastInfoModelList.map { $0.podcastInfo(with: $0.latestEpisodes(5)) }
 
     // 2. Perform heavy processing in background
     let delimiter = Self.episodeKeyDelimiter
@@ -1164,7 +1072,7 @@ final class LibraryViewModel {
 
       for podcastInfo in podcasts {
         // Get latest 5 episodes from each podcast
-        for episode in podcastInfo.episodes.prefix(5) {
+        for episode in podcastInfo.episodes {
           let episodeKey = "\(podcastInfo.title)\(delimiter)\(episode.title)"
           let data = episodeDataDict[episodeKey]
 
@@ -1239,15 +1147,13 @@ final class LibraryViewModel {
       // Verify parsed titles match stored titles (catches mis-parsing due to | in episode titles)
       if podcastTitle == model.podcastTitle && episodeTitle == model.episodeTitle {
         // Try to find full podcast info for richer data using O(1) lookup.
-        // `info` is bound once: this runs per episode, and each read of
-        // `podcast.podcastInfo` re-materializes the whole episode array.
-        if let info = podcastInfo(forTitle: podcastTitle) {
-          if let episode = info.episodes.first(where: { $0.title == episodeTitle }) {
+        if let podcast = podcastTitleMap[podcastTitle] {
+          if let episode = podcast.episode(titled: episodeTitle) {
             return LibraryEpisode(
               id: model.id,
               podcastTitle: podcastTitle,
-              imageURL: episode.imageURL ?? info.imageURL,
-              language: info.language,
+              imageURL: episode.imageURL ?? podcast.imageURL,
+              language: podcast.feedLanguage,
               episodeInfo: episode,
               isStarred: model.isStarred,
               isDownloaded: Self.hasLocalAudioFile(model.localAudioPath),
@@ -1314,16 +1220,15 @@ final class LibraryViewModel {
       return createFallbackLibraryEpisode(from: model)
     }
 
-    // Find the podcast using O(1) lookup. `info` is bound once — this runs per
-    // episode, and each `podcast.podcastInfo` read re-materializes the array.
-    if let info = podcastInfo(forTitle: podcastTitle) {
-      if let episode = info.episodes.first(where: { $0.title == episodeTitle }) {
+    // Find the podcast using O(1) lookup
+    if let podcast = podcastTitleMap[podcastTitle] {
+      if let episode = podcast.episode(titled: episodeTitle) {
         // Found the full episode info
         return LibraryEpisode(
           id: model.id,
           podcastTitle: podcastTitle,
-          imageURL: episode.imageURL ?? info.imageURL,
-          language: info.language,
+          imageURL: episode.imageURL ?? podcast.imageURL,
+          language: podcast.feedLanguage,
           episodeInfo: episode,
           isStarred: model.isStarred,
           isDownloaded: Self.hasLocalAudioFile(model.localAudioPath),
@@ -1392,9 +1297,6 @@ final class LibraryViewModel {
     logger.info("Starting parallel refresh of \(podcastCount) podcast feeds")
 
     // Extract RSS URLs and model IDs before entering TaskGroup
-    // `$0.rssUrl`, not `$0.podcastInfo.rssUrl`: the mirror column holds the same
-    // value, and going through the blob decoded every show's episode array just
-    // to read one string.
     let modelData: [(id: UUID, rssUrl: String)] = self.podcastInfoModelList.map { ($0.id, $0.rssUrl) }
 
     // Use TaskGroup to fetch all podcasts in parallel

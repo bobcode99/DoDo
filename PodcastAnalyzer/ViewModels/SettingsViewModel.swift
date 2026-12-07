@@ -352,15 +352,14 @@ final class SettingsViewModel {
         logger.debug("image url: \(podcastInfo.imageURL)")
 
         // Create new podcast feed
-        let podcastInfoModel = PodcastInfoModel(podcastInfo: podcastInfo, lastUpdated: Date.now)
+        let podcastInfoModel = modelContext.insertPodcast(podcastInfo)
 
         // Save to database
-        modelContext.insert(podcastInfoModel)
         do {
           try modelContext.save()
           SubscriptionSyncCoordinator.shared.sync(from: podcastInfoModel)
         } catch {
-          modelContext.delete(podcastInfoModel)
+          modelContext.deletePodcast(podcastInfoModel)
           throw error
         }
 
@@ -399,7 +398,7 @@ final class SettingsViewModel {
 
   func removePodcastFeed(_ podcastInfoModel: PodcastInfoModel, modelContext: ModelContext) {
     do {
-      modelContext.delete(podcastInfoModel)
+      modelContext.deletePodcast(podcastInfoModel)
       try modelContext.save()
       podcastInfoModelList.removeAll { $0.id == podcastInfoModel.id }
       errorMessage = nil

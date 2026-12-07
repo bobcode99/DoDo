@@ -64,7 +64,18 @@ class PodcastInfoModel {
 
   var id = UUID()
 
-  var podcastInfo = PodcastInfo()
+  /// Where episodes lived before `PodcastEpisodeModel`. Only
+  /// `EpisodeRowMigration` reads it; delete the two together.
+  @Attribute(originalName: "podcastInfo") var legacyPodcastInfo = PodcastInfo()
+
+  /// False only on a show `EpisodeRowMigration` still has to move.
+  var hasEpisodeRows: Bool = false
+
+  /// Feed description (mirrors podcastInfo.podcastInfoDescription).
+  var feedDescription: String?
+
+  /// Feed credits (mirrors podcastInfo.peopleJSON).
+  var feedPeopleJSON: String?
 
   var dateAdded = Date()
   var lastUpdated = Date()
@@ -107,7 +118,7 @@ class PodcastInfoModel {
   // Mirror the handful of podcast-level values the Library grid renders +
   // sorts on, so the grid never has to decode the full `podcastInfo` episode
   // blob just to draw artwork and a date. Kept in sync by `applyPodcastInfo`
-  // / init; legacy rows are backfilled by LibraryViewModel.loadAllPodcasts.
+  // / init; legacy rows are backfilled by `EpisodeRowMigration`.
 
   /// Podcast artwork URL (mirrors podcastInfo.imageURL).
   var imageURL: String = ""
@@ -239,9 +250,11 @@ class PodcastInfoModel {
   /// rename (unlike a title-keyed store). Distinct from the AI "Show Format".
   var transcriptionTerms: [String] = []
 
+  /// The show without its episodes: add one to the store with
+  /// `ModelContext.insertPodcast`, which writes those too.
   init(podcastInfo: PodcastInfo, lastUpdated: Date, isSubscribed: Bool = true) {
     self.id = UUID()
-    self.podcastInfo = podcastInfo
+    self.hasEpisodeRows = true
     self.dateAdded = Date()
     self.lastUpdated = lastUpdated
     self.isSubscribed = isSubscribed
@@ -255,6 +268,8 @@ class PodcastInfoModel {
     self.feedAuthor = podcastInfo.author ?? ""
     self.feedLanguage = podcastInfo.language
     self.feedCategory = podcastInfo.category
+    self.feedDescription = podcastInfo.podcastInfoDescription
+    self.feedPeopleJSON = podcastInfo.peopleJSON
     self.feedHostNames = podcastInfo.people.filter(\.isHost).map(\.name)
     self.episodeGuestNames = podcastInfo.episodePeople.mapValues { people in
       people.filter { $0.role == "guest" }.map(\.name)
@@ -269,7 +284,13 @@ class PodcastInfoModel {
   /// and queue items keyed by the old title silently orphan). Always assign
   /// the podcast snapshot through here so the query mirrors stay in sync.
   func applyPodcastInfo(_ info: PodcastInfo) {
-    self.podcastInfo = info
+    writeEpisodeRows(info.episodes)
+    applyShowFields(info)
+  }
+
+  func applyShowFields(_ info: PodcastInfo) {
+    self.feedDescription = info.podcastInfoDescription
+    self.feedPeopleJSON = info.peopleJSON
     self.feedAuthor = info.author ?? ""
     self.feedLanguage = info.language
     self.feedCategory = info.category

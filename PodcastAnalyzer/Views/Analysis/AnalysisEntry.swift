@@ -63,7 +63,7 @@ struct AnalysisRow: Identifiable {
   }
 
   /// Builds every route for the given entries in one pass. `podcastInfo`
-  /// decodes the podcast's whole episode blob on each access, so it's read
+  /// loads the podcast's whole catalog on each access, so it's read
   /// once per show here rather than once per route per row.
   static func make(
     for entries: [AnalysisEntry], podcastByTitle: [String: PodcastInfoModel]

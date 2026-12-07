@@ -69,7 +69,7 @@ enum WatchLibraryBuilder {
         FetchDescriptor<PodcastInfoModel>(
           predicate: #Predicate { $0.isSubscribed && $0.watchEpisodeCount > 0 })
       )) ?? []
-    // ponytail: decodes each chosen show's episode blob on the main actor.
+    // ponytail: loads each chosen show's whole catalog on the main actor.
     // Fine for the handful of shows a watch holds; move off-main if users
     // start putting dozens of shows on the watch.
     let showEpisodes = shows.flatMap { podcast in

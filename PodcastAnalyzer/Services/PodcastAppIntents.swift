@@ -490,7 +490,7 @@ struct PlayPodcastByNameIntent: AudioPlaybackIntent {
             title: latest.title,
             podcastTitle: podcastTitle,
             audioURL: audioURL,
-            imageURL: latest.imageURL ?? model.podcastInfo.imageURL,
+            imageURL: latest.imageURL ?? model.imageURL,
             episodeDescription: latest.podcastEpisodeDescription,
             pubDate: latest.pubDate,
             duration: latest.duration,

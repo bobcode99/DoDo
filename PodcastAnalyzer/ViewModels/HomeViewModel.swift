@@ -449,7 +449,9 @@ extension HomeViewModel {
     // Compute per-podcast aggregates for UpNextSuggestionEngine signals
     var podcastPlayCounts: [String: Int] = [:]
     var podcastRecentPlayDates: [String: Date] = [:]
+    var startedTitles: [String: Set<String>] = [:]
     for model in allModels {
+      startedTitles[model.podcastTitle, default: []].insert(model.episodeTitle)
       podcastPlayCounts[model.podcastTitle, default: 0] += model.playCount
       if let playedDate = model.lastPlayedDate {
         if let existing = podcastRecentPlayDates[model.podcastTitle] {
@@ -464,13 +466,18 @@ extension HomeViewModel {
     var inputs: [EpisodeInput] = []
 
     for podcastModel in podcastInfoModelList {
-      // One decode per podcast; the fields below are read per episode.
-      let info = podcastModel.podcastInfo
-      let podcastTitle = info.title
+      let podcastTitle = podcastModel.title
       var unstartedCount = 0
       let maxUnstarted = 10
 
-      for episode in info.episodes {
+      // Enough of the newest to find ten unstarted ones, plus any older
+      // episode with saved state, which may be in progress.
+      let started = startedTitles[podcastTitle] ?? []
+      let newest = podcastModel.latestEpisodes(maxUnstarted + started.count)
+      let older = started.subtracting(newest.map(\.title))
+      let episodes = older.isEmpty ? newest : newest + podcastModel.episodes(titled: older)
+
+      for episode in episodes {
         let key = Self.makeEpisodeKey(podcastTitle: podcastTitle, episodeTitle: episode.title)
         let model = modelsByKey[key]
 
@@ -485,8 +492,8 @@ extension HomeViewModel {
         let libraryEpisode = LibraryEpisode(
           id: key,
           podcastTitle: podcastTitle,
-          imageURL: episode.imageURL ?? info.imageURL,
-          language: info.language,
+          imageURL: episode.imageURL ?? podcastModel.imageURL,
+          language: podcastModel.feedLanguage,
           episodeInfo: episode,
           isStarred: model?.isStarred ?? false,
           isDownloaded: Self.hasLocalAudioFile(model?.localAudioPath),
@@ -941,8 +948,7 @@ extension HomeViewModel {
       return
     }
 
-    let model = PodcastInfoModel(podcastInfo: podcastInfo, lastUpdated: Date.now, isSubscribed: true)
-    context.insert(model)
+    let model = context.insertPodcast(podcastInfo)
     try context.save()
     SubscriptionSyncCoordinator.shared.sync(from: model)
     podcastInfoModelList.insert(model, at: 0)

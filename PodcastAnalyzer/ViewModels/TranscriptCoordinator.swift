@@ -343,7 +343,7 @@ final class TranscriptCoordinator {
     )
     do {
       let results = try context.fetch(descriptor)
-      if let lang = results.first?.podcastInfo.language, !lang.isEmpty { return lang }
+      if let lang = results.first?.feedLanguage, !lang.isEmpty { return lang }
     } catch {
       logger.error("Failed to fetch podcast language: \(error.localizedDescription, privacy: .public)")
     }

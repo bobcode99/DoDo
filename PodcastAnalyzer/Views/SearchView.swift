@@ -226,8 +226,7 @@ struct PodcastSearchView: View {
                     existingByTitle.applyPodcastInfo(podcastInfo)
                     existingByTitle.lastUpdated = Date.now
                 } else {
-                    let podcastInfoModel = PodcastInfoModel(podcastInfo: podcastInfo, lastUpdated: Date.now)
-                    modelContext.insert(podcastInfoModel)
+                    let podcastInfoModel = modelContext.insertPodcast(podcastInfo)
                     try modelContext.save()
                     SubscriptionSyncCoordinator.shared.sync(from: podcastInfoModel)
                     return
@@ -278,7 +277,7 @@ struct PodcastSearchView: View {
         }
 
         filteredEpisodes = LibrarySearchFilter.episodes(
-            in: subscribedPodcasts.map(\.podcastInfo),
+            in: subscribedPodcasts.map { $0.podcastInfo(with: $0.episodes(matching: query)) },
             matching: query
         )
     }

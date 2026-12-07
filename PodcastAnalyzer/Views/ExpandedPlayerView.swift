@@ -96,11 +96,8 @@ struct ExpandedPlayerView: View {
         var duration = episode.duration
         var podcastLanguage: String?
         if let podcastModel = viewModel.podcastModel {
-            // One decode for both the episode lookup and the language below.
-            let info = podcastModel.podcastInfo
-            podcastLanguage = info.language
-            if description == nil,
-               let fullEpisode = info.episodes.first(where: { $0.title == episode.title }) {
+            podcastLanguage = podcastModel.feedLanguage
+            if description == nil, let fullEpisode = podcastModel.episode(titled: episode.title) {
                 description = fullEpisode.podcastEpisodeDescription
                 pubDate = pubDate ?? fullEpisode.pubDate
                 guid = guid ?? fullEpisode.guid

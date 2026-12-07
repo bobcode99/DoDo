@@ -240,7 +240,7 @@ enum TranscriptContextIO {
     """
 
     for (index, podcast) in podcasts.enumerated() {
-      let info = podcast.podcastInfo
+      let info = podcast.podcastInfo(with: [])
       let description = (info.podcastInfoDescription ?? "")
         .trimmingCharacters(in: .whitespacesAndNewlines)
       let existing = podcast.transcriptionTerms.isEmpty

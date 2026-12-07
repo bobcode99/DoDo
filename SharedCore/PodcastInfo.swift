@@ -49,7 +49,18 @@ public struct PodcastInfo: Sendable, Identifiable {
     people: [PodcastPerson] = [],
     episodePeople: [String: [PodcastPerson]] = [:]
   ) {
-    self.peopleJSON = PodcastPeoplePayload(show: people, episodes: episodePeople).encoded
+    self.init(
+      title: title, description: description, episodes: episodes, rssUrl: rssUrl,
+      imageURL: imageURL, language: language, author: author, category: category,
+      peopleJSON: PodcastPeoplePayload(show: people, episodes: episodePeople).encoded
+    )
+  }
+
+  nonisolated init(
+    title: String, description: String?, episodes: [PodcastEpisodeInfo], rssUrl: String,
+    imageURL: String, language: String, author: String?, category: String?, peopleJSON: String?
+  ) {
+    self.peopleJSON = peopleJSON
     self.id = rssUrl  // Use RSS URL as unique ID
     self.title = title
     self.podcastInfoDescription = description

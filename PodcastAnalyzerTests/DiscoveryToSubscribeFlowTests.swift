@@ -185,8 +185,8 @@ struct DiscoveryToSubscribeFlowTests {
     /// has been observed to destabilize the SwiftData runtime on this OS build
     /// (see the note in SubscriptionSyncCoordinatorTests).
     private func makeContainer() throws -> ModelContainer {
-        let schema = Schema([PodcastInfoModel.self, SubscribedPodcastModel.self, EpisodeDownloadModel.self])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let schema = Schema([PodcastInfoModel.self, PodcastEpisodeModel.self, SubscribedPodcastModel.self, EpisodeDownloadModel.self])
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, configurations: [configuration])
     }
 
@@ -224,12 +224,8 @@ struct DiscoveryToSubscribeFlowTests {
                 duration: 2400
             ),
         ]
-        let model = PodcastInfoModel(
-            podcastInfo: makeInfo(title: "Daily Tech", rss: "https://example.com/feed.xml", episodes: episodes),
-            lastUpdated: Date(),
-            isSubscribed: true
-        )
-        context.insert(model)
+        context.insertPodcast(
+            makeInfo(title: "Daily Tech", rss: "https://example.com/feed.xml", episodes: episodes))
         try context.save()
 
         let stored = try #require(try context.fetch(FetchDescriptor<PodcastInfoModel>()).first)

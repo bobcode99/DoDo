@@ -146,7 +146,7 @@ actor AutoDownloadCoordinator {
       // episode's actual duration. Without this we'd always evaluate the
       // duration gate with `0` (unknown), so the user's minimum-duration
       // filter never took effect.
-      guard let episode = podcast.podcastInfo.episodes.first(where: { $0.title == episodeTitle }),
+      guard let episode = podcast.episode(titled: episodeTitle),
             let audioURL = episode.audioURL, !audioURL.isEmpty
       else { continue }
 

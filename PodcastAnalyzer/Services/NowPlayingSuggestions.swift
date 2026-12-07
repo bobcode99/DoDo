@@ -72,8 +72,7 @@ extension PodcastEpisodeEntity {
     }
 
     /// An episode of a stored show, found by its composite id, so "this
-    /// episode" on a detail page resolves even when it isn't queued. Decodes
-    /// that one show's episodes.
+    /// episode" on a detail page resolves even when it isn't queued.
     @MainActor
     static func storedEpisode(id: String) -> PlaybackEpisode? {
         guard let key = EpisodeKeyUtils.parseKey(id),
@@ -82,12 +81,11 @@ extension PodcastEpisodeEntity {
         let shows = (try? context.fetch(FetchDescriptor<PodcastInfoModel>(
             predicate: #Predicate { $0.title == podcastTitle }))) ?? []
         for show in shows {
-            let info = show.podcastInfo
-            guard let episode = info.episodes.first(where: { $0.title == key.episodeTitle }),
+            guard let episode = show.episode(titled: key.episodeTitle),
                   let audioURL = episode.audioURL, !audioURL.isEmpty else { continue }
             return PlaybackEpisode(
                 id: id, title: episode.title, podcastTitle: show.title, audioURL: audioURL,
-                imageURL: episode.imageURL ?? info.imageURL,
+                imageURL: episode.imageURL ?? show.imageURL,
                 episodeDescription: episode.podcastEpisodeDescription,
                 pubDate: episode.pubDate, duration: episode.duration, guid: episode.guid)
         }

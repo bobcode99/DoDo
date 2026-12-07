@@ -63,7 +63,15 @@ final class TranscriptSearchViewModel {
         defer { isSearching = false }
 
         // Extract Sendable value types here, on MainActor, before hopping off.
-        let podcastInfos: [PodcastInfo] = podcasts.map(\.podcastInfo)
+        // Only episodes that have a transcript to search.
+        let transcribed = Dictionary(
+            grouping: TranscriptStore.shared.existingEpisodeIds().compactMap(EpisodeKeyUtils.parseKey),
+            by: \.podcastTitle
+        )
+        let podcastInfos: [PodcastInfo] = podcasts.compactMap { podcast in
+            guard let keys = transcribed[podcast.title] else { return nil }
+            return podcast.podcastInfo(with: podcast.episodes(titled: Set(keys.map(\.episodeTitle))))
+        }
 
         let found = await Self.searchTranscripts(
             query: query,
