@@ -28,12 +28,14 @@ nonisolated enum ChunkedTranscriptionService {
   }
 
   /// Splits an audio file into time-ranged chunks for parallel processing.
-  /// Uses `AVAssetExportSession` to export each chunk as M4A.
+  /// Uses `AVAssetExportSession` to export each chunk as M4A. `onProgress` gets
+  /// the fraction of all chunks exported so far.
   static func exportAudioChunks(
     from sourceURL: URL,
     totalDuration: TimeInterval,
     chunkDuration: TimeInterval = 300,
-    overlap: TimeInterval = 2.0
+    overlap: TimeInterval = 2.0,
+    onProgress: @escaping @Sendable (Double) -> Void = { _ in }
   ) async throws -> [AudioChunk] {
     // Without precise timing, AVFoundation turns a VBR MP3's time into a byte
     // offset at the file's average bitrate. Bitrate varies along a podcast,
@@ -56,6 +58,7 @@ nonisolated enum ChunkedTranscriptionService {
       index += 1
     }
 
+    let tracker = ChunkProgressTracker(totalChunks: chunkRanges.count)
     // Export chunks concurrently (export is I/O-bound, not CPU-bound)
     return try await withThrowingTaskGroup(of: AudioChunk.self) { group in
       for range in chunkRanges {
@@ -77,7 +80,16 @@ nonisolated enum ChunkedTranscriptionService {
             end: CMTime(seconds: range.end, preferredTimescale: 44100)
           )
 
+          let states = exportSession.states(updateInterval: 1)
+          let watcher = Task {
+            for await case .exporting(let progress) in states where !Task.isCancelled {
+              onProgress(tracker.updateProgress(chunkIndex: range.index, progress: progress.fractionCompleted).0)
+            }
+          }
+          defer { watcher.cancel() }
           try await exportSession.export(to: outputURL, as: .m4a)
+          watcher.cancel()
+          onProgress(tracker.updateProgress(chunkIndex: range.index, progress: 1).0)
 
           return AudioChunk(
             index: range.index,

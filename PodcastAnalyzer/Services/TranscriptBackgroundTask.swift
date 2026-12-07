@@ -24,6 +24,14 @@ extension TranscriptManager {
     TranscriptBackgroundTask.shared.begin()
     #endif
   }
+
+  /// Call when the app is back on screen: jobs whose background task ended early
+  /// get a new one, so leaving again doesn't pause them.
+  func resumeRunningInBackground() {
+    #if os(iOS)
+    TranscriptBackgroundTask.shared.beginAgainIfEndedEarly()
+    #endif
+  }
 }
 
 /// One progress fraction for a whole job. Downloading the episode and the speech
@@ -62,6 +70,9 @@ final class TranscriptBackgroundTask {
   private var running: BGContinuedProcessingTask?
   private var followTask: Task<Void, Never>?
   private var pendingIdentifier: String?
+  private var endedEarly = false
+  /// Nudges since the jobs last reported anything new.
+  private var quietNudges = 0
 
   private struct JobSnapshot: Equatable, Sendable {
     let id: String
@@ -70,7 +81,13 @@ final class TranscriptBackgroundTask {
     let download: Double
   }
 
+  func beginAgainIfEndedEarly() {
+    guard endedEarly else { return }
+    begin()
+  }
+
   func begin() {
+    endedEarly = false
     // A running task picks up new jobs by itself.
     guard running == nil, let current = Self.current(in: Self.jobsInFlight()) else { return }
     if let pendingIdentifier {
@@ -119,6 +136,11 @@ final class TranscriptBackgroundTask {
 
   /// Mirrors the queue into the task until nothing is left to transcribe.
   private func follow(_ task: BGContinuedProcessingTask) async {
+    quietNudges = 0
+    let nudging = Task {
+      while (try? await Task.sleep(for: .seconds(5))) != nil { nudge(task.progress) }
+    }
+    defer { nudging.cancel() }
     var seen: [String: TranscriptOverallProgress] = [:]
     for await jobs in Observations({ Self.jobsInFlight() }) {
       guard let current = Self.current(in: jobs) else { return }
@@ -129,7 +151,10 @@ final class TranscriptBackgroundTask {
       let over = Double(seen.count - jobs.count)
       let fractions = jobs.reduce(over) { $0 + (seen[$1.id]?.fraction ?? 0) }
       task.progress.totalUnitCount = Int64(seen.count * 1000)
-      task.progress.completedUnitCount = Int64(fractions * 1000)
+      if Int64(fractions * 1000) > task.progress.completedUnitCount {
+        task.progress.completedUnitCount = Int64(fractions * 1000)
+        quietNudges = 0
+      }
       let subtitle = Self.subtitle(for: current.status)
       if task.title != current.title || task.subtitle != subtitle {
         task.updateTitle(current.title, subtitle: subtitle)
@@ -137,11 +162,24 @@ final class TranscriptBackgroundTask {
     }
   }
 
+  /// Engines can't measure some steps, such as loading a model or uploading, and
+  /// the system ends a task whose progress stands still. Moves the bar a hair for
+  /// up to three minutes of silence; past that the job may really be stuck.
+  private func nudge(_ progress: Progress) {
+    guard quietNudges < 36, progress.completedUnitCount < progress.totalUnitCount - 1 else { return }
+    quietNudges += 1
+    progress.completedUnitCount += 1
+  }
+
   /// The system doesn't say whether someone cancelled or it took the time back,
   /// so the jobs stay: they pause with the app and carry on when it's opened.
   private func expire() {
     logger.notice("Background transcription ended early")
     followTask?.cancel()
+    endedEarly = true
+    if let running {
+      running.updateTitle(running.title, subtitle: String.appLocalized("Paused. Open DoDo to continue."))
+    }
     finish(success: false)
   }
 

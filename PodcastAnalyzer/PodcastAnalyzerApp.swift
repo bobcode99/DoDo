@@ -324,6 +324,7 @@ struct PodcastAnalyzerApp: App {
         NotificationInbox.shared.syncBadge()
         // Force widget to re-read latest playback data every time app becomes active
         WidgetCenter.shared.reloadAllTimelines()
+        TranscriptManager.shared.resumeRunningInBackground()
         // Start foreground sync
         if BackgroundSyncManager.shared.isBackgroundSyncEnabled {
           BackgroundSyncManager.shared.startForegroundSync()

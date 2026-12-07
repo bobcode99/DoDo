@@ -76,7 +76,10 @@ extension TranscriptService {
         )
 
         // Splitting: exporting the file into overlapping chunks can take a
-        // moment on long episodes — surface it as its own step.
+        // third of the whole job on a long episode, so it's its own step and
+        // fills the first part of the bar. Left at 0% it looked stuck, and the
+        // system ended the background task.
+        let splittingShare = 0.25
         continuation.yield(TranscriptionProgress(
           progress: 0.0, currentTimeSeconds: 0,
           totalDurationSeconds: audioFileDuration, isComplete: false, srtContent: nil,
@@ -87,7 +90,14 @@ extension TranscriptService {
         let overlap: TimeInterval = 2.0
         let chunks = try await ChunkedTranscriptionService.exportAudioChunks(
           from: audioURL, totalDuration: audioFileDuration,
-          chunkDuration: chunkDuration, overlap: overlap
+          chunkDuration: chunkDuration, overlap: overlap,
+          onProgress: { exported in
+            continuation.yield(TranscriptionProgress(
+              progress: exported * splittingShare, currentTimeSeconds: 0,
+              totalDurationSeconds: audioFileDuration, isComplete: false, srtContent: nil,
+              phase: .splitting
+            ))
+          }
         )
         self.logger.notice("Exported \(chunks.count, privacy: .public) chunks")
         defer { ChunkedTranscriptionService.cleanupTempFiles(chunks) }
@@ -95,7 +105,7 @@ extension TranscriptService {
         // Announce the part count as soon as it's known so the UI can show
         // "split into N parts" before per-chunk progress starts arriving.
         continuation.yield(TranscriptionProgress(
-          progress: 0.0, currentTimeSeconds: 0,
+          progress: splittingShare, currentTimeSeconds: 0,
           totalDurationSeconds: audioFileDuration, isComplete: false, srtContent: nil,
           totalParts: chunks.count, completedParts: 0, phase: .transcribing
         ))
@@ -130,7 +140,7 @@ extension TranscriptService {
                     let (overall, completed) = progressTracker.updateProgress(
                       chunkIndex: chunkIndex, progress: chunkProgress)
                     continuation.yield(TranscriptionProgress(
-                      progress: min(overall, 0.99),
+                      progress: min(splittingShare + (1 - splittingShare) * overall, 0.99),
                       currentTimeSeconds: overall * audioFileDuration,
                       totalDurationSeconds: audioFileDuration,
                       isComplete: false, srtContent: nil,
