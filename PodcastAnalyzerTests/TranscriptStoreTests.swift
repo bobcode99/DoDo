@@ -70,7 +70,7 @@ struct TranscriptStoreTests {
     @Test("TranscriptStore: save/load, translations, regeneration, and delete")
     func fullLifecycle() throws {
         let schema = Schema([EpisodeTranscriptModel.self, EpisodeDownloadModel.self])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [configuration])
         let store = TranscriptStore()
         store.setModelContainer(container)

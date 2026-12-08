@@ -28,7 +28,7 @@ struct PlaybackProgressSyncTests {
     @MainActor
     func setCompletedIsTheOnlyWorkingFunnel() throws {
         let schema = Schema([EpisodeDownloadModel.self])
-        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [config])
         let context = container.mainContext
 
@@ -123,7 +123,7 @@ struct PlaybackProgressSyncTests {
     @MainActor
     private func makeContainer() throws -> ModelContainer {
         let schema = Schema([EpisodeDownloadModel.self, PlaybackProgressModel.self])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, configurations: [configuration])
     }
 

@@ -49,7 +49,7 @@ struct HomeUpNextSeed {
         _ body: (HomeViewModel, PlaybackEpisode) throws -> Void
     ) async throws {
         let schema = Schema([PodcastInfoModel.self, EpisodeDownloadModel.self, QueueItemModel.self])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [configuration])
         Self.retainedStores.append(container)
         let ep = episode()

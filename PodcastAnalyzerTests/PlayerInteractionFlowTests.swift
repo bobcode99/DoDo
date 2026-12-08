@@ -227,7 +227,7 @@ struct PlayerInteractionFlowTests {
     /// and put back whatever was there.
     private func withQueueStore(_ body: (PlaybackStateCoordinator) throws -> Void) throws {
         let schema = Schema([QueueItemModel.self, EpisodeDownloadModel.self])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [configuration])
         let previous = PlaybackStateCoordinator.shared
         defer { PlaybackStateCoordinator.shared = previous }
@@ -319,7 +319,7 @@ struct PlayerInteractionFlowTests {
         defer { PlaybackStateCoordinator.shared = previous }
         let schema = Schema([QueueItemModel.self, EpisodeDownloadModel.self])
         let container = try ModelContainer(
-            for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
+            for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)])
         PlaybackStateCoordinator.shared = PlaybackStateCoordinator(modelContext: container.mainContext)
 
         _ = try await intent.perform()

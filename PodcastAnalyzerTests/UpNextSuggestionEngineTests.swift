@@ -215,7 +215,7 @@ struct UpNextSuggestionEngineTests {
         let schema = Schema([EpisodeDownloadModel.self])
         let container = try ModelContainer(
             for: schema,
-            configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
+            configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)])
         let context = ModelContext(container)
 
         func model(lastPlayed: Date) -> EpisodeDownloadModel {
