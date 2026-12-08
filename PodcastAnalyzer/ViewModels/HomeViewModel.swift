@@ -153,6 +153,8 @@ final class HomeViewModel {
   /// Queue contents at the last Up Next reload. Compared by id list so a
   /// reorder counts as a change but an unrelated player tick does not.
   private var lastQueueIds: [String] = []
+  /// `PlaybackProgressSyncCoordinator.mergeCount` at the last Up Next reload.
+  @ObservationIgnored private var lastMergeCount = 0
 
   // Use Unit Separator (U+001F) as delimiter
   private static let episodeKeyDelimiter = "\u{1F}"
@@ -239,7 +241,8 @@ final class HomeViewModel {
     // Observers are started lazily in restartObserversIfNeeded() (called from setModelContext),
     // so they survive tab-switch cleanup/onAppear cycles without creating duplicates.
 
-    // Refresh Up Next when the currently playing episode or the queue changes
+    // Refresh Up Next when the currently playing episode or the queue changes,
+    // or when progress arrives from another device
     startCurrentEpisodeObserver()
   }
 
@@ -247,14 +250,19 @@ final class HomeViewModel {
     withObservationTracking {
       _ = AudioManager.shared.currentEpisode
       _ = AudioManager.shared.queue
+      _ = PlaybackProgressSyncCoordinator.shared.mergeCount
     } onChange: { [weak self] in
       Task { @MainActor [weak self] in
         guard let self else { return }
         let newId = AudioManager.shared.currentEpisode?.id
         let newQueueIds = AudioManager.shared.queue.map(\.id)
-        if newId != self.lastCurrentEpisodeId || newQueueIds != self.lastQueueIds {
+        let newMergeCount = PlaybackProgressSyncCoordinator.shared.mergeCount
+        if newId != self.lastCurrentEpisodeId || newQueueIds != self.lastQueueIds
+          || newMergeCount != self.lastMergeCount
+        {
           self.lastCurrentEpisodeId = newId
           self.lastQueueIds = newQueueIds
+          self.lastMergeCount = newMergeCount
           await self.loadUpNextEpisodes()
         }
         // Re-register for next change

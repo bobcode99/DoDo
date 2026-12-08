@@ -220,6 +220,56 @@ struct PlayerInteractionFlowTests {
         #expect(abs(manager.playbackRate - 1.5) < 0.0001)
     }
 
+    // MARK: - Progress from another device
+
+    /// Merges a newer synced row for "Episode 1" while it is loaded at 3:00.
+    /// Returns the container too: the coordinator only holds its context.
+    private func mergeFromWatch(
+        position: TimeInterval, completed: Bool = false
+    ) throws -> (coordinator: PlaybackProgressSyncCoordinator, container: ModelContainer) {
+        let schema = Schema([EpisodeDownloadModel.self, PlaybackProgressModel.self])
+        let container = try ModelContainer(
+            for: schema,
+            configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)])
+        let coordinator = PlaybackProgressSyncCoordinator()
+        coordinator.setModelContainer(container)
+        container.mainContext.insert(PlaybackProgressModel(
+            id: episode().id, lastPlaybackPosition: position, duration: 1800, isCompleted: completed,
+            updatedAt: .now, deviceName: "Apple Watch"))
+        coordinator.mergeIncomingChanges()
+        return (coordinator, container)
+    }
+
+    @Test("Listening on the watch moves the episode paused here, and tells Home once")
+    func watchProgressMovesPausedEpisode() throws {
+        let reset = stageRestoredEpisode(episode(), playerDuration: 1800, currentTime: 180)
+        defer { reset() }
+
+        let (coordinator, container) = try mergeFromWatch(position: 900)
+
+        #expect(AudioManager.shared.currentTime == 900)
+        #expect(coordinator.mergeCount == 1)
+        withExtendedLifetime(container) { coordinator.mergeIncomingChanges() }
+        #expect(coordinator.mergeCount == 1, "nothing new, so Home has nothing to reload")
+    }
+
+    @Test("Finishing on the watch makes Play here start over")
+    func watchCompletionRestartsPausedEpisode() throws {
+        let reset = stageRestoredEpisode(episode(), playerDuration: 1800, currentTime: 180)
+        defer { reset() }
+        _ = try mergeFromWatch(position: 1790, completed: true)
+        #expect(AudioManager.shared.currentTime == 0)
+    }
+
+    @Test("Synced progress never moves an episode that is playing here")
+    func watchProgressLeavesPlayingEpisode() throws {
+        let reset = stageRestoredEpisode(episode(), playerDuration: 1800, currentTime: 180)
+        defer { reset() }
+        AudioManager.shared.isPlaying = true
+        _ = try mergeFromWatch(position: 900)
+        #expect(AudioManager.shared.currentTime == 180)
+    }
+
     // MARK: - Queue
 
     /// Queue mutations write through `PlaybackStateCoordinator.shared`. Point it

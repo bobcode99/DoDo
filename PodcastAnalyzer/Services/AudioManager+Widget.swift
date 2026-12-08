@@ -19,7 +19,14 @@ extension AudioManager {
     WidgetCenter.shared.reloadTimelines(ofKind: "NowPlayingWidget")
   }
 
-  func updateWidgetPlaybackData() {
+  /// When a paused episode's position was last saved, here or on the device it
+  /// was synced from. Nil while playing, when the position is always current.
+  var pausedPositionDate: Date? {
+    guard !isPlaying, let currentEpisode else { return nil }
+    return PlaybackStateCoordinator.shared?.episodeModel(for: currentEpisode)?.progressUpdatedAt
+  }
+
+  func updateWidgetPlaybackData(positionDate: Date? = nil) {
     guard let episode = currentEpisode else {
       logger.debug("Widget: no current episode — clearing widget data")
       WidgetDataManager.clearPlaybackData()
@@ -39,7 +46,8 @@ extension AudioManager {
       currentTime: currentTime,
       duration: duration,
       isPlaying: isPlaying,
-      lastUpdated: Date()
+      lastUpdated: Date(),
+      positionDate: positionDate
     )
 
     WidgetDataManager.writePlaybackData(data)

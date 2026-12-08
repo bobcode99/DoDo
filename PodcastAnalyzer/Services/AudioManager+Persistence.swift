@@ -17,7 +17,10 @@ extension AudioManager {
     }
 
     currentEpisode = state.episode
-    currentTime = state.time
+    // The store also has progress synced from other devices.
+    let saved = PlaybackStateCoordinator.savedPlaybackPosition(
+      podcastTitle: state.episode.podcastTitle, episodeTitle: state.episode.title)
+    currentTime = saved > 0 ? saved : state.time
     duration = state.duration
 
     if let url = resolvePlayableURL(for: state.episode) {
@@ -53,9 +56,24 @@ extension AudioManager {
         guard abs(self.duration - seconds) > 1 else { return }
         self.duration = seconds
         self.savePlaybackState()
-        self.updateWidgetPlaybackData()
+        self.updateWidgetPlaybackData(positionDate: self.pausedPositionDate)
       }
     }
+  }
+
+  /// Moves the loaded episode to where another device left it, so Play here
+  /// doesn't start from the old spot and sync that back over the newer one.
+  /// Posts no position update: that would stamp this device as the latest.
+  func adoptSyncedPosition(_ position: TimeInterval, listenedAt: Date, episodeID: String) {
+    guard currentEpisode?.id == episodeID, !isPlaying, abs(position - currentTime) > 1 else { return }
+    player?.seek(
+      to: CMTime(seconds: position, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+    currentTime = position
+    // The long-pause rewind counts from when it was last heard, on any device.
+    pausedAt = listenedAt
+    markNowPlayingPosition()
+    savePlaybackState()
+    updateWidgetPlaybackData(positionDate: listenedAt)
   }
 
   func syncPlaybackProgressNow() {
