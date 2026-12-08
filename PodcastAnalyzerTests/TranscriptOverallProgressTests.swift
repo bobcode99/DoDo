@@ -41,3 +41,63 @@ struct TranscriptOverallProgressTests {
     ]) == [0.6, 0.6, 0.7])
   }
 }
+
+@MainActor
+@Suite("Transcript queue progress")
+struct TranscriptQueueProgressTests {
+  private func job(_ id: String, _ status: TranscriptJobStatus, download: Double = 0) -> TranscriptJobSnapshot {
+    TranscriptJobSnapshot(id: id, title: id, status: status, download: download)
+  }
+
+  @Test("After a long silent step, the first real progress moves the bar at once")
+  func movesAfterSilence() {
+    var queue = TranscriptQueueProgress()
+    queue.update([job("A", .transcribing(progress: 0))])
+    for _ in 0..<100 { queue.tick() }
+    let quiet = queue.shown
+    #expect(quiet > 0.03 && quiet < 0.04, "ticks stop after three minutes")
+    queue.update([job("A", .transcribing(progress: 0.001))])
+    #expect(queue.shown > quiet)
+    queue.update([job("A", .transcribing(progress: 1))])
+    #expect(abs(queue.shown - 1) < 0.0001)
+  }
+
+  @Test("Ticks leave the bar alone while progress keeps coming")
+  func noTicksWhileMoving() {
+    var queue = TranscriptQueueProgress()
+    for step in 1...50 {
+      queue.update([job("A", .transcribing(progress: Double(step) / 100))])
+      queue.tick()
+    }
+    #expect(abs(queue.shown - 0.5) < 0.0001)
+  }
+
+  @Test("A download moves the bar past the three minutes ticks allow")
+  func downloadKeepsMoving() {
+    var queue = TranscriptQueueProgress()
+    var last = -1.0
+    for step in 1...100 {
+      queue.update([job("A", .waitingForDownload, download: Double(step) / 100)])
+      queue.tick()
+      #expect(queue.shown > last)
+      last = queue.shown
+    }
+  }
+
+  @Test("A retried job moves the bar again, and the bar never goes back")
+  func retryMoves() {
+    var queue = TranscriptQueueProgress()
+    queue.update([job("A", .transcribing(progress: 0.8)), job("B", .queued)])
+    queue.update([job("B", .transcribing(progress: 0.1))])
+    var last = queue.shown
+    #expect(abs(last - 1.1) < 0.0001)
+    queue.update([job("A", .queued), job("B", .transcribing(progress: 0.1))])
+    #expect(queue.shown == last)
+    for step in 1...9 {
+      queue.update([job("A", .transcribing(progress: Double(step) / 10)), job("B", .transcribing(progress: 0.1))])
+      #expect(queue.shown > last)
+      last = queue.shown
+    }
+    #expect(last < queue.total)
+  }
+}

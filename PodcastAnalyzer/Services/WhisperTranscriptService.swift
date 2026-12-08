@@ -6,6 +6,7 @@
 //  Produces SRT output compatible with the existing caption pipeline.
 //
 
+import CoreML
 import Foundation
 import WhisperKit
 
@@ -79,8 +80,11 @@ actor WhisperTranscriptService {
                         TranscriptionProgressUpdate(progress: 0, isComplete: false, srtContent: nil, detectedLanguage: nil)
                     )
 
-                    // Load the model (uses cached CoreML artefacts).
-                    let whisper = try await WhisperKit(model: modelVariant.rawValue)
+                    // Load the model (uses cached CoreML artefacts). WhisperKit turns audio
+                    // into its input on the GPU by default, which iOS refuses in the
+                    // background; the CPU does it just as fast.
+                    let whisper = try await WhisperKit(
+                        model: modelVariant.rawValue, computeOptions: ModelComputeOptions(melCompute: .cpuOnly))
 
                     continuation.yield(
                         TranscriptionProgressUpdate(progress: 0.05, isComplete: false, srtContent: nil, detectedLanguage: nil)

@@ -57,6 +57,49 @@ struct TranscriptOverallProgress {
   }
 }
 
+struct TranscriptJobSnapshot: Equatable, Sendable {
+  let id: String
+  let title: String
+  let status: TranscriptJobStatus
+  /// How much of the episode has downloaded, while the job waits for it.
+  let download: Double
+}
+
+/// The Live Activity's bar for the whole queue, measured in jobs.
+struct TranscriptQueueProgress {
+  private var jobs: [String: TranscriptOverallProgress] = [:]
+  private var done = 0.0
+  private var quietTicks = 0
+  private(set) var shown = 0.0
+  var total: Double { Double(jobs.count) }
+
+  mutating func update(_ inFlight: [TranscriptJobSnapshot]) {
+    // A job no longer in flight is over, however it ended; a retry starts fresh.
+    let running = Set(inFlight.map(\.id))
+    for id in jobs.keys where !running.contains(id) { jobs[id] = TranscriptOverallProgress() }
+    var now = total - Double(jobs.keys.count(where: running.contains))
+    for job in inFlight {
+      jobs[job.id, default: TranscriptOverallProgress()].update(job.status, episodeDownload: job.download)
+      now += jobs[job.id]?.fraction ?? 0
+    }
+    guard now != done else { return }
+    // Ticks put the bar ahead of the work. Spreading the work left over the bar
+    // left keeps it moving, where waiting for the work to catch up would stall it.
+    if now > done { shown += (total - shown) * (now - done) / (total - done) }
+    done = now
+    quietTicks = 0
+  }
+
+  /// Call every 5 seconds. Engines can't measure some steps, such as loading a
+  /// model or uploading, and the system ends a task whose progress stands still.
+  /// Moves the bar a hair for up to three minutes of silence; past that the job
+  /// may really be stuck.
+  mutating func tick() {
+    quietTicks += 1
+    if (2...37).contains(quietTicks) { shown += (total - shown) * 0.001 }
+  }
+}
+
 #if os(iOS)
 @MainActor
 final class TranscriptBackgroundTask {
@@ -71,15 +114,7 @@ final class TranscriptBackgroundTask {
   private var followTask: Task<Void, Never>?
   private var pendingIdentifier: String?
   private var endedEarly = false
-  /// Nudges since the jobs last reported anything new.
-  private var quietNudges = 0
-
-  private struct JobSnapshot: Equatable, Sendable {
-    let id: String
-    let title: String
-    let status: TranscriptJobStatus
-    let download: Double
-  }
+  private var progress = TranscriptQueueProgress()
 
   func beginAgainIfEndedEarly() {
     guard endedEarly else { return }
@@ -136,25 +171,20 @@ final class TranscriptBackgroundTask {
 
   /// Mirrors the queue into the task until nothing is left to transcribe.
   private func follow(_ task: BGContinuedProcessingTask) async {
-    quietNudges = 0
-    let nudging = Task {
-      while (try? await Task.sleep(for: .seconds(5))) != nil { nudge(task.progress) }
+    progress = TranscriptQueueProgress()
+    let ticking = Task {
+      while (try? await Task.sleep(for: .seconds(5))) != nil {
+        // Download progress isn't observable, so `Observations` misses it.
+        progress.update(Self.jobsInFlight())
+        progress.tick()
+        show(on: task)
+      }
     }
-    defer { nudging.cancel() }
-    var seen: [String: TranscriptOverallProgress] = [:]
+    defer { ticking.cancel() }
     for await jobs in Observations({ Self.jobsInFlight() }) {
       guard let current = Self.current(in: jobs) else { return }
-      for job in jobs {
-        seen[job.id, default: TranscriptOverallProgress()].update(job.status, episodeDownload: job.download)
-      }
-      // A job no longer in flight is over, however it ended.
-      let over = Double(seen.count - jobs.count)
-      let fractions = jobs.reduce(over) { $0 + (seen[$1.id]?.fraction ?? 0) }
-      task.progress.totalUnitCount = Int64(seen.count * 1000)
-      if Int64(fractions * 1000) > task.progress.completedUnitCount {
-        task.progress.completedUnitCount = Int64(fractions * 1000)
-        quietNudges = 0
-      }
+      progress.update(jobs)
+      show(on: task)
       let subtitle = Self.subtitle(for: current.status)
       if task.title != current.title || task.subtitle != subtitle {
         task.updateTitle(current.title, subtitle: subtitle)
@@ -162,13 +192,10 @@ final class TranscriptBackgroundTask {
     }
   }
 
-  /// Engines can't measure some steps, such as loading a model or uploading, and
-  /// the system ends a task whose progress stands still. Moves the bar a hair for
-  /// up to three minutes of silence; past that the job may really be stuck.
-  private func nudge(_ progress: Progress) {
-    guard quietNudges < 36, progress.completedUnitCount < progress.totalUnitCount - 1 else { return }
-    quietNudges += 1
-    progress.completedUnitCount += 1
+  private func show(on task: BGContinuedProcessingTask) {
+    let unitsPerJob = 100_000.0
+    task.progress.totalUnitCount = Int64(progress.total * unitsPerJob)
+    task.progress.completedUnitCount = Int64(progress.shown * unitsPerJob)
   }
 
   /// The system doesn't say whether someone cancelled or it took the time back,
@@ -195,7 +222,7 @@ final class TranscriptBackgroundTask {
     { Task { @MainActor in work() } }
   }
 
-  private static func jobsInFlight() -> [JobSnapshot] {
+  private static func jobsInFlight() -> [TranscriptJobSnapshot] {
     TranscriptManager.shared.activeJobs.values.filter(\.status.isInFlight).sorted { $0.id < $1.id }.map { job in
       var download = 0.0
       if job.status == .waitingForDownload,
@@ -203,12 +230,12 @@ final class TranscriptBackgroundTask {
            episodeTitle: job.episodeTitle, podcastTitle: job.podcastTitle) {
         download = progress
       }
-      return JobSnapshot(id: job.id, title: job.episodeTitle, status: job.status, download: download)
+      return TranscriptJobSnapshot(id: job.id, title: job.episodeTitle, status: job.status, download: download)
     }
   }
 
   /// The job the Live Activity names: one being transcribed, else the first.
-  private static func current(in jobs: [JobSnapshot]) -> JobSnapshot? {
+  private static func current(in jobs: [TranscriptJobSnapshot]) -> TranscriptJobSnapshot? {
     jobs.first { if case .transcribing = $0.status { true } else { false } } ?? jobs.first
   }
 
