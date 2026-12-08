@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import SwiftData
 
 // MARK: - AutoDownloadSetting
@@ -283,9 +284,14 @@ class PodcastInfoModel {
   /// `{ $0.rssUrl == … }` lookup after a feed renames (downloads, AI analysis,
   /// and queue items keyed by the old title silently orphan). Always assign
   /// the podcast snapshot through here so the query mirrors stay in sync.
+  /// Leaves the show as it was when its episodes can't be read.
   func applyPodcastInfo(_ info: PodcastInfo) {
-    writeEpisodeRows(info.episodes)
-    applyShowFields(info)
+    guard let modelContext else { return applyShowFields(info) }
+    do {
+      write(info, over: try storedEpisodes(in: modelContext), in: modelContext)
+    } catch {
+      Logger.episodeRows.error("Episode update failed: \(error.localizedDescription, privacy: .public)")
+    }
   }
 
   func applyShowFields(_ info: PodcastInfo) {

@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import SQLite3
 import SwiftData
 import Testing
 @testable import PodcastAnalyzer
@@ -163,5 +164,215 @@ struct PodcastEpisodeModelTests {
     try context.save()
 
     #expect(try context.fetch(FetchDescriptor<PodcastEpisodeModel>()).map(\.title) == ["B"])
+  }
+}
+
+// MARK: - Feeds whose GUIDs don't identify an episode
+
+@MainActor
+@Suite("Episode identity", .serialized)
+struct EpisodeIdentityTests {
+  private func feed(_ numbers: [Int], guid: String?) -> PodcastInfo {
+    PodcastInfo(
+      title: "Show", description: nil,
+      episodes: numbers.map {
+        PodcastEpisodeInfo(
+          title: "Episode \($0)", pubDate: Date(timeIntervalSince1970: Double($0) * 86_400),
+          audioURL: "https://example.com/\($0).mp3", guid: guid)
+      },
+      rssUrl: "https://example.com/feed.xml", imageURL: "", language: "en")
+  }
+
+  private func makeContainer() throws -> ModelContainer {
+    let schema = Schema([PodcastInfoModel.self, PodcastEpisodeModel.self])
+    return try ModelContainer(
+      for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)])
+  }
+
+  @Test("Episodes sharing a GUID are all kept, and only the added one is new", arguments: ["same", "", " ", nil])
+  func sharedGUID(guid: String?) throws {
+    let container = try makeContainer()
+    let context = container.mainContext
+    let show = context.insertPodcast(feed([3, 2, 1], guid: guid))
+    try context.save()
+    #expect(show.podcastInfo.episodes.map(\.title) == ["Episode 3", "Episode 2", "Episode 1"])
+    #expect(show.episodeCount == 3)
+
+    let new = try show.mergeFeed(feed([4, 3, 2, 1], guid: guid), preservedKeys: []).newEpisodes
+    try context.save()
+    #expect(new.map(\.title) == ["Episode 4"])
+    #expect(show.podcastInfo.episodes.map(\.title) == ["Episode 4", "Episode 3", "Episode 2", "Episode 1"])
+
+    #expect(try show.mergeFeed(feed([4, 3, 2, 1], guid: guid), preservedKeys: []).newEpisodes.isEmpty)
+  }
+
+  @Test("The second episode of a feed that reuses its GUID is the only new one")
+  func secondEpisodeWithSameGUID() throws {
+    let container = try makeContainer()
+    let context = container.mainContext
+    let show = context.insertPodcast(feed([1], guid: "same"))
+    try context.save()
+
+    let new = try show.mergeFeed(feed([2, 1], guid: "same"), preservedKeys: []).newEpisodes
+    try context.save()
+
+    #expect(new.map(\.title) == ["Episode 2"])
+    #expect(show.podcastInfo.episodes.map(\.title) == ["Episode 2", "Episode 1"])
+  }
+
+  @Test("An episode listed twice is stored and counted once")
+  func listedTwice() throws {
+    let container = try makeContainer()
+    let show = container.mainContext.insertPodcast(feed([2, 1, 1], guid: "same"))
+    try container.mainContext.save()
+    #expect(show.podcastInfo.episodes.map(\.title) == ["Episode 2", "Episode 1"])
+    #expect(show.episodeCount == 2)
+  }
+
+  @Test("A starred episode that left a feed with blank GUIDs is kept")
+  func preservesWithBlankGUIDs() {
+    let merged = feed([2, 1], guid: "").merging(
+      updatedFrom: feed([3, 2], guid: ""), preservedKeys: ["Show\u{1F}Episode 1"])
+    #expect(merged.episodes.map(\.title) == ["Episode 3", "Episode 2", "Episode 1"])
+  }
+}
+
+// MARK: - Upgrading a released library
+
+/// Starts from a store file written by the 1.0.3 model classes: four shows of
+/// five episodes, one with blank GUIDs and one with a shared GUID.
+@MainActor
+@Suite("Upgrade from 1.0.3", .serialized)
+struct LibraryUpgradeTests {
+  private final class BundleToken {}
+
+  private let store: URL
+
+  init() throws {
+    let fixture = try #require(Bundle(for: BundleToken.self).url(forResource: "library-1.0.3", withExtension: "store"))
+    store = URL.temporaryDirectory.appending(path: "\(UUID()).store")
+    try FileManager.default.copyItem(at: fixture, to: store)
+  }
+
+  private func open() throws -> ModelContainer {
+    let schema = Schema([
+      PodcastInfoModel.self, PodcastEpisodeModel.self, EpisodeDownloadModel.self, EpisodeTranscriptModel.self,
+    ])
+    return try ModelContainer(
+      for: schema, configurations: [ModelConfiguration("local", schema: schema, url: store, cloudKitDatabase: .none)])
+  }
+
+  private func show(_ title: String, in context: ModelContext) throws -> PodcastInfoModel {
+    try #require(try context.fetch(FetchDescriptor<PodcastInfoModel>(predicate: #Predicate { $0.title == title })).first)
+  }
+
+  private func titles(_ show: String, _ numbers: [Int] = [5, 4, 3, 2, 1]) -> [String] {
+    numbers.map { "\(show) \($0)" }
+  }
+
+  private func feed(_ name: String, _ numbers: [Int]) -> PodcastInfo {
+    PodcastInfo(
+      title: name, description: nil,
+      episodes: numbers.map {
+        PodcastEpisodeInfo(title: "\(name) \($0)", audioURL: "https://example.com/\(name)/\($0).mp3", guid: "\(name.lowercased())-\($0)")
+      },
+      rssUrl: "https://example.com/\(name).xml", imageURL: "", language: "en")
+  }
+
+  private func sql(_ statement: String) throws {
+    var database: OpaquePointer?
+    defer { sqlite3_close(database) }
+    try #require(sqlite3_open(store.path, &database) == SQLITE_OK)
+    try #require(sqlite3_exec(database, statement, nil, nil, nil) == SQLITE_OK)
+  }
+
+  @Test("Every episode and setting arrives")
+  func keepsEverything() throws {
+    let container = try open()
+    let context = container.mainContext
+    EpisodeRowMigration.run(in: context)
+
+    for name in ["Plain", "Blank", "Shared", "Browsed"] {
+      let show = try show(name, in: context)
+      #expect(show.hasEpisodeRows)
+      #expect(show.podcastInfo.episodes.map(\.title) == titles(name))
+      #expect(show.podcastInfo.episodes.map(\.duration) == [300, 240, 180, 120, 60])
+      #expect(show.podcastInfo.episodes.first?.podcastEpisodeDescription == "About 5")
+      #expect(show.episodeCount == 5)
+      #expect(show.podcastInfo.podcastInfoDescription == "\(name) description")
+      #expect(show.podcastInfo.people.map(\.name) == ["Bob"])
+      #expect(show.hostNames == ["Kept"])
+      #expect(show.httpCacheHeader == "etag")
+      #expect(show.isSubscribed == (name != "Browsed"))
+    }
+    #expect(try context.fetch(FetchDescriptor<EpisodeDownloadModel>()).map(\.isStarred) == [true])
+  }
+
+  @Test("One show that can't be moved doesn't hold back the rest, and loses nothing")
+  func oneShowFails() throws {
+    _ = try open()  // Adds the new table.
+    // Bad JSON, not RAISE: SwiftData takes a constraint error for a `#Unique`
+    // conflict, drops the row and reports success.
+    try sql("CREATE TRIGGER fail BEFORE INSERT ON ZPODCASTEPISODEMODEL WHEN NEW.ZTITLE = 'Plain 3' BEGIN SELECT json(NEW.ZTITLE); END")
+    do {
+      let container = try open()
+      let context = container.mainContext
+      EpisodeRowMigration.run(in: context)
+      #expect(try !show("Plain", in: context).hasEpisodeRows)
+      for name in ["Blank", "Shared", "Browsed"] {
+        #expect(try show(name, in: context).podcastInfo.episodes.map(\.title) == titles(name))
+      }
+    }
+
+    try sql("DROP TRIGGER fail")
+    let container = try open()
+    EpisodeRowMigration.run(in: container.mainContext)
+    #expect(try show("Plain", in: container.mainContext).podcastInfo.episodes.map(\.title) == titles("Plain"))
+  }
+
+  @Test("Refreshing a show that hasn't moved keeps its old episodes, and the next launch doesn't undo it")
+  func refreshBeforeMove() throws {
+    let container = try open()
+    let context = container.mainContext
+    let plain = try show("Plain", in: context)
+
+    let new = try plain.mergeFeed(feed("Plain", [6, 5, 4]), preservedKeys: ["Plain\u{1F}Plain 1"]).newEpisodes
+    try context.save()
+    EpisodeRowMigration.run(in: context)
+
+    #expect(new.map(\.title) == ["Plain 6"])
+    #expect(plain.podcastInfo.episodes.map(\.title) == titles("Plain", [6, 5, 4, 1]))
+  }
+
+  @Test("A show whose old episodes are unreadable is refilled from its feed without calling them new")
+  func unreadableOldEpisodes() throws {
+    let container = try open()
+    let context = container.mainContext
+    let plain = try show("Plain", in: context)
+    plain.legacyPodcastInfo = PodcastInfo()
+    try context.save()
+
+    EpisodeRowMigration.run(in: context)
+    #expect(plain.title == "Plain")
+    #expect(plain.httpCacheHeader == nil, "a 304 would leave the show empty")
+
+    let first = try plain.mergeFeed(feed("Plain", [5, 4]), preservedKeys: []).newEpisodes
+    let second = try plain.mergeFeed(feed("Plain", [6, 5, 4]), preservedKeys: []).newEpisodes
+    #expect(first.isEmpty)
+    #expect(second.map(\.title) == ["Plain 6"])
+  }
+
+  @Test("A failed read is an error, not an empty show")
+  func failedRead() throws {
+    let container = try open()
+    let context = container.mainContext
+    EpisodeRowMigration.run(in: context)
+    let plain = try show("Plain", in: context)
+    try sql("ALTER TABLE ZPODCASTEPISODEMODEL RENAME TO HIDDEN")
+
+    #expect(throws: (any Error).self) { try plain.mergeFeed(feed("Plain", [6]), preservedKeys: []) }
+    plain.applyPodcastInfo(feed("Plain", [6]))
+    #expect(plain.episodeCount == 5)
+    #expect(!context.hasChanges)
   }
 }

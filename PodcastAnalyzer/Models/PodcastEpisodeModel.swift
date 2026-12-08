@@ -22,7 +22,7 @@ final class PodcastEpisodeModel {
   /// Delete a show through `ModelContext.deletePodcast(_:)` so its rows go too.
   var podcastID = UUID()
 
-  /// `PodcastEpisodeInfo.feedKey`.
+  /// `EpisodeIdentity.key`, unique within the show.
   var key: String = ""
 
   /// Position in the feed, highest first. Counting from the oldest end lets a
@@ -40,9 +40,9 @@ final class PodcastEpisodeModel {
   var transcriptType: String?
   var chaptersURL: String?
 
-  init(_ info: PodcastEpisodeInfo, podcastID: UUID, feedOrder: Int) {
+  init(_ info: PodcastEpisodeInfo, podcastID: UUID, key: String, feedOrder: Int) {
     self.podcastID = podcastID
-    self.key = info.feedKey
+    self.key = key
     self.feedOrder = feedOrder
     self.title = info.title
     self.episodeDescription = info.podcastEpisodeDescription
@@ -71,27 +71,25 @@ final class PodcastEpisodeModel {
     )
   }
 
-  /// Writes only what changed, so a refresh doesn't dirty the whole catalog.
-  func update(from info: PodcastEpisodeInfo) {
-    func set<Value: Equatable>(_ path: ReferenceWritableKeyPath<PodcastEpisodeModel, Value>, _ value: Value) {
-      if self[keyPath: path] != value { self[keyPath: path] = value }
+  /// Writes only what changed since `old`, so a refresh doesn't dirty the
+  /// whole catalog.
+  func update(from old: PodcastEpisodeInfo, to new: PodcastEpisodeInfo) {
+    func set<Value: Equatable>(
+      _ path: ReferenceWritableKeyPath<PodcastEpisodeModel, Value>, _ field: KeyPath<PodcastEpisodeInfo, Value>
+    ) {
+      if old[keyPath: field] != new[keyPath: field] { self[keyPath: path] = new[keyPath: field] }
     }
-    set(\.title, info.title)
-    set(\.episodeDescription, info.podcastEpisodeDescription)
-    set(\.pubDate, info.pubDate)
-    set(\.audioURL, info.audioURL)
-    set(\.imageURL, info.imageURL)
-    set(\.duration, info.duration)
-    set(\.guid, info.guid)
-    set(\.transcriptURL, info.transcriptURL)
-    set(\.transcriptType, info.transcriptType)
-    set(\.chaptersURL, info.chaptersURL)
+    set(\.title, \.title)
+    set(\.episodeDescription, \.podcastEpisodeDescription)
+    set(\.pubDate, \.pubDate)
+    set(\.audioURL, \.audioURL)
+    set(\.imageURL, \.imageURL)
+    set(\.duration, \.duration)
+    set(\.guid, \.guid)
+    set(\.transcriptURL, \.transcriptURL)
+    set(\.transcriptType, \.transcriptType)
+    set(\.chaptersURL, \.chaptersURL)
   }
-}
-
-extension PodcastEpisodeInfo {
-  /// What makes two feed entries the same episode: GUID, else audio URL, else title.
-  nonisolated var feedKey: String { guid ?? audioURL ?? title }
 }
 
 // MARK: - Episodes of a show
@@ -181,39 +179,81 @@ extension PodcastInfoModel {
     }
   }
 
-  func writeEpisodeRows(_ episodes: [PodcastEpisodeInfo]) {
-    guard let modelContext else { return }
-    do {
-      try writeEpisodeRows(episodes, in: modelContext)
-    } catch {
-      Logger.episodeRows.error("Episode write failed: \(error.localizedDescription, privacy: .public)")
-    }
+  typealias StoredEpisode = (row: PodcastEpisodeModel, info: PodcastEpisodeInfo)
+
+  /// Every stored episode, for code that writes them back. Throws where the
+  /// readers above return nothing: a failed read must not pass for an empty show.
+  func storedEpisodes(in context: ModelContext) throws -> [StoredEpisode] {
+    if !hasEpisodeRows { try moveLegacyEpisodes(in: context) }
+    return try context.fetch(Self.rows(of: id)).map { ($0, $0.info) }
   }
 
-  /// Makes the show's rows match `episodes`. Throws before changing anything.
-  func writeEpisodeRows(_ episodes: [PodcastEpisodeInfo], in context: ModelContext) throws {
-    var stale = Dictionary(
-      try context.fetch(Self.rows(of: id)).map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
+  /// Folds a fetched feed into the show, keeping the episodes in
+  /// `preservedKeys` that left it (see `PodcastInfo.merging`). When it throws,
+  /// nothing was stored, so don't save the feed's cache header: the next
+  /// refresh would get a 304 and never repair the show.
+  func mergeFeed(
+    _ feed: PodcastInfo, preservedKeys: Set<String>
+  ) throws -> (merged: PodcastInfo, newEpisodes: [PodcastEpisodeInfo]) {
+    guard let modelContext else { throw SwiftDataError.missingModelContext }
+    let stored = try storedEpisodes(in: modelContext)
+    let current = stored.map(\.info)
+    let identity = EpisodeIdentity(current, feed.episodes)
+    let known = Set(current.map(identity.key))
+    // A show that lost its rows is getting its catalog back, not new episodes.
+    let isRefill = stored.isEmpty && episodeCount > 0
+    let newEpisodes = isRefill ? [] : feed.episodes.filter { !known.contains(identity.key($0)) }
+
+    let merged = podcastInfo(with: current).merging(updatedFrom: feed, preservedKeys: preservedKeys)
+    write(merged, over: stored, in: modelContext)
+    return (merged, newEpisodes)
+  }
+
+  /// Makes the show and its rows match `info`.
+  func write(_ info: PodcastInfo, over stored: [StoredEpisode], in context: ModelContext) {
+    let identity = EpisodeIdentity(stored.map(\.info), info.episodes)
+    var stale: [String: StoredEpisode] = [:]
+    for episode in stored {
+      if let twin = stale.updateValue(episode, forKey: identity.key(episode.info)) { context.delete(twin.row) }
+    }
     var seen: Set<String> = []
-    let incoming = episodes.filter { seen.insert($0.feedKey).inserted }
+    let incoming = info.episodes.map { (key: identity.key($0), episode: $0) }.filter { seen.insert($0.key).inserted }
 
     // Oldest first, keeping each row's number while it still climbs. New
     // episodes at the old end count down from the row above them.
-    let newAtOldEnd = incoming.reversed().prefix { stale[$0.feedKey] == nil }.count
-    let oldestKept = incoming.reversed().lazy.compactMap { stale[$0.feedKey]?.feedOrder }.first
+    let newAtOldEnd = incoming.reversed().prefix { stale[$0.key] == nil }.count
+    let oldestKept = incoming.reversed().lazy.compactMap { stale[$0.key]?.row.feedOrder }.first
     var order = (oldestKept ?? newAtOldEnd) - newAtOldEnd - 1
 
-    for episode in incoming.reversed() {
-      if let row = stale.removeValue(forKey: episode.feedKey) {
+    for (key, episode) in incoming.reversed() {
+      if let (row, old) = stale.removeValue(forKey: key) {
         if row.feedOrder <= order { row.feedOrder = order + 1 }
         order = row.feedOrder
-        row.update(from: episode)
+        if row.key != key { row.key = key }
+        row.update(from: old, to: episode)
       } else {
         order += 1
-        context.insert(PodcastEpisodeModel(episode, podcastID: id, feedOrder: order))
+        context.insert(PodcastEpisodeModel(episode, podcastID: id, key: key, feedOrder: order))
       }
     }
-    for row in stale.values { context.delete(row) }
+    for (row, _) in stale.values { context.delete(row) }
+
+    applyShowFields(info)
+    episodeCount = incoming.count
+  }
+
+  /// Moves the episodes out of `legacyPodcastInfo`.
+  func moveLegacyEpisodes(in context: ModelContext) throws {
+    let legacy = legacyPodcastInfo
+    if legacy.rssUrl.isEmpty, !rssUrl.isEmpty {
+      // The old column didn't load, so leave it and the show's fields alone.
+      // Without the header the next refresh downloads the whole feed again.
+      httpCacheHeader = nil
+    } else {
+      write(legacy, over: try context.fetch(Self.rows(of: id)).map { ($0, $0.info) }, in: context)
+      legacyPodcastInfo = PodcastInfo()
+    }
+    hasEpisodeRows = true
   }
 }
 
@@ -225,7 +265,7 @@ extension ModelContext {
   func insertPodcast(_ info: PodcastInfo, lastUpdated: Date = .now, isSubscribed: Bool = true) -> PodcastInfoModel {
     let podcast = PodcastInfoModel(podcastInfo: info, lastUpdated: lastUpdated, isSubscribed: isSubscribed)
     insert(podcast)
-    podcast.writeEpisodeRows(info.episodes)
+    podcast.write(info, over: [], in: self)
     return podcast
   }
 
@@ -255,37 +295,40 @@ extension ModelContext {
 }
 
 /// Moves each show's episodes out of `legacyPodcastInfo` into rows, once per
-/// device. Runs before anything else reads the library, so no other code has
-/// to handle a show that hasn't moved.
+/// device. Runs before anything else reads the library.
 ///
 /// Not a `SchemaMigrationPlan`: released stores carry several unversioned
 /// shapes, and a plan rejects any it doesn't list, which would reset the
 /// library. SwiftData adds the table and columns by itself from every shape;
 /// this moves the data one show per save, so a launch killed halfway loses
-/// nothing and the next one continues.
+/// nothing and the next one continues. A show that can't be moved reads as
+/// empty until its next refresh or the next launch, which try again first.
 @MainActor
 enum EpisodeRowMigration {
   static func run(in context: ModelContext) {
+    let pending: [PodcastInfoModel]
     do {
-      let pending = try context.fetch(FetchDescriptor<PodcastInfoModel>(predicate: #Predicate { !$0.hasEpisodeRows }))
-      for podcast in pending {
-        let legacy = podcast.legacyPodcastInfo
-        // Never blank out a show from an old column that didn't load.
-        guard !legacy.rssUrl.isEmpty || podcast.rssUrl.isEmpty else { continue }
-        try podcast.writeEpisodeRows(legacy.episodes, in: context)
-        podcast.applyShowFields(legacy)
-        podcast.legacyPodcastInfo = PodcastInfo()
-        podcast.hasEpisodeRows = true
-        try context.save()
-      }
-      if !pending.isEmpty { Logger.episodeRows.info("Moved \(pending.count) shows to episode rows") }
+      pending = try context.fetch(FetchDescriptor(predicate: #Predicate { !$0.hasEpisodeRows }))
     } catch {
-      context.rollback()
-      Logger.episodeRows.error("Episode migration stopped: \(error.localizedDescription, privacy: .public)")
+      Logger.episodeRows.error("Episode migration couldn't start: \(error.localizedDescription, privacy: .public)")
+      return
     }
+    guard !pending.isEmpty else { return }
+    var moved = 0
+    for podcast in pending {
+      do {
+        try podcast.moveLegacyEpisodes(in: context)
+        try context.save()
+        moved += 1
+      } catch {
+        context.rollback()
+        Logger.episodeRows.error("Episode migration failed for a show: \(error.localizedDescription, privacy: .public)")
+      }
+    }
+    Logger.episodeRows.info("Moved \(moved) of \(pending.count) shows to episode rows")
   }
 }
 
 extension Logger {
-  nonisolated fileprivate static let episodeRows = Logger(subsystem: "com.podcast.analyzer", category: "EpisodeRows")
+  nonisolated static let episodeRows = Logger(subsystem: "com.podcast.analyzer", category: "EpisodeRows")
 }

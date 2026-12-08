@@ -592,8 +592,6 @@ final class EpisodeListViewModel {
         modelContext?.saveOrLog()
         return
       }
-      if let cacheHeader { podcastModel.httpCacheHeader = cacheHeader }
-
       // Merge instead of replace: episodes with user data that aged off the RSS feed
       // (downloaded, starred, played, or in-progress) are preserved.
       let preservedKeys: Set<String> = Set(
@@ -604,18 +602,20 @@ final class EpisodeListViewModel {
           }
           .map { key, _ in key }
       )
-      let merged = podcastInfo.merging(
+      let preview = podcastInfo.merging(
         updatedFrom: updatedPodcast, preservedKeys: preservedKeys)
 
       // Feeds that serve no ETag still re-serve the same episodes, which is the
       // common case. Writing that back compares every episode row of the show —
       // skip it unless something the UI reads actually moved.
-      guard needsCategory || changed(from: podcastInfo, to: merged) else {
+      guard needsCategory || changed(from: podcastInfo, to: preview) else {
+        if let cacheHeader { podcastModel.httpCacheHeader = cacheHeader }
         modelContext?.saveOrLog()
         return
       }
 
-      podcastModel.applyPodcastInfo(merged)
+      let merged = try podcastModel.mergeFeed(updatedPodcast, preservedKeys: preservedKeys).merged
+      if let cacheHeader { podcastModel.httpCacheHeader = cacheHeader }
       podcastInfo = merged  // refresh the cache from the value we just built (no re-decode)
       statusSnapshotsBuilt = false  // episodes changed — re-scan status on next use
       recomputeFilteredEpisodes()
@@ -635,9 +635,8 @@ final class EpisodeListViewModel {
     if merged.imageURL != current.imageURL { return true }
     if merged.podcastInfoDescription != current.podcastInfoDescription { return true }
     if merged.episodes.count != current.episodes.count { return true }
-    return zip(merged.episodes, current.episodes).contains { new, old in
-      (new.guid ?? new.audioURL ?? new.title) != (old.guid ?? old.audioURL ?? old.title)
-    }
+    let identity = EpisodeIdentity(merged.episodes, current.episodes)
+    return zip(merged.episodes, current.episodes).contains { identity.key($0) != identity.key($1) }
   }
 
   // MARK: - Episode Actions

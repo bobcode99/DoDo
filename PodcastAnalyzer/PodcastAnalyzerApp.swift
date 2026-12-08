@@ -112,6 +112,13 @@ struct PodcastAnalyzerApp: App {
     do {
       return try ModelContainer(for: fullSchema, configurations: [localConfiguration, cloudConfiguration])
     } catch {
+      // Upgrading the store needs about twice its size in free space. On a full
+      // disk, stop and keep the library; the next launch tries again.
+      let free = try? localConfiguration.url.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity
+      if !isHostingTests, let free, free < 500_000_000 {
+        fatalError("Not enough space to open the library: \(error)")
+      }
+
       // The project intentionally ships no schema migrations — a schema change
       // is allowed to reset the local store (see CLAUDE.md). Rather than brick
       // the app on a migration failure, move the incompatible stores (and their

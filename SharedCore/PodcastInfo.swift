@@ -75,6 +75,41 @@ public struct PodcastInfo: Sendable, Identifiable {
 
 // MARK: - Episode Merge
 
+/// Tells which entries of a show's episode lists are the same episode: same
+/// GUID, else same audio URL, else same title.
+///
+/// Some feeds give every item one GUID. A value that repeats inside a list can't
+/// tell episodes apart, so there the title and date count too. The audio URL
+/// doesn't, because ad servers change it between fetches. Build one from all
+/// the lists being compared, so each side uses the same rule.
+nonisolated struct EpisodeIdentity {
+  private var repeated: Set<String> = []
+
+  init(_ lists: [PodcastEpisodeInfo]...) {
+    for list in lists {
+      var seen: Set<String> = []
+      for episode in list {
+        let value = Self.value(episode)
+        if !seen.insert(value).inserted { repeated.insert(value) }
+      }
+    }
+  }
+
+  func key(_ episode: PodcastEpisodeInfo) -> String {
+    let value = Self.value(episode)
+    guard repeated.contains(value) else { return value }
+    let date = episode.pubDate.map { String($0.timeIntervalSince1970) } ?? ""
+    return [value, episode.title, date].joined(separator: "\u{1F}")
+  }
+
+  private static func value(_ episode: PodcastEpisodeInfo) -> String {
+    for candidate in [episode.guid, episode.audioURL] {
+      if let candidate, !candidate.allSatisfy(\.isWhitespace) { return candidate }
+    }
+    return episode.title
+  }
+}
+
 extension PodcastInfo {
   /// Returns a new PodcastInfo whose episode list is the union of:
   ///   1. All episodes from `updated` (current RSS snapshot, de-duplicated)
@@ -83,12 +118,13 @@ extension PodcastInfo {
   ///      in `preservedKeys` — meaning the user downloaded, starred, or played them.
   ///
   /// This prevents episodes from silently vanishing when a feed trims its backlog.
-  func merging(updatedFrom updated: PodcastInfo, preservedKeys: Set<String>) -> PodcastInfo {
-    let newRSSKeys = Set(updated.episodes.map { $0.guid ?? $0.audioURL ?? $0.title })
+  nonisolated func merging(updatedFrom updated: PodcastInfo, preservedKeys: Set<String>) -> PodcastInfo {
+    let identity = EpisodeIdentity(episodes, updated.episodes)
+    let newRSSKeys = Set(updated.episodes.map(identity.key))
 
     let orphanedUserEpisodes = episodes.filter { ep in
       // Skip if the episode is still in the new RSS (it's already included).
-      guard !newRSSKeys.contains(ep.guid ?? ep.audioURL ?? ep.title) else { return false }
+      guard !newRSSKeys.contains(identity.key(ep)) else { return false }
       // Keep only if the user has touched it (download, star, playback).
       let modelKey = "\(updated.title)\u{1F}\(ep.title)"
       return preservedKeys.contains(modelKey)
