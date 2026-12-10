@@ -261,6 +261,17 @@ struct PlayerInteractionFlowTests {
         #expect(AudioManager.shared.currentTime == 0)
     }
 
+    @Test("Hearing the same spot on the watch counts as listening just now")
+    func watchListenAtSameSpotRestartsPauseClock() throws {
+        let reset = stageRestoredEpisode(episode(), playerDuration: 1800, currentTime: 180)
+        defer { reset() }
+        let previousPausedAt = AudioManager.shared.pausedAt
+        defer { AudioManager.shared.pausedAt = previousPausedAt }
+        AudioManager.shared.pausedAt = .distantPast
+        _ = try mergeFromWatch(position: 180.5)
+        #expect(AudioManager.shared.pausedAt.map { $0 > .now.addingTimeInterval(-60) } == true)
+    }
+
     @Test("Synced progress never moves an episode that is playing here")
     func watchProgressLeavesPlayingEpisode() throws {
         let reset = stageRestoredEpisode(episode(), playerDuration: 1800, currentTime: 180)

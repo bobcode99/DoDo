@@ -248,12 +248,11 @@ class TranscriptManager {
         // The publisher's transcript is free and needs no audio; generate
         // only when it fails to download.
         guard await !fetchFeedTranscript(item.episode, podcastTitle: item.podcastTitle) else { return }
-        // With nothing in flight, the sheet's own request came too early.
-        let needsBackgroundTask = activeJobCount == 0
         enqueue(
           episode: item.episode, podcastTitle: item.podcastTitle,
           localPath: localPath, language: language, engine: engine)
-        if needsBackgroundTask { keepRunningInBackground() }
+        // The sheet asked before this job existed; a running task ignores this.
+        keepRunningInBackground()
       }
     }
   }

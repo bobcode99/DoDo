@@ -79,27 +79,43 @@ public struct PodcastInfo: Sendable, Identifiable {
 /// GUID, else same audio URL, else same title.
 ///
 /// Some feeds give every item one GUID. A value that repeats inside a list can't
-/// tell episodes apart, so there the title and date count too. The audio URL
-/// doesn't, because ad servers change it between fetches. Build one from all
-/// the lists being compared, so each side uses the same rule.
+/// tell episodes apart, so there the title and date count too, and the audio URL
+/// only when those repeat as well: ad servers change it between fetches. Build
+/// one from all the lists being compared, so each side uses the same rule.
 nonisolated struct EpisodeIdentity {
-  private var repeated: Set<String> = []
+  private let repeated: Set<String>
+  private let repeatedWithDate: Set<String>
 
   init(_ lists: [PodcastEpisodeInfo]...) {
-    for list in lists {
-      var seen: Set<String> = []
-      for episode in list {
-        let value = Self.value(episode)
-        if !seen.insert(value).inserted { repeated.insert(value) }
-      }
-    }
+    repeated = Self.repeats(in: lists, of: Self.value)
+    repeatedWithDate = Self.repeats(in: lists, of: Self.dated)
   }
 
   func key(_ episode: PodcastEpisodeInfo) -> String {
     let value = Self.value(episode)
     guard repeated.contains(value) else { return value }
+    let dated = Self.dated(episode)
+    guard repeatedWithDate.contains(dated) else { return dated }
+    return dated + "\u{1F}" + (episode.audioURL ?? "")
+  }
+
+  private static func repeats(
+    in lists: [[PodcastEpisodeInfo]], of id: (PodcastEpisodeInfo) -> String
+  ) -> Set<String> {
+    var repeats: Set<String> = []
+    for list in lists {
+      var seen: Set<String> = []
+      for episode in list {
+        let key = id(episode)
+        if !seen.insert(key).inserted { repeats.insert(key) }
+      }
+    }
+    return repeats
+  }
+
+  private static func dated(_ episode: PodcastEpisodeInfo) -> String {
     let date = episode.pubDate.map { String($0.timeIntervalSince1970) } ?? ""
-    return [value, episode.title, date].joined(separator: "\u{1F}")
+    return [value(episode), episode.title, date].joined(separator: "\u{1F}")
   }
 
   private static func value(_ episode: PodcastEpisodeInfo) -> String {

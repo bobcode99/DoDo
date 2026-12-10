@@ -229,6 +229,20 @@ struct EpisodeIdentityTests {
     #expect(show.episodeCount == 2)
   }
 
+  @Test("Episodes that differ only in their audio are all kept")
+  func differOnlyInAudio() throws {
+    let container = try makeContainer()
+    let show = PodcastInfo(
+      title: "Show", description: nil,
+      episodes: (1...2).map { PodcastEpisodeInfo(title: "Daily", audioURL: "https://example.com/\($0).mp3", guid: "same") },
+      rssUrl: "https://example.com/feed.xml", imageURL: "", language: "en")
+    let stored = container.mainContext.insertPodcast(show)
+    try container.mainContext.save()
+    #expect(stored.episodeCount == 2)
+    #expect(try stored.mergeFeed(show, preservedKeys: []).newEpisodes.isEmpty)
+    #expect(stored.episodeCount == 2)
+  }
+
   @Test("A starred episode that left a feed with blank GUIDs is kept")
   func preservesWithBlankGUIDs() {
     let merged = feed([2, 1], guid: "").merging(

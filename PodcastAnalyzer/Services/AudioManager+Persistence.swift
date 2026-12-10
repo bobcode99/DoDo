@@ -65,12 +65,13 @@ extension AudioManager {
   /// doesn't start from the old spot and sync that back over the newer one.
   /// Posts no position update: that would stamp this device as the latest.
   func adoptSyncedPosition(_ position: TimeInterval, listenedAt: Date, episodeID: String) {
-    guard currentEpisode?.id == episodeID, !isPlaying, abs(position - currentTime) > 1 else { return }
+    guard currentEpisode?.id == episodeID, !isPlaying else { return }
+    // The long-pause rewind counts from when it was last heard, on any device.
+    pausedAt = listenedAt
+    guard abs(position - currentTime) > 1 else { return }
     player?.seek(
       to: CMTime(seconds: position, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
     currentTime = position
-    // The long-pause rewind counts from when it was last heard, on any device.
-    pausedAt = listenedAt
     markNowPlayingPosition()
     savePlaybackState()
     updateWidgetPlaybackData(positionDate: listenedAt)
