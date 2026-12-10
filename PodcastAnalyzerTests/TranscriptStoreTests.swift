@@ -33,8 +33,8 @@ struct TranscriptStoreTests {
 
     @Test("End-to-end: TranscriptManager-style save is findable via TranscriptSearchViewModel")
     func searchFindsGeneratedTranscript() async throws {
-        let schema = Schema([EpisodeTranscriptModel.self, PodcastInfoModel.self])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let schema = Schema([EpisodeTranscriptModel.self, PodcastInfoModel.self, PodcastEpisodeModel.self])
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [configuration])
         // TranscriptStore.shared is a process-wide singleton; point the REAL
         // singleton at this test container so production code (TranscriptStore.shared)
@@ -60,7 +60,7 @@ struct TranscriptStoreTests {
             imageURL: "",
             language: "en"
         )
-        let podcastModel = PodcastInfoModel(podcastInfo: podcastInfo, lastUpdated: Date())
+        let podcastModel = container.mainContext.insertPodcast(podcastInfo)
 
         let searchVM = TranscriptSearchViewModel()
         await searchVM.performSearch(query: "unique searchable", podcasts: [podcastModel])
@@ -70,7 +70,7 @@ struct TranscriptStoreTests {
     @Test("TranscriptStore: save/load, translations, regeneration, and delete")
     func fullLifecycle() throws {
         let schema = Schema([EpisodeTranscriptModel.self, EpisodeDownloadModel.self])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [configuration])
         let store = TranscriptStore()
         store.setModelContainer(container)

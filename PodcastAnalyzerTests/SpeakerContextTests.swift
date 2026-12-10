@@ -187,8 +187,8 @@ struct PodcastPeoplePersistenceTests {
     @Test("A show with credited people round-trips through the store")
     func peopleRoundTrip() throws {
         let container = try ModelContainer(
-            for: PodcastInfoModel.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+            for: PodcastInfoModel.self, PodcastEpisodeModel.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
         let context = container.mainContext
 
@@ -218,8 +218,8 @@ struct PodcastPeoplePersistenceTests {
     @Test("A show with no credits stores nothing and still reads back")
     func noPeopleRoundTrip() throws {
         let container = try ModelContainer(
-            for: PodcastInfoModel.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+            for: PodcastInfoModel.self, PodcastEpisodeModel.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
         let context = container.mainContext
         let info = PodcastInfo(

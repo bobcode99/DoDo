@@ -11,9 +11,9 @@ struct WatchLibraryBuilderTests {
 
   @Test("Up Next leads, then each chosen show's newest unplayed, then Saved, each episode once")
   func snapshotOrderAndFilters() throws {
-    let schema = Schema([PodcastInfoModel.self, EpisodeDownloadModel.self])
+    let schema = Schema([PodcastInfoModel.self, PodcastEpisodeModel.self, EpisodeDownloadModel.self])
     let container = try ModelContainer(
-      for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
+      for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)])
     let context = container.mainContext
     let defaults = try #require(UserDefaults(suiteName: "WatchLibraryBuilderTests"))
     defaults.removePersistentDomain(forName: "WatchLibraryBuilderTests")
@@ -23,19 +23,15 @@ struct WatchLibraryBuilderTests {
     let episodes = ["E3", "E2", "E1"].map {
       PodcastEpisodeInfo(title: $0, audioURL: "https://example.com/\($0).mp3")
     }
-    let show = PodcastInfoModel(
-      podcastInfo: PodcastInfo(
+    let show = context.insertPodcast(
+      PodcastInfo(
         title: "Show", description: nil, episodes: episodes,
-        rssUrl: "https://example.com/feed.xml", imageURL: "", language: "en"),
-      lastUpdated: .now, isSubscribed: true)
+        rssUrl: "https://example.com/feed.xml", imageURL: "", language: "en"))
     show.watchEpisodeCount = 2
-    context.insert(show)
-    let unchosen = PodcastInfoModel(
-      podcastInfo: PodcastInfo(
+    context.insertPodcast(
+      PodcastInfo(
         title: "Other", description: nil, episodes: [PodcastEpisodeInfo(title: "X", audioURL: "https://example.com/x.mp3")],
-        rssUrl: "https://example.com/other.xml", imageURL: "", language: "en"),
-      lastUpdated: .now, isSubscribed: true)
-    context.insert(unchosen)
+        rssUrl: "https://example.com/other.xml", imageURL: "", language: "en"))
     context.insert(
       EpisodeDownloadModel(episodeTitle: "E3", podcastTitle: "Show", audioURL: "https://example.com/E3.mp3", isCompleted: true))
     context.insert(

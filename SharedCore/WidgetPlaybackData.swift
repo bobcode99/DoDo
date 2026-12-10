@@ -19,6 +19,9 @@ nonisolated struct WidgetPlaybackData: Codable, Sendable {
   let duration: TimeInterval
   let isPlaying: Bool
   let lastUpdated: Date
+  /// When `currentTime` was reached, if that is older than `lastUpdated`: a
+  /// paused phone resends the same spot long after it was listened to.
+  var positionDate: Date?
 
   /// Progress as a value from 0.0 to 1.0
   var progress: Double {

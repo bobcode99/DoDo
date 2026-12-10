@@ -80,8 +80,7 @@ final class PodcastSubscriptionViewModel {
         }
 
         // Create new subscription
-        let model = PodcastInfoModel(podcastInfo: podcastInfo, lastUpdated: Date.now, isSubscribed: true)
-        context.insert(model)
+        let model = context.insertPodcast(podcastInfo)
         try context.save()
         SubscriptionSyncCoordinator.shared.sync(from: model)
 

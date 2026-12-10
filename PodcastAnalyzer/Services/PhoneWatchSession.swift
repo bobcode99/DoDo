@@ -151,7 +151,8 @@ final class PhoneWatchSession: NSObject {
         currentTime: manager.currentTime,
         duration: manager.duration,
         isPlaying: manager.isPlaying,
-        lastUpdated: Date()
+        lastUpdated: Date(),
+        positionDate: manager.pausedPositionDate
       ),
       force: true
     )

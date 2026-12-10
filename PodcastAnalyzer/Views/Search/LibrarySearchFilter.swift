@@ -18,9 +18,8 @@ struct LibrarySearchEpisode {
 
 enum LibrarySearchFilter {
     /// Episodes whose title or description contains `query`, in show order.
-    /// Takes the decoded infos, not the models: reading `podcastInfo`
-    /// re-materializes the whole episode array, so the caller binds it once
-    /// per show instead of per match — this runs on every keystroke.
+    /// This runs on every keystroke, so the caller passes only the episodes the
+    /// store already matched, not whole catalogs.
     static func episodes(in shows: [PodcastInfo], matching query: String) -> [LibrarySearchEpisode] {
         guard !query.isEmpty else { return [] }
         return shows.flatMap { info in

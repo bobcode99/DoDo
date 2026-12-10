@@ -551,14 +551,14 @@ final class DownloadManager {
         predicate: #Predicate { $0.title == podcastTitle }
       )
       let podcast = try? context.fetch(podcastDescriptor).first
-      let episode = podcast?.podcastInfo.episodes.first { $0.title == episodeTitle }
+      let episode = podcast?.episode(titled: episodeTitle)
       model = EpisodeDownloadModel(
         episodeTitle: episodeTitle,
         podcastTitle: podcastTitle,
         audioURL: episode?.audioURL ?? audioURL ?? "",
         localAudioPath: localPath,
         downloadedDate: Date(),
-        imageURL: episode?.imageURL ?? podcast?.podcastInfo.imageURL,
+        imageURL: episode?.imageURL ?? podcast?.imageURL,
         pubDate: episode?.pubDate
       )
       context.insert(model)

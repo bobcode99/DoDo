@@ -277,9 +277,7 @@ struct MacSearchView: View {
     do {
       let rssService = PodcastRssService()
       let podcastInfo = try await rssService.fetchPodcast(from: feedUrl)
-      let podcastInfoModel = PodcastInfoModel(podcastInfo: podcastInfo, lastUpdated: Date.now)
-
-      modelContext.insert(podcastInfoModel)
+      let podcastInfoModel = modelContext.insertPodcast(podcastInfo)
       modelContext.saveOrLog()
       SubscriptionSyncCoordinator.shared.sync(from: podcastInfoModel)
     } catch {
@@ -300,22 +298,14 @@ struct MacSearchView: View {
     var results: [LibraryEpisodeMatch] = []
 
     for podcast in subscribedPodcasts {
-      // Bind the blob once per podcast; it was being re-read four times for
-      // every match.
-      let info = podcast.podcastInfo
-      let matchingEpisodes = info.episodes.filter { episode in
-        episode.title.localizedStandardContains(query) ||
-        (episode.podcastEpisodeDescription?.localizedStandardContains(query) ?? false)
-      }
-
-      for episode in matchingEpisodes {
-        let uniqueId = "\(info.title)\u{1F}\(episode.title)"
+      for episode in podcast.episodes(matching: query) {
+        let uniqueId = "\(podcast.title)\u{1F}\(episode.title)"
         results.append((
           uniqueId: uniqueId,
           episode: episode,
-          podcastTitle: info.title,
-          podcastImageURL: info.imageURL,
-          podcastLanguage: info.language
+          podcastTitle: podcast.title,
+          podcastImageURL: podcast.imageURL,
+          podcastLanguage: podcast.feedLanguage
         ))
       }
     }

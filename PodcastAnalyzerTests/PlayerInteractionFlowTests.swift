@@ -220,6 +220,67 @@ struct PlayerInteractionFlowTests {
         #expect(abs(manager.playbackRate - 1.5) < 0.0001)
     }
 
+    // MARK: - Progress from another device
+
+    /// Merges a newer synced row for "Episode 1" while it is loaded at 3:00.
+    /// Returns the container too: the coordinator only holds its context.
+    private func mergeFromWatch(
+        position: TimeInterval, completed: Bool = false
+    ) throws -> (coordinator: PlaybackProgressSyncCoordinator, container: ModelContainer) {
+        let schema = Schema([EpisodeDownloadModel.self, PlaybackProgressModel.self])
+        let container = try ModelContainer(
+            for: schema,
+            configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)])
+        let coordinator = PlaybackProgressSyncCoordinator()
+        coordinator.setModelContainer(container)
+        container.mainContext.insert(PlaybackProgressModel(
+            id: episode().id, lastPlaybackPosition: position, duration: 1800, isCompleted: completed,
+            updatedAt: .now, deviceName: "Apple Watch"))
+        coordinator.mergeIncomingChanges()
+        return (coordinator, container)
+    }
+
+    @Test("Listening on the watch moves the episode paused here, and tells Home once")
+    func watchProgressMovesPausedEpisode() throws {
+        let reset = stageRestoredEpisode(episode(), playerDuration: 1800, currentTime: 180)
+        defer { reset() }
+
+        let (coordinator, container) = try mergeFromWatch(position: 900)
+
+        #expect(AudioManager.shared.currentTime == 900)
+        #expect(coordinator.mergeCount == 1)
+        withExtendedLifetime(container) { coordinator.mergeIncomingChanges() }
+        #expect(coordinator.mergeCount == 1, "nothing new, so Home has nothing to reload")
+    }
+
+    @Test("Finishing on the watch makes Play here start over")
+    func watchCompletionRestartsPausedEpisode() throws {
+        let reset = stageRestoredEpisode(episode(), playerDuration: 1800, currentTime: 180)
+        defer { reset() }
+        _ = try mergeFromWatch(position: 1790, completed: true)
+        #expect(AudioManager.shared.currentTime == 0)
+    }
+
+    @Test("Hearing the same spot on the watch counts as listening just now")
+    func watchListenAtSameSpotRestartsPauseClock() throws {
+        let reset = stageRestoredEpisode(episode(), playerDuration: 1800, currentTime: 180)
+        defer { reset() }
+        let previousPausedAt = AudioManager.shared.pausedAt
+        defer { AudioManager.shared.pausedAt = previousPausedAt }
+        AudioManager.shared.pausedAt = .distantPast
+        _ = try mergeFromWatch(position: 180.5)
+        #expect(AudioManager.shared.pausedAt.map { $0 > .now.addingTimeInterval(-60) } == true)
+    }
+
+    @Test("Synced progress never moves an episode that is playing here")
+    func watchProgressLeavesPlayingEpisode() throws {
+        let reset = stageRestoredEpisode(episode(), playerDuration: 1800, currentTime: 180)
+        defer { reset() }
+        AudioManager.shared.isPlaying = true
+        _ = try mergeFromWatch(position: 900)
+        #expect(AudioManager.shared.currentTime == 180)
+    }
+
     // MARK: - Queue
 
     /// Queue mutations write through `PlaybackStateCoordinator.shared`. Point it
@@ -227,7 +288,7 @@ struct PlayerInteractionFlowTests {
     /// and put back whatever was there.
     private func withQueueStore(_ body: (PlaybackStateCoordinator) throws -> Void) throws {
         let schema = Schema([QueueItemModel.self, EpisodeDownloadModel.self])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [configuration])
         let previous = PlaybackStateCoordinator.shared
         defer { PlaybackStateCoordinator.shared = previous }
@@ -319,7 +380,7 @@ struct PlayerInteractionFlowTests {
         defer { PlaybackStateCoordinator.shared = previous }
         let schema = Schema([QueueItemModel.self, EpisodeDownloadModel.self])
         let container = try ModelContainer(
-            for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
+            for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)])
         PlaybackStateCoordinator.shared = PlaybackStateCoordinator(modelContext: container.mainContext)
 
         _ = try await intent.perform()

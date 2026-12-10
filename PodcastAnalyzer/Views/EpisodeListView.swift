@@ -353,8 +353,7 @@ struct EpisodeListView: View {
       let info = try await RSSCacheService.shared.fetchPodcast(from: feedUrl)
 
       // Persist to SwiftData with isSubscribed = false (browsed podcast)
-      let model = PodcastInfoModel(podcastInfo: info, lastUpdated: Date.now, isSubscribed: false)
-      modelContext.insert(model)
+      let model = modelContext.insertPodcast(info, isSubscribed: false)
       try modelContext.save()
 
       self.podcastModel = model
@@ -965,23 +964,19 @@ extension EpisodeListView {
 
     // `lastUpdated: .now` keeps `refreshPodcast()` inside its 30-minute
     // staleness guard, so the preview never reaches for the network.
-    static let subscribed = PodcastInfoModel(podcastInfo: info, lastUpdated: .now)
-    static let unsubscribed = PodcastInfoModel(
-      podcastInfo: info, lastUpdated: .now, isSubscribed: false)
+    static let subscribed = container.mainContext.insertPodcast(info)
+    static let unsubscribed = container.mainContext.insertPodcast(info, isSubscribed: false)
 
     // The view model fetches downloads, transcripts, and analyses alongside the
-    // podcast, so all four belong in the schema — a container that only knows
+    // podcast and its episodes, so all five belong in the schema — a container that only knows
     // PodcastInfoModel makes those fetches fail.
     static let container: ModelContainer = {
       do {
-        let container = try ModelContainer(
-          for: PodcastInfoModel.self, EpisodeDownloadModel.self,
+        return try ModelContainer(
+          for: PodcastInfoModel.self, PodcastEpisodeModel.self, EpisodeDownloadModel.self,
           EpisodeTranscriptModel.self, EpisodeAIAnalysis.self,
-          configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+          configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
-        container.mainContext.insert(subscribed)
-        container.mainContext.insert(unsubscribed)
-        return container
       } catch {
         fatalError("Preview container failed to build: \(error)")
       }

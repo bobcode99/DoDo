@@ -53,6 +53,7 @@ struct PodcastAnalyzerApp: App {
   let sharedModelContainer: ModelContainer = {
     let fullSchema = Schema([
       PodcastInfoModel.self,
+      PodcastEpisodeModel.self,
       EpisodeDownloadModel.self,
       EpisodeAIAnalysis.self,
       QueueItemModel.self,
@@ -80,6 +81,7 @@ struct PodcastAnalyzerApp: App {
       "local",
       Schema([
         PodcastInfoModel.self,
+        PodcastEpisodeModel.self,
         EpisodeDownloadModel.self,
         EpisodeTranscriptModel.self,
       ]),
@@ -110,6 +112,13 @@ struct PodcastAnalyzerApp: App {
     do {
       return try ModelContainer(for: fullSchema, configurations: [localConfiguration, cloudConfiguration])
     } catch {
+      // Upgrading the store needs about twice its size in free space. On a full
+      // disk, stop and keep the library; the next launch tries again.
+      let free = try? localConfiguration.url.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity
+      if !isHostingTests, let free, free < 500_000_000 {
+        fatalError("Not enough space to open the library: \(error)")
+      }
+
       // The project intentionally ships no schema migrations — a schema change
       // is allowed to reset the local store (see CLAUDE.md). Rather than brick
       // the app on a migration failure, move the incompatible stores (and their
@@ -149,6 +158,8 @@ struct PodcastAnalyzerApp: App {
   }()
 
   init() {
+    EpisodeRowMigration.run(in: sharedModelContainer.mainContext)
+
     // Configure Nuke image pipeline with persistent data cache
     configureImagePipeline()
 
@@ -324,6 +335,7 @@ struct PodcastAnalyzerApp: App {
         NotificationInbox.shared.syncBadge()
         // Force widget to re-read latest playback data every time app becomes active
         WidgetCenter.shared.reloadAllTimelines()
+        TranscriptManager.shared.resumeRunningInBackground()
         // Start foreground sync
         if BackgroundSyncManager.shared.isBackgroundSyncEnabled {
           BackgroundSyncManager.shared.startForegroundSync()

@@ -207,6 +207,7 @@ private struct TranscriptJobRow: View {
     case .retry:
       Button("Retry", systemImage: "arrow.clockwise.circle.fill") {
         manager.retry(job)
+        manager.keepRunningInBackground()
       }
       .labelStyle(.iconOnly)
       .buttonStyle(.plain)
@@ -365,14 +366,10 @@ private struct TranscriptJobEpisodeDestination: View {
     _podcasts = Query(filter: #Predicate<PodcastInfoModel> { $0.title == title })
   }
 
-  /// Binds `podcastInfo` once — it used to be read six times in `body`, and
-  /// each read re-materializes the podcast's whole episode array.
   private var resolved: (info: PodcastInfo, episode: PodcastEpisodeInfo)? {
-    guard let podcast = podcasts.first else { return nil }
-    let info = podcast.podcastInfo
-    guard let episode = info.episodes.first(where: { $0.title == route.episodeTitle })
+    guard let podcast = podcasts.first, let episode = podcast.episode(titled: route.episodeTitle)
     else { return nil }
-    return (info, episode)
+    return (podcast.podcastInfo(with: []), episode)
   }
 
   var body: some View {

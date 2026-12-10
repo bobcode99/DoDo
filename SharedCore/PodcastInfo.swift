@@ -49,7 +49,18 @@ public struct PodcastInfo: Sendable, Identifiable {
     people: [PodcastPerson] = [],
     episodePeople: [String: [PodcastPerson]] = [:]
   ) {
-    self.peopleJSON = PodcastPeoplePayload(show: people, episodes: episodePeople).encoded
+    self.init(
+      title: title, description: description, episodes: episodes, rssUrl: rssUrl,
+      imageURL: imageURL, language: language, author: author, category: category,
+      peopleJSON: PodcastPeoplePayload(show: people, episodes: episodePeople).encoded
+    )
+  }
+
+  nonisolated init(
+    title: String, description: String?, episodes: [PodcastEpisodeInfo], rssUrl: String,
+    imageURL: String, language: String, author: String?, category: String?, peopleJSON: String?
+  ) {
+    self.peopleJSON = peopleJSON
     self.id = rssUrl  // Use RSS URL as unique ID
     self.title = title
     self.podcastInfoDescription = description
@@ -64,6 +75,57 @@ public struct PodcastInfo: Sendable, Identifiable {
 
 // MARK: - Episode Merge
 
+/// Tells which entries of a show's episode lists are the same episode: same
+/// GUID, else same audio URL, else same title.
+///
+/// Some feeds give every item one GUID. A value that repeats inside a list can't
+/// tell episodes apart, so there the title and date count too, and the audio URL
+/// only when those repeat as well: ad servers change it between fetches. Build
+/// one from all the lists being compared, so each side uses the same rule.
+nonisolated struct EpisodeIdentity {
+  private let repeated: Set<String>
+  private let repeatedWithDate: Set<String>
+
+  init(_ lists: [PodcastEpisodeInfo]...) {
+    repeated = Self.repeats(in: lists, of: Self.value)
+    repeatedWithDate = Self.repeats(in: lists, of: Self.dated)
+  }
+
+  func key(_ episode: PodcastEpisodeInfo) -> String {
+    let value = Self.value(episode)
+    guard repeated.contains(value) else { return value }
+    let dated = Self.dated(episode)
+    guard repeatedWithDate.contains(dated) else { return dated }
+    return dated + "\u{1F}" + (episode.audioURL ?? "")
+  }
+
+  private static func repeats(
+    in lists: [[PodcastEpisodeInfo]], of id: (PodcastEpisodeInfo) -> String
+  ) -> Set<String> {
+    var repeats: Set<String> = []
+    for list in lists {
+      var seen: Set<String> = []
+      for episode in list {
+        let key = id(episode)
+        if !seen.insert(key).inserted { repeats.insert(key) }
+      }
+    }
+    return repeats
+  }
+
+  private static func dated(_ episode: PodcastEpisodeInfo) -> String {
+    let date = episode.pubDate.map { String($0.timeIntervalSince1970) } ?? ""
+    return [value(episode), episode.title, date].joined(separator: "\u{1F}")
+  }
+
+  private static func value(_ episode: PodcastEpisodeInfo) -> String {
+    for candidate in [episode.guid, episode.audioURL] {
+      if let candidate, !candidate.allSatisfy(\.isWhitespace) { return candidate }
+    }
+    return episode.title
+  }
+}
+
 extension PodcastInfo {
   /// Returns a new PodcastInfo whose episode list is the union of:
   ///   1. All episodes from `updated` (current RSS snapshot, de-duplicated)
@@ -72,12 +134,13 @@ extension PodcastInfo {
   ///      in `preservedKeys` — meaning the user downloaded, starred, or played them.
   ///
   /// This prevents episodes from silently vanishing when a feed trims its backlog.
-  func merging(updatedFrom updated: PodcastInfo, preservedKeys: Set<String>) -> PodcastInfo {
-    let newRSSKeys = Set(updated.episodes.map { $0.guid ?? $0.audioURL ?? $0.title })
+  nonisolated func merging(updatedFrom updated: PodcastInfo, preservedKeys: Set<String>) -> PodcastInfo {
+    let identity = EpisodeIdentity(episodes, updated.episodes)
+    let newRSSKeys = Set(updated.episodes.map(identity.key))
 
     let orphanedUserEpisodes = episodes.filter { ep in
       // Skip if the episode is still in the new RSS (it's already included).
-      guard !newRSSKeys.contains(ep.guid ?? ep.audioURL ?? ep.title) else { return false }
+      guard !newRSSKeys.contains(identity.key(ep)) else { return false }
       // Keep only if the user has touched it (download, star, playback).
       let modelKey = "\(updated.title)\u{1F}\(ep.title)"
       return preservedKeys.contains(modelKey)

@@ -348,7 +348,7 @@ extension DataManagementView {
       let descriptor = FetchDescriptor<PodcastInfoModel>(
         predicate: #Predicate { $0.isSubscribed == true }
       )
-      let podcasts = try modelContext.fetch(descriptor).map { $0.podcastInfo }
+      let podcasts = try modelContext.fetch(descriptor).map { $0.podcastInfo(with: []) }
       shareItem = try shareableFile(OPMLParser.export(podcasts: podcasts), named: "subscriptions.opml")
     } catch {
       actionError = error.localizedDescription

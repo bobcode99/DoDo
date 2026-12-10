@@ -251,6 +251,8 @@ class TranscriptManager {
         enqueue(
           episode: item.episode, podcastTitle: item.podcastTitle,
           localPath: localPath, language: language, engine: engine)
+        // The sheet asked before this job existed; a running task ignores this.
+        keepRunningInBackground()
       }
     }
   }

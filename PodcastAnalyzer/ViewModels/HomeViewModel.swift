@@ -153,6 +153,8 @@ final class HomeViewModel {
   /// Queue contents at the last Up Next reload. Compared by id list so a
   /// reorder counts as a change but an unrelated player tick does not.
   private var lastQueueIds: [String] = []
+  /// `PlaybackProgressSyncCoordinator.mergeCount` at the last Up Next reload.
+  @ObservationIgnored private var lastMergeCount = 0
 
   // Use Unit Separator (U+001F) as delimiter
   private static let episodeKeyDelimiter = "\u{1F}"
@@ -239,7 +241,8 @@ final class HomeViewModel {
     // Observers are started lazily in restartObserversIfNeeded() (called from setModelContext),
     // so they survive tab-switch cleanup/onAppear cycles without creating duplicates.
 
-    // Refresh Up Next when the currently playing episode or the queue changes
+    // Refresh Up Next when the currently playing episode or the queue changes,
+    // or when progress arrives from another device
     startCurrentEpisodeObserver()
   }
 
@@ -247,14 +250,19 @@ final class HomeViewModel {
     withObservationTracking {
       _ = AudioManager.shared.currentEpisode
       _ = AudioManager.shared.queue
+      _ = PlaybackProgressSyncCoordinator.shared.mergeCount
     } onChange: { [weak self] in
       Task { @MainActor [weak self] in
         guard let self else { return }
         let newId = AudioManager.shared.currentEpisode?.id
         let newQueueIds = AudioManager.shared.queue.map(\.id)
-        if newId != self.lastCurrentEpisodeId || newQueueIds != self.lastQueueIds {
+        let newMergeCount = PlaybackProgressSyncCoordinator.shared.mergeCount
+        if newId != self.lastCurrentEpisodeId || newQueueIds != self.lastQueueIds
+          || newMergeCount != self.lastMergeCount
+        {
           self.lastCurrentEpisodeId = newId
           self.lastQueueIds = newQueueIds
+          self.lastMergeCount = newMergeCount
           await self.loadUpNextEpisodes()
         }
         // Re-register for next change
@@ -449,7 +457,9 @@ extension HomeViewModel {
     // Compute per-podcast aggregates for UpNextSuggestionEngine signals
     var podcastPlayCounts: [String: Int] = [:]
     var podcastRecentPlayDates: [String: Date] = [:]
+    var startedTitles: [String: Set<String>] = [:]
     for model in allModels {
+      startedTitles[model.podcastTitle, default: []].insert(model.episodeTitle)
       podcastPlayCounts[model.podcastTitle, default: 0] += model.playCount
       if let playedDate = model.lastPlayedDate {
         if let existing = podcastRecentPlayDates[model.podcastTitle] {
@@ -464,13 +474,18 @@ extension HomeViewModel {
     var inputs: [EpisodeInput] = []
 
     for podcastModel in podcastInfoModelList {
-      // One decode per podcast; the fields below are read per episode.
-      let info = podcastModel.podcastInfo
-      let podcastTitle = info.title
+      let podcastTitle = podcastModel.title
       var unstartedCount = 0
       let maxUnstarted = 10
 
-      for episode in info.episodes {
+      // Enough of the newest to find ten unstarted ones, plus any older
+      // episode with saved state, which may be in progress.
+      let started = startedTitles[podcastTitle] ?? []
+      let newest = podcastModel.latestEpisodes(maxUnstarted + started.count)
+      let older = started.subtracting(newest.map(\.title))
+      let episodes = older.isEmpty ? newest : newest + podcastModel.episodes(titled: older)
+
+      for episode in episodes {
         let key = Self.makeEpisodeKey(podcastTitle: podcastTitle, episodeTitle: episode.title)
         let model = modelsByKey[key]
 
@@ -485,8 +500,8 @@ extension HomeViewModel {
         let libraryEpisode = LibraryEpisode(
           id: key,
           podcastTitle: podcastTitle,
-          imageURL: episode.imageURL ?? info.imageURL,
-          language: info.language,
+          imageURL: episode.imageURL ?? podcastModel.imageURL,
+          language: podcastModel.feedLanguage,
           episodeInfo: episode,
           isStarred: model?.isStarred ?? false,
           isDownloaded: Self.hasLocalAudioFile(model?.localAudioPath),
@@ -941,8 +956,7 @@ extension HomeViewModel {
       return
     }
 
-    let model = PodcastInfoModel(podcastInfo: podcastInfo, lastUpdated: Date.now, isSubscribed: true)
-    context.insert(model)
+    let model = context.insertPodcast(podcastInfo)
     try context.save()
     SubscriptionSyncCoordinator.shared.sync(from: model)
     podcastInfoModelList.insert(model, at: 0)

@@ -232,7 +232,7 @@ final class EpisodeDetailViewModel {
     let descriptor = FetchDescriptor<PodcastInfoModel>(
       predicate: #Predicate { $0.title == title }
     )
-    if let lang = (try? context.fetch(descriptor))?.first?.podcastInfo.language,
+    if let lang = (try? context.fetch(descriptor))?.first?.feedLanguage,
        !lang.isEmpty { return lang }
     return nil
   }

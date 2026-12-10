@@ -150,12 +150,12 @@ final class MCPDataGateway {
     let models = try modelContext.fetch(descriptor)
     return models.map { model in
       MCPPodcastDTO(
-        title: model.podcastInfo.title,
-        language: model.podcastInfo.language,
-        description: model.podcastInfo.podcastInfoDescription,
-        imageURL: model.podcastInfo.imageURL,
-        rssURL: model.podcastInfo.rssUrl,
-        episodeCount: model.podcastInfo.episodes.count,
+        title: model.title,
+        language: model.feedLanguage,
+        description: model.feedDescription,
+        imageURL: model.imageURL,
+        rssURL: model.rssUrl,
+        episodeCount: model.episodeCount,
         lastUpdated: model.lastUpdated,
         dateAdded: model.dateAdded,
         autoTranscribeEnabled: model.autoTranscribeNewEpisodes
@@ -168,12 +168,12 @@ final class MCPDataGateway {
   func getPodcast(title: String) async throws -> (podcast: MCPPodcastDTO, recentEpisodes: [MCPEpisodeStubDTO]) {
     let model = try fetchPodcast(title: title)
     let dto = MCPPodcastDTO(
-      title: model.podcastInfo.title,
-      language: model.podcastInfo.language,
-      description: model.podcastInfo.podcastInfoDescription,
-      imageURL: model.podcastInfo.imageURL,
-      rssURL: model.podcastInfo.rssUrl,
-      episodeCount: model.podcastInfo.episodes.count,
+      title: model.title,
+      language: model.feedLanguage,
+      description: model.feedDescription,
+      imageURL: model.imageURL,
+      rssURL: model.rssUrl,
+      episodeCount: model.episodeCount,
       lastUpdated: model.lastUpdated,
       dateAdded: model.dateAdded,
       autoTranscribeEnabled: model.autoTranscribeNewEpisodes
@@ -183,7 +183,7 @@ final class MCPDataGateway {
     }
     var recent: [MCPEpisodeStubDTO] = []
     for episode in sorted.prefix(10) {
-      recent.append(await mapEpisodeStub(episode, podcastTitle: model.podcastInfo.title))
+      recent.append(await mapEpisodeStub(episode, podcastTitle: model.title))
     }
     return (dto, recent)
   }
@@ -219,7 +219,7 @@ final class MCPDataGateway {
 
   func getEpisode(podcastTitle: String, episodeTitle: String) async throws -> MCPEpisodeDetailDTO {
     let model = try fetchPodcast(title: podcastTitle)
-    guard let episode = model.podcastInfo.episodes.first(where: { $0.title == episodeTitle })
+    guard let episode = model.episode(titled: episodeTitle)
     else { throw MCPGatewayError.episodeNotFound(podcast: podcastTitle, episode: episodeTitle) }
     let download = try fetchDownload(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
     let hasTranscriptFlag = hasTranscript(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
@@ -230,7 +230,7 @@ final class MCPDataGateway {
       durationSeconds: episode.duration,
       description: episode.podcastEpisodeDescription,
       audioURL: episode.audioURL,
-      imageURL: episode.imageURL ?? model.podcastInfo.imageURL,
+      imageURL: episode.imageURL ?? model.imageURL,
       guid: episode.guid,
       hasTranscript: hasTranscriptFlag,
       hasAIAnalysis: hasAIAnalysis(podcastTitle: podcastTitle, episodeTitle: episodeTitle),
@@ -360,7 +360,7 @@ final class MCPDataGateway {
 
     // Look up audio path / URL.
     let model = try fetchPodcast(title: podcastTitle)
-    guard let episode = model.podcastInfo.episodes.first(where: { $0.title == episodeTitle })
+    guard let episode = model.episode(titled: episodeTitle)
     else { throw MCPGatewayError.episodeNotFound(podcast: podcastTitle, episode: episodeTitle) }
 
     let download = try fetchDownload(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
@@ -390,7 +390,7 @@ final class MCPDataGateway {
       podcastTitle: podcastTitle,
       audioPath: localPath,
       audioRemoteURL: remoteURL,
-      language: language ?? model.podcastInfo.language,
+      language: language ?? model.feedLanguage,
       engine: engine
     )
 

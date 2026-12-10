@@ -277,7 +277,7 @@ final class EpisodeListViewModel {
 
   init(podcastModel: PodcastInfoModel, initialFilter: EpisodeFilter = .all) {
     self.podcastModel = podcastModel
-    self.podcastInfo = podcastModel.podcastInfo  // decode once; cached for every read below
+    self.podcastInfo = podcastModel.podcastInfo  // load once; cached for every read below
     self.selectedFilter = initialFilter
     recomputeFilteredEpisodes()
     recomputePlayTarget()
@@ -592,8 +592,6 @@ final class EpisodeListViewModel {
         modelContext?.saveOrLog()
         return
       }
-      if let cacheHeader { podcastModel.httpCacheHeader = cacheHeader }
-
       // Merge instead of replace: episodes with user data that aged off the RSS feed
       // (downloaded, starred, played, or in-progress) are preserved.
       let preservedKeys: Set<String> = Set(
@@ -604,19 +602,20 @@ final class EpisodeListViewModel {
           }
           .map { key, _ in key }
       )
-      let merged = podcastInfo.merging(
+      let preview = podcastInfo.merging(
         updatedFrom: updatedPodcast, preservedKeys: preservedKeys)
 
       // Feeds that serve no ETag still re-serve the same episodes, which is the
-      // common case. Writing that back costs a whole-blob JSON encode plus a
-      // SwiftData save proportional to the backlog — skip it unless something
-      // the UI reads actually moved.
-      guard needsCategory || changed(from: podcastInfo, to: merged) else {
+      // common case. Writing that back compares every episode row of the show —
+      // skip it unless something the UI reads actually moved.
+      guard needsCategory || changed(from: podcastInfo, to: preview) else {
+        if let cacheHeader { podcastModel.httpCacheHeader = cacheHeader }
         modelContext?.saveOrLog()
         return
       }
 
-      podcastModel.applyPodcastInfo(merged)
+      let merged = try podcastModel.mergeFeed(updatedPodcast, preservedKeys: preservedKeys).merged
+      if let cacheHeader { podcastModel.httpCacheHeader = cacheHeader }
       podcastInfo = merged  // refresh the cache from the value we just built (no re-decode)
       statusSnapshotsBuilt = false  // episodes changed — re-scan status on next use
       recomputeFilteredEpisodes()
@@ -630,15 +629,14 @@ final class EpisodeListViewModel {
   /// Whether a merged snapshot differs from the one already on screen, by the
   /// fields this app renders. Episodes compare on the same identity the merge
   /// de-duplicates on, so a feed that only reworded a description is treated as
-  /// unchanged — that is the point: the alternative is rewriting the blob.
+  /// unchanged.
   private func changed(from current: PodcastInfo, to merged: PodcastInfo) -> Bool {
     if merged.title != current.title { return true }
     if merged.imageURL != current.imageURL { return true }
     if merged.podcastInfoDescription != current.podcastInfoDescription { return true }
     if merged.episodes.count != current.episodes.count { return true }
-    return zip(merged.episodes, current.episodes).contains { new, old in
-      (new.guid ?? new.audioURL ?? new.title) != (old.guid ?? old.audioURL ?? old.title)
-    }
+    let identity = EpisodeIdentity(merged.episodes, current.episodes)
+    return zip(merged.episodes, current.episodes).contains { identity.key($0) != identity.key($1) }
   }
 
   // MARK: - Episode Actions

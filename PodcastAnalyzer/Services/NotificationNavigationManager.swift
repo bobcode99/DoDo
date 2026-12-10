@@ -57,28 +57,17 @@ class NotificationNavigationManager {
         )
 
         guard let podcast = try? context.fetch(descriptor).first,
-              let episode = podcast.podcastInfo.episodes.first(where: { $0.title == episodeTitle }) else {
+              let episode = podcast.episode(titled: episodeTitle) else {
             return nil
         }
 
-        return (episode, podcast.podcastInfo.imageURL, "en")
+        return (episode, podcast.imageURL, "en")
     }
 
     /// Find episode by audio URL (for widget deep links)
     func findEpisodeByAudioURL(_ audioURL: String) -> (episode: PodcastEpisodeInfo, podcastTitle: String, imageURL: String?, language: String)? {
-        guard let context = modelContext else { return nil }
-
-        let descriptor = FetchDescriptor<PodcastInfoModel>()
-
-        guard let podcasts = try? context.fetch(descriptor) else { return nil }
-
-        for podcast in podcasts {
-            if let episode = podcast.podcastInfo.episodes.first(where: { $0.audioURL == audioURL }) {
-                return (episode, podcast.podcastInfo.title, podcast.podcastInfo.imageURL, podcast.podcastInfo.language)
-            }
-        }
-
-        return nil
+        guard let (podcast, episode) = try? modelContext?.podcastEpisode(audioURL: audioURL) else { return nil }
+        return (episode, podcast.title, podcast.imageURL, podcast.feedLanguage)
     }
 
     /// Navigate to episode from widget deep link

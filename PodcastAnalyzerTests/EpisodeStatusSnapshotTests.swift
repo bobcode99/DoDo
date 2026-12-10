@@ -23,7 +23,7 @@ struct EpisodeStatusSnapshotTests {
 
     private func makeContainer() throws -> ModelContainer {
         let schema = Schema([EpisodeTranscriptModel.self, EpisodeAIAnalysis.self])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, configurations: [configuration])
     }
 

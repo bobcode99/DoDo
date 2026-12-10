@@ -307,14 +307,14 @@ class BackgroundSyncManager {
             collect(result)
           }
 
-          let rssUrl = podcast.podcastInfo.rssUrl
+          let rssUrl = podcast.rssUrl
           // A 304 would never deliver a category to a row saved before them.
           let cachedHeader = podcast.feedCategory == nil ? nil : podcast.httpCacheHeader
 
           // Adaptive refresh: skip if we predict the feed won't update for at least 2 hours
           if skippingPredicted, let predicted = podcast.predictedNextReleaseDate,
              predicted.timeIntervalSinceNow > 2 * 3600 {
-            logger.info("Skipping \(podcast.podcastInfo.title) — next episode predicted at \(predicted)")
+            logger.info("Skipping \(podcast.title) — next episode predicted at \(predicted)")
             syncProgressCurrent += 1
             continue
           }
@@ -442,26 +442,13 @@ class BackgroundSyncManager {
     let podcast = podcasts[result.index]
 
     if let error = result.error {
-      logger.error("Failed to sync \(podcast.podcastInfo.title): \(error.localizedDescription, privacy: .public)")
+      logger.error("Failed to sync \(podcast.title): \(error.localizedDescription, privacy: .public)")
       return
-    }
-
-    // Save any new ETag/Last-Modified even if no new episodes
-    if let newHeader = result.cacheHeader {
-      podcast.httpCacheHeader = newHeader
     }
 
     guard let updatedPodcast = result.podcast else {
       // nil podcast with no error = HTTP 304 Not Modified — feed unchanged
       return
-    }
-
-    // Prefer GUID for dedup (most reliable), fall back to audioURL, then title
-    let existingKeys = Set(podcast.podcastInfo.episodes.map { ep in
-      ep.guid ?? ep.audioURL ?? ep.title
-    })
-    let newEpisodes = updatedPodcast.episodes.filter { ep in
-      !existingKeys.contains(ep.guid ?? ep.audioURL ?? ep.title)
     }
 
     // The conditional GET returned 200, so the feed content changed — apply the
@@ -470,8 +457,17 @@ class BackgroundSyncManager {
     // edited episodes) and left the release prediction stale.
     // Merge: RSS episodes + orphaned episodes the user has touched
     // (downloaded/starred/played) so they don't vanish when a feed trims its backlog.
-    let merged = podcast.podcastInfo.merging(updatedFrom: updatedPodcast, preservedKeys: episodesWithUserData)
-    podcast.applyPodcastInfo(merged)
+    let newEpisodes: [PodcastEpisodeInfo]
+    do {
+      newEpisodes = try podcast.mergeFeed(updatedPodcast, preservedKeys: episodesWithUserData).newEpisodes
+    } catch {
+      logger.error("Failed to store \(podcast.title): \(error.localizedDescription, privacy: .public)")
+      return
+    }
+    // Save any new ETag/Last-Modified even if no new episodes
+    if let newHeader = result.cacheHeader {
+      podcast.httpCacheHeader = newHeader
+    }
     podcast.lastUpdated = Date()
 
     // Update release schedule prediction from the latest episode pub dates

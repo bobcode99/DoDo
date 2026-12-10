@@ -50,7 +50,7 @@ final class WatchProgressStore {
     episode: WatchPlayableEpisode, now: Date = .now
   ) -> TimeInterval {
     guard let live, live.podcastTitle == episode.podcastTitle, live.episodeTitle == episode.title,
-      live.lastUpdated > savedAt ?? .distantPast
+      live.positionDate ?? live.lastUpdated > savedAt ?? .distantPast
     else { return saved }
     // Still playing there, so it has moved on since it was sent.
     let position = live.currentTime + (live.isPlaying ? now.timeIntervalSince(live.lastUpdated) : 0)

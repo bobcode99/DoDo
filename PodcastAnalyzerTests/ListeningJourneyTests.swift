@@ -20,7 +20,7 @@ struct ListeningJourneyTests {
 
     private func makeContainer() throws -> ModelContainer {
         let schema = Schema([EpisodeDownloadModel.self, QueueItemModel.self, PlaybackProgressModel.self])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, configurations: [configuration])
     }
 

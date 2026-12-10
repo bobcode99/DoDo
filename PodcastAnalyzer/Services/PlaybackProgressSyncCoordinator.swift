@@ -10,6 +10,7 @@
 
 import Foundation
 import CoreData
+import Observation
 import SwiftData
 import OSLog
 #if os(iOS)
@@ -44,6 +45,7 @@ nonisolated enum PlaybackProgressMerge {
 // MARK: - Coordinator
 
 @MainActor
+@Observable
 final class PlaybackProgressSyncCoordinator {
   static let shared = PlaybackProgressSyncCoordinator()
 
@@ -51,9 +53,13 @@ final class PlaybackProgressSyncCoordinator {
   private let minPushInterval: TimeInterval = 30
 
   private let logger = Logger(subsystem: "com.podcast.analyzer", category: "PlaybackProgressSync")
-  private var context: ModelContext?
-  private var remoteChangeObserver: NSObjectProtocol?
-  private var lastPushedAt: [String: Date] = [:]
+  @ObservationIgnored private var context: ModelContext?
+  @ObservationIgnored private var remoteChangeObserver: NSObjectProtocol?
+  @ObservationIgnored private var lastPushedAt: [String: Date] = [:]
+
+  /// Goes up when progress from another device lands. Home watches it: its Up
+  /// Next is a snapshot, not live rows.
+  private(set) var mergeCount = 0
 
   private static let deviceName: String = {
     #if os(iOS)
@@ -140,7 +146,7 @@ final class PlaybackProgressSyncCoordinator {
     guard let context else { return }
     do {
       let progressRows = try context.fetch(FetchDescriptor<PlaybackProgressModel>())
-      var didChange = false
+      var applied: [PlaybackProgressModel] = []
       for row in progressRows {
         let id = row.id
         let localDescriptor = FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.id == id })
@@ -164,11 +170,16 @@ final class PlaybackProgressSyncCoordinator {
           remoteUpdatedAt: row.updatedAt, localUpdatedAt: localModel.progressUpdatedAt
         ) else { continue }
         apply(row, to: localModel)
-        didChange = true
+        applied.append(row)
       }
-      if didChange {
-        try context.save()
+      guard !applied.isEmpty else { return }
+      try context.save()
+      for row in applied {
+        // A finished episode starts over, as it does when played from a list.
+        AudioManager.shared.adoptSyncedPosition(
+          row.isCompleted ? 0 : row.lastPlaybackPosition, listenedAt: row.updatedAt, episodeID: row.id)
       }
+      mergeCount += 1
     } catch {
       logger.error("Failed to merge incoming playback progress: \(error.localizedDescription, privacy: .public)")
     }

@@ -134,6 +134,7 @@ struct TranscribeBackfillSheet: View {
     case .blocked: TranscriptManager.defaultEngine
     }
     TranscriptManager.shared.queueBatch(Array(items.prefix(selectedLimit)), engine: engine)
+    TranscriptManager.shared.keepRunningInBackground()
     dismiss()
   }
 }

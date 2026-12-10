@@ -23,8 +23,8 @@ struct SubscriptionSyncCoordinatorTests {
 
     @Test("Subscribing upserts a CloudKit row; unsubscribing removes it; detection reflects both")
     func subscribeAndUnsubscribeLifecycle() throws {
-        let schema = Schema([SubscribedPodcastModel.self, PodcastInfoModel.self])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let schema = Schema([SubscribedPodcastModel.self, PodcastInfoModel.self, PodcastEpisodeModel.self])
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [configuration])
         let coordinator = SubscriptionSyncCoordinator()
         coordinator.setModelContainer(container)
@@ -55,8 +55,8 @@ struct SubscriptionSyncCoordinatorTests {
 
     @Test("Multiple subscriptions all appear in cloudSubscriptionRSSURLs()")
     func multipleSubscriptions() throws {
-        let schema = Schema([SubscribedPodcastModel.self, PodcastInfoModel.self])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let schema = Schema([SubscribedPodcastModel.self, PodcastInfoModel.self, PodcastEpisodeModel.self])
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [configuration])
         let coordinator = SubscriptionSyncCoordinator()
         coordinator.setModelContainer(container)
@@ -79,8 +79,8 @@ struct SubscriptionSyncCoordinatorTests {
 
     @Test("A library subscribed before the synced store existed is backfilled on wiring")
     func backfillsPreexistingSubscriptions() throws {
-        let schema = Schema([SubscribedPodcastModel.self, PodcastInfoModel.self])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let schema = Schema([SubscribedPodcastModel.self, PodcastInfoModel.self, PodcastEpisodeModel.self])
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [configuration])
 
         // Stand in for a real library: rows already subscribed, and never
@@ -118,8 +118,8 @@ struct SubscriptionSyncCoordinatorTests {
 
     @Test("A feed publishing a newer episode moves latestEpisodeDate onto the mirrored row")
     func refreshCarriesLatestEpisodeDate() throws {
-        let schema = Schema([SubscribedPodcastModel.self, PodcastInfoModel.self])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let schema = Schema([SubscribedPodcastModel.self, PodcastInfoModel.self, PodcastEpisodeModel.self])
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [configuration])
         let context = container.mainContext
 

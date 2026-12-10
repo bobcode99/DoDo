@@ -213,6 +213,15 @@ struct ResumePositionTests {
         #expect(start == 920)
     }
 
+    @Test("The iPhone resending an old pause doesn't beat a newer listen on the watch")
+    func resentPauseLoses() {
+        var resent = live(180, playing: false, secondsAgo: 1)
+        resent.positionDate = now.addingTimeInterval(-3600)
+        let start = WatchProgressStore.resumePosition(
+            saved: 900, savedAt: now.addingTimeInterval(-60), live: resent, episode: episode, now: now)
+        #expect(start == 900)
+    }
+
     @Test("A newer listen on the watch, or another episode on the iPhone, keeps the saved position")
     func savedWinsOtherwise() {
         let older = WatchProgressStore.resumePosition(
