@@ -598,6 +598,12 @@ struct AppearanceSettingsScreen: View {
   @AppStorage(AppAccentColorDefaults.key) private var accentRaw = ""
   @AppStorage(AppThemeDefaults.key) private var themeRaw = AppTheme.system.rawValue
 
+  #if os(iOS)
+  /// nil is the primary icon. Other names are the Icon Composer files in the
+  /// app target's Alternate App Icon Sets build setting.
+  @State private var appIcon = UIApplication.shared.alternateIconName
+  #endif
+
   private var accentColor: Color {
     AppAccentColorDefaults.decode(accentRaw) ?? .accentColor
   }
@@ -621,6 +627,59 @@ struct AppearanceSettingsScreen: View {
       Text("System follows your device's Light/Dark setting.")
     }
   }
+
+  // MARK: - App icon
+
+  #if os(iOS)
+  private var appIconSection: some View {
+    Section("App Icon") {
+      HStack(spacing: 28) {
+        appIconOption("Illustration", preview: "IconIllustration", name: nil)
+        appIconOption("Photo", preview: "IconPhoto", name: "dodo-real")
+      }
+      .padding(.vertical, 6)
+    }
+  }
+
+  /// `preview` is an image exported from the icon's Icon Composer file: the
+  /// system doesn't hand out the icon it renders.
+  private func appIconOption(_ title: LocalizedStringKey, preview: String, name: String?) -> some View {
+    let isSelected = appIcon == name
+    return Button {
+      selectAppIcon(name)
+    } label: {
+      VStack(spacing: 8) {
+        Image(preview)
+          .resizable()
+          .scaledToFit()
+          .frame(width: 64, height: 64)
+          .padding(4)
+          .overlay {
+            RoundedRectangle(cornerRadius: 19, style: .continuous)
+              .strokeBorder(isSelected ? accentColor : .clear, lineWidth: 3)
+          }
+        Text(title)
+          .font(.footnote)
+          .fontWeight(isSelected ? .semibold : .regular)
+          .foregroundStyle(isSelected ? .primary : .secondary)
+      }
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+
+  private func selectAppIcon(_ name: String?) {
+    guard name != UIApplication.shared.alternateIconName else { return }
+    appIcon = name
+    Task {
+      do {
+        try await UIApplication.shared.setAlternateIconName(name)
+      } catch {
+        appIcon = UIApplication.shared.alternateIconName
+      }
+    }
+  }
+  #endif
 
   // MARK: - Accent
 
@@ -676,6 +735,9 @@ struct AppearanceSettingsScreen: View {
     List {
       themeSection
       accentSection
+      #if os(iOS)
+      appIconSection
+      #endif
 
       Section {
         Toggle(isOn: Binding(

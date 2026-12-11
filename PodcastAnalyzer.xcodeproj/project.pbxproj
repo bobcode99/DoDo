@@ -23,6 +23,7 @@
 		5EA5D2302FF0000000000230 /* dodo.icon in Resources */ = {isa = PBXBuildFile; fileRef = ACDDA2632FD871880075A140 /* dodo.icon */; };
 		AA0000032ED303EC000ABAA0 /* WhisperKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000022ED303EC000ABAA0 /* WhisperKit */; };
 		AABB0003000000000000AABB /* MCP in Frameworks */ = {isa = PBXBuildFile; productRef = AABB0002000000000000AABB /* MCP */; };
+		AC1C0DE12FF0000000000001 /* dodo-real.icon in Resources */ = {isa = PBXBuildFile; fileRef = AC1C0DE02FF0000000000001 /* dodo-real.icon */; };
 		ACDDA2642FD871880075A140 /* dodo.icon in Resources */ = {isa = PBXBuildFile; fileRef = ACDDA2632FD871880075A140 /* dodo.icon */; };
 		CCDD0003000000000000CCDD /* Hummingbird in Frameworks */ = {isa = PBXBuildFile; productRef = CCDD0002000000000000CCDD /* Hummingbird */; };
 /* End PBXBuildFile section */
@@ -126,6 +127,7 @@
 		5EA5D0012FF0000000000001 /* OpenInDoDoExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = OpenInDoDoExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5EA5D1022FF0000000000102 /* DoDoWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DoDoWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5EA5D2022FF0000000000202 /* DoDoWatchWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DoDoWatchWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AC1C0DE02FF0000000000001 /* dodo-real.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "dodo-real.icon"; sourceTree = "<group>"; };
 		AC576B882F776FE9007B884A /* PodcastAnalyzer.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = PodcastAnalyzer.xctestplan; sourceTree = "<group>"; };
 		ACA3179830AE781B00ED2BFD /* DoDoWatchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DoDoWatchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		ACDDA2632FD871880075A140 /* dodo.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = dodo.icon; sourceTree = "<group>"; };
@@ -325,6 +327,7 @@
 				155164742ED374440015567A /* Frameworks */,
 				15ED5EEE2EC44BC6001B6CD7 /* Products */,
 				ACDDA2632FD871880075A140 /* dodo.icon */,
+				AC1C0DE02FF0000000000001 /* dodo-real.icon */,
 			);
 			sourceTree = "<group>";
 		};
@@ -620,6 +623,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				ACDDA2642FD871880075A140 /* dodo.icon in Resources */,
+				AC1C0DE12FF0000000000001 /* dodo-real.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -993,6 +997,7 @@
 		15ED5F112EC44BC9001B6CD7 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphone*]" = "dodo-real";
 				ASSETCATALOG_COMPILER_APPICON_NAME = dodo;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = PodcastAnalyzer/PodcastAnalyzer.entitlements;
@@ -1058,6 +1063,7 @@
 		15ED5F122EC44BC9001B6CD7 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphone*]" = "dodo-real";
 				ASSETCATALOG_COMPILER_APPICON_NAME = dodo;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = PodcastAnalyzer/PodcastAnalyzer.entitlements;

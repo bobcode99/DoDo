@@ -94,6 +94,5 @@ buildServer.json
 # Local only: vendored agent skills (reinstall from skills-lock.json), marketing drafts, scratch notes
 .agents/
 marketing/
-dodo-real.icon/
 promote-text.md
 xcode-warning-*.md

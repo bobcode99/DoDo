@@ -17,7 +17,7 @@ struct WelcomeOnboardingPage: View {
       VStack(spacing: 0) {
         Spacer()
 
-        Image("dodo-real")
+        Image("IconPhoto")
           .resizable()
           .scaledToFill()
           .frame(width: 116, height: 116)
