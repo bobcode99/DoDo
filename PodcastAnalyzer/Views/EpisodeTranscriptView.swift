@@ -6,10 +6,9 @@
 //   • Nav-bar toolbar items (search, display mode, transcript actions) are
 //     contributed via `.toolbar` so the host's translate + ellipsis menu
 //     merge naturally.
-//   • A slim TranscriptStatusStrip shows the reading language, auto-scroll
-//     state, and live search match counts.
-//   • The transcript ScrollView overlays a small "Jump to playing" icon pill
-//     that appears when the user pauses following while the episode plays.
+//   • A slim TranscriptStatusStrip shows the reading language.
+//   • Scrolling pauses auto-follow; a "Jump to playing" pill resumes it, and
+//     so does tapping a line.
 //
 
 import SwiftData
@@ -89,8 +88,8 @@ struct EpisodeTranscriptView: View {
     @State private var lastValidLiveTime: TimeInterval?
 
     /// Deadline that gates `.onChange(of: activeSentenceID)`'s auto-scroll. Set
-    /// whenever we kick off a programmatic scroll (Jump-to-Playing, search
-    /// match navigation, search-pick destination). While this is in the
+    /// whenever we kick off a programmatic scroll (Jump-to-Playing or the
+    /// search-pick destination). While this is in the
     /// future, sentence boundary advances do NOT re-fire `proxy.scrollTo` —
     /// otherwise the programmatic spring would be interrupted mid-flight by
     /// an `easeInOut` aimed at a newer sentence, the scroll would land
@@ -181,7 +180,6 @@ struct EpisodeTranscriptView: View {
             if viewModel.hasTranscript && !viewModel.transcript.isTranscriptProcessing {
                 TranscriptStatusStrip(
                     viewModel: viewModel,
-                    autoScrollEnabled: $autoScrollEnabled,
                     onShowTranslationPicker: onShowTranslationPicker,
                     onShowSubtitleSettings: onShowSubtitleSettings
                 )
@@ -275,10 +273,23 @@ struct EpisodeTranscriptView: View {
                 }
             }
         }
-        .alert("Copied", isPresented: $showCopySuccess) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Transcript copied to clipboard")
+        .overlay(alignment: .top) {
+            if showCopySuccess {
+                Label("Copied", systemImage: "checkmark")
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .glassEffect(.regular, in: .capsule)
+                    .padding(.top, 8)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: showCopySuccess)
+        .task(id: showCopySuccess) {
+            guard showCopySuccess else { return }
+            AccessibilityNotification.Announcement(String.appLocalized("Copied")).post()
+            try? await Task.sleep(for: .seconds(1.5))
+            showCopySuccess = false
         }
     }
 
@@ -301,7 +312,10 @@ struct EpisodeTranscriptView: View {
                 sentences: viewModel.transcript.transcriptSentences,
                 currentTime: currentTime,
                 searchQuery: viewModel.transcript.transcriptSearchQuery,
-                onSegmentTap: viewModel.transcript.seekToSegment,
+                onSegmentTap: { segment in
+                    autoScrollEnabled = true
+                    viewModel.transcript.seekToSegment(segment)
+                },
                 subtitleMode: viewModel.translation.effectiveDisplayMode,
                 flashedSentenceID: flashedSentenceID
             )
@@ -372,12 +386,10 @@ struct EpisodeTranscriptView: View {
                     proxy.scrollTo(id, anchor: .center)
                 }
             }
-            .onChange(of: viewModel.transcript.currentMatchIndex) { _, _ in
-                guard !viewModel.transcript.searchMatches.isEmpty else { return }
-                let matchId = viewModel.transcript.searchMatches[viewModel.transcript.currentMatchIndex].id
-                suppressAutoScrollUntil = Date.now.addingTimeInterval(0.4)
-                withAnimation(.easeInOut(duration: 0.3)) {
-                    proxy.scrollTo(matchId, anchor: .center)
+            .task {
+                // Open on the playing (or last listened) line, not the top.
+                if let id = activeSentenceID {
+                    proxy.scrollTo(id, anchor: .center)
                 }
             }
             .onChange(of: pendingSearchScrollTarget) { _, target in
@@ -409,8 +421,16 @@ struct EpisodeTranscriptView: View {
         // Scrolls so the engine config can't overflow up under the nav title
         // when it's taller than the space above the mini player.
         ScrollView {
-            EpisodeTranscriptStatusView(viewModel: viewModel)
-                .padding()
+            VStack(spacing: 16) {
+                EpisodeTranscriptStatusView(viewModel: viewModel)
+                if !viewModel.transcript.isTranscriptProcessing {
+                    Button("Import Subtitles (.srt)", systemImage: "square.and.arrow.down") {
+                        showSRTImporter = true
+                    }
+                    .font(.subheadline)
+                }
+            }
+            .padding()
         }
         .scrollBounceBehavior(.basedOnSize)
     }

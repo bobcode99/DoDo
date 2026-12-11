@@ -20,16 +20,6 @@ final class ExpandedPlayerViewModel {
   var isCompleted: Bool = false
   var podcastModel: PodcastInfoModel?
 
-  // Transcript properties (loaded from disk)
-  var hasTranscript: Bool = false
-  var transcriptSegments: [TranscriptSegment] = []
-  var transcriptSearchQuery: String = ""
-
-  /// Sentence grouping cached at load time so `FullTranscriptContent` doesn't
-  /// regroup on every body render. Recomputed in `loadTranscript` whenever
-  /// `transcriptSegments` is reassigned.
-  var groupedSentences: [TranscriptSentence] = []
-
   // Observable singletons — NOT @ObservationIgnored so SwiftUI can observe through them
   private let audioManager = AudioManager.shared
   private let downloadManager = DownloadManager.shared
@@ -42,13 +32,7 @@ final class ExpandedPlayerViewModel {
   private var shareTask: Task<Void, Never>?
 
   @ObservationIgnored
-  private var loadTranscriptTask: Task<Void, Never>?
-
-  @ObservationIgnored
   private var modelContext: ModelContext?
-
-  @ObservationIgnored
-  private var lastLoadedEpisodeId: String?
 
   @ObservationIgnored
   private var lastObservedEpisodeId: String?
@@ -121,7 +105,6 @@ final class ExpandedPlayerViewModel {
     lastObservedEpisodeId = currentId
     loadEpisodeState()
     loadPodcastModel()
-    loadTranscript()
   }
 
   // MARK: - SwiftData Loading
@@ -408,53 +391,9 @@ final class ExpandedPlayerViewModel {
     audioManager.moveInQueue(from: source, to: destination)
   }
 
-  // MARK: - Transcript
-
-  private func loadTranscript() {
-    guard let episode = audioManager.currentEpisode else {
-      hasTranscript = false
-      transcriptSegments = []
-      groupedSentences = []
-      return
-    }
-
-    // Avoid reloading if already loaded for this episode
-    let episodeId = episode.id
-    if lastLoadedEpisodeId == episodeId && !transcriptSegments.isEmpty {
-      return
-    }
-
-    loadTranscriptTask?.cancel()
-    loadTranscriptTask = Task {
-      if let segments = TranscriptStore.shared.loadSegments(
-        episodeTitle: episode.title, podcastTitle: episode.podcastTitle
-      ) {
-        self.hasTranscript = true
-        self.transcriptSegments = segments
-        self.groupedSentences = TranscriptGrouping.groupIntoSentences(
-          segments, hidingMusic: SubtitleSettingsManager.shared.hideMusicSections)
-        self.lastLoadedEpisodeId = episodeId
-      } else {
-        self.hasTranscript = false
-        self.transcriptSegments = []
-        self.groupedSentences = []
-      }
-    }
-  }
-
-  /// Seek to a specific transcript segment
-  func seekToSegment(_ segment: TranscriptSegment) {
-    audioManager.seek(to: segment.startTime)
-    if !isPlaying {
-      audioManager.resume()
-    }
-  }
-
   /// Clean up resources. Call this from onDisappear.
   func cleanup() {
     shareTask?.cancel()
     shareTask = nil
-    loadTranscriptTask?.cancel()
-    loadTranscriptTask = nil
   }
 }

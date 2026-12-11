@@ -319,7 +319,6 @@ struct SentenceBasedTranscriptView: View {
     let searchQuery: String
     let onSegmentTap: (TranscriptSegment) -> Void
 
-    var showTimestamps: Bool = false
     var subtitleMode: SubtitleDisplayMode = .originalOnly
     /// Sentence picked from the search sheet — pulsed for ~1s so the user
     /// can spot it after dismiss clears the active search query.
@@ -357,7 +356,6 @@ struct SentenceBasedTranscriptView: View {
                     isFlashing: sentence.id == flashedSentenceID,
                     searchQuery: searchQuery,
                     subtitleMode: subtitleMode,
-                    showTimestamp: showTimestamps,
                     onSegmentTap: onSegmentTap
                 )
                 .equatable()
@@ -372,7 +370,7 @@ struct SentenceBasedTranscriptView: View {
 
 /// One sentence block. Tap anywhere on the row to seek to its start.
 ///
-/// Karaoke highlight (active word in blue) is rendered by attributing a
+/// Karaoke highlight (active word in the accent color) is rendered by attributing a
 /// `foregroundColor` range on an `AttributedString` — *only* the color
 /// attribute changes between frames, never the font or weight, so glyph
 /// metrics stay identical and the text never reflows.
@@ -390,8 +388,12 @@ struct SentenceView: View, Equatable {
     let isFlashing: Bool
     let searchQuery: String
     let subtitleMode: SubtitleDisplayMode
-    var showTimestamp: Bool = false
     let onSegmentTap: (TranscriptSegment) -> Void
+
+    @Environment(\.appAccentColor) private var accent
+    /// System Default (nil) is monochrome, near-black text color, so it would
+    /// hide the karaoke word in body text; it keeps blue instead.
+    private var highlight: Color { accent ?? .blue }
 
     static func == (lhs: SentenceView, rhs: SentenceView) -> Bool {
         lhs.sentence.id == rhs.sentence.id &&
@@ -401,8 +403,7 @@ struct SentenceView: View, Equatable {
         lhs.activeSegmentIndex == rhs.activeSegmentIndex &&
         lhs.isFlashing == rhs.isFlashing &&
         lhs.searchQuery == rhs.searchQuery &&
-        lhs.subtitleMode == rhs.subtitleMode &&
-        lhs.showTimestamp == rhs.showTimestamp
+        lhs.subtitleMode == rhs.subtitleMode
     }
 
     private var primaryShowsOriginal: Bool {
@@ -433,14 +434,7 @@ struct SentenceView: View, Equatable {
                 onSegmentTap(first)
             }
         } label: {
-            HStack(alignment: .top, spacing: showTimestamp ? 12 : 0) {
-                if showTimestamp {
-                    Text(sentence.formattedStartTime)
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(isActive ? Color.blue : Color.secondary)
-                        .frame(width: 50, alignment: .leading)
-                }
-
+            HStack(alignment: .top, spacing: 0) {
                 if sentence.isMusic {
                     Image(systemName: "music.note")
                         .font(.caption)
@@ -468,7 +462,7 @@ struct SentenceView: View, Equatable {
         .background {
             ZStack {
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(Color.blue.opacity(isActive ? 0.08 : 0))
+                    .fill(highlight.opacity(isActive ? 0.12 : 0))
                 RoundedRectangle(cornerRadius: 8)
                     .fill(Color.yellow.opacity(isFlashing ? 0.35 : 0))
             }
@@ -481,7 +475,7 @@ struct SentenceView: View, Equatable {
             SearchHighlightedText(text: primaryText, query: searchQuery)
                 .font(.body)
                 .lineSpacing(4)
-                .foregroundStyle(isActive ? Color.blue : Color.primary)
+                .foregroundStyle(isActive ? highlight : Color.primary)
         } else if primaryShowsOriginal {
             // Always render via AttributedString so flipping isActive doesn't
             // swap between Text(String) and Text(AttributedString) variants.
@@ -494,12 +488,12 @@ struct SentenceView: View, Equatable {
             Text(primaryText)
                 .font(.body)
                 .lineSpacing(4)
-                .foregroundStyle(isActive ? Color.blue : Color.primary)
+                .foregroundStyle(isActive ? highlight : Color.primary)
         }
     }
 
     /// Builds the primary text as an `AttributedString` where only the
-    /// active segment range carries a `foregroundColor = .blue` attribute.
+    /// active segment range carries the accent `foregroundColor` attribute.
     /// Character content matches `sentence.text` exactly, so toggling the
     /// color attribute never reflows the line.
     private func karaokeAttributedString() -> AttributedString {
@@ -518,7 +512,7 @@ struct SentenceView: View, Equatable {
 
             var piece = AttributedString(raw)
             if i == activeSegmentIndex {
-                piece.foregroundColor = .blue
+                piece.foregroundColor = highlight
             }
             result.append(piece)
 
@@ -526,199 +520,5 @@ struct SentenceView: View, Equatable {
             first = false
         }
         return result
-    }
-}
-
-// MARK: - Search Navigation Bar
-
-struct TranscriptSearchNavigationBar: View {
-    let matchCount: Int
-    let currentIndex: Int
-    let onPrevious: () -> Void
-    let onNext: () -> Void
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Text("\(currentIndex + 1) of \(matchCount)")
-                .font(.subheadline)
-                .fontWeight(.medium)
-                .foregroundStyle(.primary)
-                .padding(.trailing, 8)
-
-            Divider()
-                .frame(height: 20)
-
-            Button("Previous match", systemImage: "chevron.up", action: onPrevious)
-                .labelStyle(.iconOnly)
-                .font(.subheadline.weight(.semibold))
-                .frame(minWidth: 44, minHeight: 44)
-                .disabled(matchCount == 0)
-
-            Button("Next match", systemImage: "chevron.down", action: onNext)
-                .labelStyle(.iconOnly)
-                .font(.subheadline.weight(.semibold))
-                .frame(minWidth: 44, minHeight: 44)
-                .disabled(matchCount == 0)
-        }
-        .padding(.horizontal, 16)
-        .glassEffect(.regular, in: .capsule)
-    }
-}
-
-// MARK: - Full Transcript Sheet Content
-
-/// Full-screen transcript sheet. Used by ExpandedPlayerView.
-///
-/// Sentences are passed in pre-grouped (cached on the VM) — we don't regroup
-/// per body render. Search runs against the full sentence list and, to catch
-/// queries that straddle a sentence boundary (common in CJK where there are
-/// no word spaces), we also test each adjacent sentence pair as one joined string.
-struct FullTranscriptContent: View {
-    let sentences: [TranscriptSentence]
-    let currentTime: TimeInterval?
-    @Binding var searchQuery: String
-    let onSegmentTap: (TranscriptSegment) -> Void
-
-    private var settings: SubtitleSettingsManager { .shared }
-
-    private var hasTranslation: Bool {
-        sentences.contains { $0.translatedText != nil }
-    }
-
-    private var effectiveDisplayMode: SubtitleDisplayMode {
-        let stored = settings.displayMode
-        guard stored.requiresTranslation else { return stored }
-        return hasTranslation ? stored : .originalOnly
-    }
-
-    private var activeSentenceID: Int? {
-        guard let time = currentTime else { return nil }
-        return sentences.activeID(at: time)
-    }
-
-    @State private var currentSearchIndex: Int = 0
-    @State private var searchMatchIdsList: [Int] = []
-
-    private func recomputeMatches(for query: String) {
-        guard !query.isEmpty else {
-            searchMatchIdsList = []
-            currentSearchIndex = 0
-            return
-        }
-
-        // Sentence-level matches.
-        var matched = Set<Int>()
-        var ordered: [Int] = []
-        for sentence in sentences where sentence.text.localizedStandardContains(query) {
-            if matched.insert(sentence.id).inserted {
-                ordered.append(sentence.id)
-            }
-        }
-
-        // Boundary-spanning matches: join each adjacent pair and test the joined
-        // text. CJK-aware joining ensures e.g. "海峽過路" + "費用高達" matches "過路費".
-        if sentences.count >= 2 {
-            for i in 0..<(sentences.count - 1) {
-                let current = sentences[i]
-                let next = sentences[i + 1]
-                if matched.contains(current.id) && matched.contains(next.id) { continue }
-                let joined = CJKTextUtils.joinTexts([current.text, next.text])
-                guard joined.localizedStandardContains(query) else { continue }
-                // Confirm the match actually crosses the boundary — if it lives
-                // entirely in `current` or `next` we already caught it above.
-                if !current.text.localizedStandardContains(query) || !next.text.localizedStandardContains(query) {
-                    if matched.insert(current.id).inserted { ordered.append(current.id) }
-                    if matched.insert(next.id).inserted { ordered.append(next.id) }
-                }
-            }
-            // Re-sort by appearance order in the transcript.
-            let position = Dictionary(uniqueKeysWithValues: sentences.enumerated().map { ($1.id, $0) })
-            ordered.sort { (position[$0] ?? 0) < (position[$1] ?? 0) }
-        }
-
-        searchMatchIdsList = ordered
-        currentSearchIndex = 0
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            // Search bar
-            HStack {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
-                    .font(.subheadline)
-                    .accessibilityHidden(true)
-                TextField("Search transcript...", text: $searchQuery)
-                    .textFieldStyle(.plain)
-                    .font(.subheadline)
-                if !searchQuery.isEmpty {
-                    Button("Clear", systemImage: "xmark.circle.fill") {
-                        searchQuery = ""
-                    }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .font(.subheadline)
-                    // 44pt target; the negative inset keeps the glyph where it was.
-                    .frame(width: 44, height: 44)
-                    .padding(.trailing, -12)
-                }
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 44)
-            .background(Color.platformSystemGray6)
-            .clipShape(.rect(cornerRadius: 10))
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-
-            Divider()
-
-            ScrollViewReader { proxy in
-                ScrollView {
-                    SentenceBasedTranscriptView(
-                        sentences: sentences,
-                        currentTime: currentTime,
-                        searchQuery: searchQuery,
-                        onSegmentTap: onSegmentTap,
-                        showTimestamps: false,
-                        subtitleMode: effectiveDisplayMode
-                    )
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 16)
-                }
-                .onChange(of: activeSentenceID) { _, newId in
-                    if let id = newId, searchQuery.isEmpty {
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            proxy.scrollTo(id, anchor: .center)
-                        }
-                    }
-                }
-                .safeAreaInset(edge: .bottom) {
-                    if !searchQuery.isEmpty && !searchMatchIdsList.isEmpty {
-                        TranscriptSearchNavigationBar(
-                            matchCount: searchMatchIdsList.count,
-                            currentIndex: currentSearchIndex,
-                            onPrevious: {
-                                currentSearchIndex = (currentSearchIndex - 1 + searchMatchIdsList.count) % searchMatchIdsList.count
-                                withAnimation {
-                                    proxy.scrollTo(searchMatchIdsList[currentSearchIndex], anchor: .center)
-                                }
-                            },
-                            onNext: {
-                                currentSearchIndex = (currentSearchIndex + 1) % searchMatchIdsList.count
-                                withAnimation {
-                                    proxy.scrollTo(searchMatchIdsList[currentSearchIndex], anchor: .center)
-                                }
-                            }
-                        )
-                        .padding(.bottom, 8)
-                    }
-                }
-            }
-        }
-        .onAppear { recomputeMatches(for: searchQuery) }
-        .onChange(of: searchQuery) { _, newQuery in
-            recomputeMatches(for: newQuery)
-        }
     }
 }

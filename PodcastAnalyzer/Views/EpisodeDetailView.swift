@@ -139,6 +139,8 @@ struct EpisodeDetailView: View {
             return "Downloading model… \(Int(progress * 100))%"
         case .transcribing(let progress):
             return "Transcribing… \(Int(progress * 100))%"
+        case .error where !viewModel.hasTranscript:
+            return "Transcription failed"
         case .idle, .completed, .error:
             break
         }
@@ -148,7 +150,7 @@ struct EpisodeDetailView: View {
         case .translating(_, let completed, let total):
             return "Translating… \(completed)/\(total)"
         case .idle, .completed, .failed:
-            return "Synced · tap a line to seek"
+            return viewModel.hasTranscript ? "Synced · tap a line to seek" : "Not transcribed yet"
         }
     }
 

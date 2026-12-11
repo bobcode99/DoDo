@@ -47,23 +47,19 @@ struct TranscriptSearchMatchesTests {
         #expect(transcript.searchMatches.map(\.id) == [0])
     }
 
-    @Test("Clearing the query clears the matches and the position")
+    @Test("Clearing the query clears the matches")
     func clearingResets() {
         let transcript = coordinator(["alpha", "alpha again"])
         transcript.transcriptSearchQuery = "alpha"
-        transcript.currentMatchIndex = 1
         transcript.transcriptSearchQuery = ""
         #expect(transcript.searchMatches.isEmpty)
-        #expect(transcript.currentMatchIndex == 0)
     }
 
-    @Test("Changing the query starts again from the first match")
-    func newQueryResetsPosition() {
+    @Test("Changing the query replaces the matches")
+    func newQueryReplacesMatches() {
         let transcript = coordinator(["alpha", "alpha again", "beta"])
         transcript.transcriptSearchQuery = "alpha"
-        transcript.currentMatchIndex = 1
         transcript.transcriptSearchQuery = "beta"
-        #expect(transcript.currentMatchIndex == 0)
         #expect(transcript.searchMatches.map(\.id) == [2])
     }
 

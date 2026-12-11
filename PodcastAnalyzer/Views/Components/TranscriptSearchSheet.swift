@@ -3,8 +3,7 @@
 //  PodcastAnalyzer
 //
 //  Dedicated full-screen transcript search. Replaces the inline-toolbar search
-//  field. Tap a result row → dismiss + scroll the transcript to that sentence
-//  (the parent's onChange(of: viewModel.transcript.currentMatchIndex) drives the scroll).
+//  field. Tap a result row → dismiss + scroll the transcript to that sentence.
 //  Does NOT touch audio playback — selection is navigate-only by design.
 //
 
@@ -61,40 +60,29 @@ struct TranscriptSearchSheet: View {
 
     private var searchField: some View {
         HStack(spacing: 8) {
-            HStack(spacing: 8) {
-                TextField("Search transcript...", text: $localQuery)
-                    .textFieldStyle(.plain)
-                    .focused($fieldFocused)
-                    .submitLabel(.search)
+            TextField("Search transcript...", text: $localQuery)
+                .textFieldStyle(.plain)
+                .focused($fieldFocused)
+                .submitLabel(.search)
 
-                if !localQuery.isEmpty {
-                    Button("Clear", systemImage: "xmark.circle.fill") {
-                        localQuery = ""
-                    }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    // 44pt target; the negative inset keeps the glyph where it was.
-                    .frame(width: 44, height: 44)
-                    .padding(.trailing, -12)
+            if !localQuery.isEmpty {
+                Button("Clear", systemImage: "xmark.circle.fill") {
+                    localQuery = ""
                 }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                // 44pt target; the negative inset keeps the glyph where it was.
+                .frame(width: 44, height: 44)
+                .padding(.trailing, -12)
             }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 44)
-            .background(.regularMaterial, in: .rect(cornerRadius: 10))
-            .overlay {
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(.secondary.opacity(0.15), lineWidth: 1)
-            }
-
-            Button("Search", systemImage: "magnifyingglass") {
-                fieldFocused = true
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.plain)
-            .font(.headline)
-            .frame(width: 44, height: 44)
-            .background(.thickMaterial, in: .rect(cornerRadius: 10))
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 44)
+        .background(.regularMaterial, in: .rect(cornerRadius: 10))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10)
+                .stroke(.secondary.opacity(0.15), lineWidth: 1)
         }
     }
 
@@ -147,10 +135,10 @@ struct TranscriptSearchSheet: View {
     private var resultsList: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(viewModel.transcript.searchMatches.enumerated(), id: \.element.id) { index, sentence in
+                ForEach(viewModel.transcript.searchMatches) { sentence in
                     VStack(spacing: 0) {
                         Button {
-                            handleSelect(matchIndex: index, sentenceID: sentence.id)
+                            handleSelect(sentence.id)
                         } label: {
                             TranscriptSearchResultRow(
                                 sentence: sentence,
@@ -167,12 +155,9 @@ struct TranscriptSearchSheet: View {
         }
     }
 
-    private func handleSelect(matchIndex: Int, sentenceID: TranscriptSentence.ID) {
-        // Navigate-only: setting currentMatchIndex drives the transcript scroll
-        // via the parent's onChange handler. We intentionally do NOT call
-        // seekToSegment here — that would start audio playback, which users
-        // don't want when they're just searching for a passage.
-        viewModel.transcript.currentMatchIndex = matchIndex
+    private func handleSelect(_ sentenceID: TranscriptSentence.ID) {
+        // Navigate-only: no seekToSegment here — that would start audio
+        // playback, which users don't want when they're just searching.
         onSelect(sentenceID)
         dismiss()
     }

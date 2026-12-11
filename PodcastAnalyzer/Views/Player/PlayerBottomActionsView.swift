@@ -3,12 +3,15 @@ import SwiftUI
 struct PlayerBottomActionsView: View {
     let queueCount: Int
     let onNavigateToEpisodeDetail: () -> Void
+    let onOpenTranscript: () -> Void
     let onOpenQueue: () -> Void
 
     var body: some View {
         HStack {
+            // Side groups share one width so Detail stays centered.
             AirPlayButton()
                 .frame(width: 44, height: 44)
+                .frame(width: 96, alignment: .leading)
 
             Spacer()
 
@@ -25,22 +28,38 @@ struct PlayerBottomActionsView: View {
 
             Spacer()
 
-            Button(action: onOpenQueue) {
-                HStack(spacing: 4) {
-                    Image(systemName: "list.bullet")
-                    if queueCount > 0 {
-                        Text("\(queueCount)")
-                            .font(.caption)
-                            .fontWeight(.medium)
-                    }
+            HStack(spacing: 4) {
+                Button(action: onOpenTranscript) {
+                    Image(systemName: "captions.bubble")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
                 }
-                .font(.title3)
-                .foregroundStyle(.secondary)
-                .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                .contentShape(.rect)
+                .accessibilityLabel("Transcript")
+
+                queueButton
             }
-            .accessibilityLabel(queueCount > 0 ? "Queue, \(queueCount) items" : "Queue")
+            .frame(width: 96, alignment: .trailing)
         }
         .padding(.horizontal, 32)
+    }
+
+    private var queueButton: some View {
+        Button(action: onOpenQueue) {
+            HStack(spacing: 4) {
+                Image(systemName: "list.bullet")
+                if queueCount > 0 {
+                    Text("\(queueCount)")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                }
+            }
+            .font(.title3)
+            .foregroundStyle(.secondary)
+            .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+            .contentShape(.rect)
+        }
+        .accessibilityLabel(queueCount > 0 ? "Queue, \(queueCount) items" : "Queue")
     }
 }

@@ -3,9 +3,9 @@
 //  PodcastAnalyzer
 //
 //  Trailing navigation-bar toolbar items for EpisodeTranscriptView: just
-//  Search and a transcript-actions menu (info + share/import + copy +
-//  regenerate). With nothing transcribed yet, only the info line and Import
-//  remain — everything else acts on segments that do not exist.
+//  Search and a transcript-actions menu (share + copy + import/regenerate).
+//  With nothing transcribed yet both are hidden — every action acts on
+//  segments that do not exist, and the empty screen offers Import itself.
 //  Translation and subtitle settings live on the language chip in the
 //  status strip instead of the nav bar.
 //
@@ -21,102 +21,74 @@ struct TranscriptNavToolbar: ToolbarContent {
     var onShowRegenerateConfirmation: () -> Void
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            searchButton
-        }
+        if !viewModel.transcript.transcriptSegments.isEmpty {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Search transcript", systemImage: "magnifyingglass") {
+                    showSearchSheet = true
+                }
+            }
 
-        ToolbarItem(placement: .primaryAction) {
-            transcriptActionsMenu
+            ToolbarItem(placement: .primaryAction) {
+                transcriptActionsMenu
+            }
         }
     }
 
     // MARK: - Items
 
-    private var searchButton: some View {
-        Button(
-            "Search transcript",
-            systemImage: viewModel.transcript.transcriptSearchQuery.isEmpty
-                ? "magnifyingglass"
-                : "magnifyingglass.circle.fill"
-        ) {
-            showSearchSheet = true
-        }
-    }
-
-    /// Nothing has been transcribed yet. Every action below except importing
-    /// operates on segments that do not exist: sharing writes an empty .srt,
-    /// copying puts nothing on the clipboard, and "Regenerate" offers to redo
-    /// work never done — first-time generation lives on its own screen
-    /// (TranscriptGenerateConfigView), so hiding it here strands nobody.
-    private var isEmpty: Bool { viewModel.transcript.transcriptSegments.isEmpty }
-
     private var transcriptActionsMenu: some View {
         Menu("Transcript actions", systemImage: "doc.text") {
-            Section {
-                // A stale date beside no segments describes a transcript that
-                // is not there.
-                if let date = viewModel.transcript.cachedTranscriptDate, !isEmpty {
-                    Label(
-                        "Generated \(Formatters.formatDate(date, time: .shortened))",
-                        systemImage: "clock"
-                    )
-                }
+            if let date = viewModel.transcript.cachedTranscriptDate {
                 Label(
-                    "\(viewModel.transcript.transcriptSegments.count) segments",
-                    systemImage: "text.alignleft"
+                    "Generated \(Formatters.formatDate(date, time: .shortened))",
+                    systemImage: "clock"
                 )
             }
 
             Section("Share") {
-                if !isEmpty {
-                    Button {
-                        if let url = TranscriptStore.shared.exportSRTFile(
-                            episodeTitle: viewModel.episode.title,
-                            podcastTitle: viewModel.podcastTitle
-                        ) {
-                            PlatformShareSheet.share(url: url)
-                        }
-                    } label: {
-                        Label("Share as Subtitles (.srt)", systemImage: "square.and.arrow.up")
+                Button {
+                    if let url = TranscriptStore.shared.exportSRTFile(
+                        episodeTitle: viewModel.episode.title,
+                        podcastTitle: viewModel.podcastTitle
+                    ) {
+                        PlatformShareSheet.share(url: url)
                     }
-                    Button {
-                        if let url = TranscriptStore.shared.exportShareFile(
-                            episodeTitle: viewModel.episode.title,
-                            podcastTitle: viewModel.podcastTitle
-                        ) {
-                            PlatformShareSheet.share(url: url)
-                        }
-                    } label: {
-                        Label("Share for DoDo", systemImage: "square.and.arrow.up.on.square")
-                    }
+                } label: {
+                    Label("Share as Subtitles (.srt)", systemImage: "square.and.arrow.up")
                 }
+                Button {
+                    if let url = TranscriptStore.shared.exportShareFile(
+                        episodeTitle: viewModel.episode.title,
+                        podcastTitle: viewModel.podcastTitle
+                    ) {
+                        PlatformShareSheet.share(url: url)
+                    }
+                } label: {
+                    Label("Share for DoDo", systemImage: "square.and.arrow.up.on.square")
+                }
+            }
 
-                // Survives the empty case: it is the one action that still
-                // means something with nothing stored, and the only way to put
-                // a transcript here without running a transcription.
+            Section("Copy") {
+                Button {
+                    viewModel.transcript.copyTranscriptToClipboard()
+                    showCopySuccess = true
+                } label: {
+                    Label("Copy All (with timestamps)", systemImage: "doc.on.doc")
+                }
+                Button {
+                    PlatformClipboard.string = viewModel.transcript.cleanTranscriptText
+                    showCopySuccess = true
+                } label: {
+                    Label("Copy Text Only", systemImage: "text.alignleft")
+                }
+            }
+
+            Section {
                 Button {
                     showSRTImporter = true
                 } label: {
                     Label("Import Subtitles (.srt)", systemImage: "square.and.arrow.down")
                 }
-            }
-
-            if !isEmpty {
-                Section("Copy") {
-                    Button {
-                        viewModel.transcript.copyTranscriptToClipboard()
-                        showCopySuccess = true
-                    } label: {
-                        Label("Copy All (with timestamps)", systemImage: "doc.on.doc")
-                    }
-                    Button {
-                        PlatformClipboard.string = viewModel.transcript.cleanTranscriptText
-                        showCopySuccess = true
-                    } label: {
-                        Label("Copy Text Only", systemImage: "text.alignleft")
-                    }
-                }
-
                 Button(role: .destructive) {
                     onShowRegenerateConfirmation()
                 } label: {

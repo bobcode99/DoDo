@@ -60,26 +60,6 @@ struct SubtitleSettingsSheet: View {
         } footer: {
           Text("Hides lines marked ♪ (spoken or sung over music) and [♪ Music] placeholders.")
         }
-
-        // Info Section
-        Section {
-          VStack(alignment: .leading, spacing: 8) {
-            Text("Transcript Sources")
-              .font(.subheadline.bold())
-            Text("Transcripts can come from:")
-              .font(.caption)
-              .foregroundStyle(.secondary)
-            Text("- RSS feed (podcast:transcript tag)")
-              .font(.caption)
-              .foregroundStyle(.secondary)
-            Text("- On-device speech recognition")
-              .font(.caption)
-              .foregroundStyle(.secondary)
-          }
-          .padding(.vertical, 4)
-        } header: {
-          Text("About")
-        }
       }
       .formStyle(.grouped)
       .navigationTitle("Subtitle Settings")
