@@ -92,7 +92,6 @@ final class TranscriptCoordinator {
 
   /// Sentences matching `transcriptSearchQuery`, in transcript order.
   var searchMatches: [TranscriptSentence] = []
-  var currentMatchIndex: Int = 0
 
   // MARK: - RSS Transcript
 
@@ -514,7 +513,6 @@ final class TranscriptCoordinator {
     searchMatches = trimmed.isEmpty
       ? []
       : groupedSentences.filter { $0.text.localizedStandardContains(trimmed) }
-    currentMatchIndex = 0
   }
 
   // MARK: - Translation handshake

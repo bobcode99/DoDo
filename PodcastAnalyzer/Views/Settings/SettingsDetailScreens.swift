@@ -591,7 +591,7 @@ struct AppearanceSettingsScreen: View {
   private var upNextCardSize = UpNextCardSize.standard.rawValue
 
   @AppStorage(JumpToPlayingCorner.storageKey)
-  private var jumpToPlayingCorner = JumpToPlayingCorner.topTrailing.rawValue
+  private var jumpToPlayingCorner = JumpToPlayingCorner.bottomTrailing.rawValue
 
   /// Empty = System Default. Stored here rather than read through the
   /// environment because this screen is the one place that writes it.

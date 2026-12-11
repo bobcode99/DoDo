@@ -2,12 +2,13 @@
 //  JumpToPlayingPill.swift
 //  PodcastAnalyzer
 //
-//  Small floating icon pill that re-aligns the transcript with audio playback.
+//  Small floating pill that re-aligns the transcript with audio playback.
 //  Shown when the user has paused auto-scroll while the episode is the
 //  currently-loaded one, and dismissed during search to avoid clutter.
 //
-//  It sits in a corner of the transcript, top-trailing by default; the corner
-//  is picked in Settings → Appearance and applies to every episode.
+//  It sits in a corner of the transcript, bottom-trailing by default (clear
+//  of the scrub-time pill at the top); the corner is picked in Settings →
+//  Appearance and applies to every episode.
 //
 
 import SwiftUI
@@ -48,13 +49,13 @@ struct JumpToPlayingPill: View {
     var action: () -> Void
 
     @AppStorage(JumpToPlayingCorner.storageKey)
-    private var cornerRaw = JumpToPlayingCorner.topTrailing.rawValue
+    private var cornerRaw = JumpToPlayingCorner.bottomTrailing.rawValue
 
     @Environment(\.appAccentColor) private var accent
     @Environment(\.colorScheme) private var colorScheme
 
     private var corner: JumpToPlayingCorner {
-        JumpToPlayingCorner(rawValue: cornerRaw) ?? .topTrailing
+        JumpToPlayingCorner(rawValue: cornerRaw) ?? .bottomTrailing
     }
 
     var body: some View {
@@ -70,7 +71,7 @@ struct JumpToPlayingPill: View {
     private var pill: some View {
         let fill = AccentFill.color(accent, colorScheme)
         return Button(action: action) {
-            Image(systemName: "scope")
+            Label("Jump to playing", systemImage: "scope")
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
@@ -82,7 +83,6 @@ struct JumpToPlayingPill: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Jump to playing")
         .padding(12)
     }
 }

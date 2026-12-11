@@ -4,16 +4,14 @@
 //
 //  Slim inline status strip beneath the navigation bar. The language chip
 //  doubles as the single entry-point for translation + subtitle controls
-//  (replaces the separate translate / settings toolbar buttons). The
-//  Following chip toggles auto-scroll; the search counter appears while a
-//  query is active.
+//  (replaces the separate translate / settings toolbar buttons). Scrolling
+//  pauses auto-follow; the Jump to Playing pill resumes it.
 //
 
 import SwiftUI
 
 struct TranscriptStatusStrip: View {
     @Bindable var viewModel: EpisodeDetailViewModel
-    @Binding var autoScrollEnabled: Bool
 
     var onShowTranslationPicker: () -> Void
     var onShowSubtitleSettings: () -> Void
@@ -23,17 +21,9 @@ struct TranscriptStatusStrip: View {
     var body: some View {
         HStack(spacing: 8) {
             languageChip
-            followingChip
-
             Spacer(minLength: 0)
-
-            if !viewModel.transcript.transcriptSearchQuery.isEmpty {
-                searchMatchChip
-            }
         }
         .padding(.horizontal, 16)
-        .animation(.snappy(duration: 0.2), value: autoScrollEnabled)
-        .animation(.snappy(duration: 0.2), value: viewModel.transcript.transcriptSearchQuery)
         .animation(.snappy(duration: 0.2), value: viewModel.translation.hasExistingTranslation)
     }
 
@@ -159,54 +149,6 @@ struct TranscriptStatusStrip: View {
             return AnyShapeStyle(.tint)
         }
         return AnyShapeStyle(.secondary)
-    }
-
-    // MARK: - Following Chip
-
-    private var followingChip: some View {
-        Button {
-            autoScrollEnabled.toggle()
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: autoScrollEnabled ? "play.fill" : "pause.fill")
-                    .font(.caption2)
-                Text(autoScrollEnabled ? "Following" : "Paused")
-                    .font(.caption.weight(.medium))
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(
-                autoScrollEnabled
-                    ? AnyShapeStyle(.tint.opacity(0.15))
-                    : AnyShapeStyle(.thinMaterial),
-                in: .capsule
-            )
-            .foregroundStyle(autoScrollEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(HierarchicalShapeStyle.secondary))
-            .frame(minHeight: 44)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(autoScrollEnabled ? "Pause auto-scroll" : "Resume auto-scroll")
-        .accessibilityHint("Keeps the transcript scrolled to the currently playing sentence")
-    }
-
-    // MARK: - Search Match Chip
-
-    private var searchMatchChip: some View {
-        let total = viewModel.transcript.searchMatches.count
-        let position = total == 0 ? 0 : viewModel.transcript.currentMatchIndex + 1
-        return HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass")
-                .font(.caption2)
-            Text("\(position) / \(total)")
-                .font(.caption.weight(.medium))
-                .monospacedDigit()
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(.blue.opacity(0.15), in: .capsule)
-        .foregroundStyle(.blue)
-        .accessibilityLabel(Text("Search match \(position) of \(total)"))
     }
 
     // MARK: - Labels

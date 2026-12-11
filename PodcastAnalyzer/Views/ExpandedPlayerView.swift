@@ -12,7 +12,8 @@ struct ExpandedPlayerView: View {
     @State private var viewModel = ExpandedPlayerViewModel()
     @State private var showQueue = false
 
-    var onNavigateToEpisodeDetail: ((PodcastEpisodeInfo, String, String?, String?) -> Void)?
+    /// The Bool opens the episode's transcript page instead of its detail page.
+    var onNavigateToEpisodeDetail: ((PodcastEpisodeInfo, String, String?, String?, Bool) -> Void)?
     var onNavigateToPodcast: ((PodcastInfoModel) -> Void)?
 
     var body: some View {
@@ -28,14 +29,16 @@ struct ExpandedPlayerView: View {
                 if hSizeClass == .regular {
                     ExpandedPlayerPadContent(
                         viewModel: viewModel,
-                        onNavigateToEpisodeDetail: navigateToEpisodeDetail,
+                        onNavigateToEpisodeDetail: { navigateToEpisodeDetail(transcript: false) },
+                        onOpenTranscript: { navigateToEpisodeDetail(transcript: true) },
                         onNavigateToPodcast: navigateToPodcast,
                         onOpenQueue: openQueue
                     )
                 } else {
                     ExpandedPlayerContent(
                         viewModel: viewModel,
-                        onNavigateToEpisodeDetail: navigateToEpisodeDetail,
+                        onNavigateToEpisodeDetail: { navigateToEpisodeDetail(transcript: false) },
+                        onOpenTranscript: { navigateToEpisodeDetail(transcript: true) },
                         onNavigateToPodcast: navigateToPodcast,
                         onOpenQueue: openQueue
                     )
@@ -88,7 +91,7 @@ struct ExpandedPlayerView: View {
         }
     }
 
-    private func navigateToEpisodeDetail() {
+    private func navigateToEpisodeDetail(transcript: Bool) {
         guard let episode = viewModel.currentEpisode else { return }
         var description = episode.episodeDescription
         var pubDate = episode.pubDate
@@ -114,7 +117,7 @@ struct ExpandedPlayerView: View {
             guid: guid
         )
         dismiss()
-        onNavigateToEpisodeDetail?(episodeInfo, episode.podcastTitle, episode.imageURL, podcastLanguage)
+        onNavigateToEpisodeDetail?(episodeInfo, episode.podcastTitle, episode.imageURL, podcastLanguage, transcript)
     }
 
     private func navigateToPodcast() {

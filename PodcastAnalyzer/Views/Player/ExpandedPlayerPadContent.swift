@@ -8,6 +8,7 @@ import SwiftUI
 struct ExpandedPlayerPadContent: View {
     let viewModel: ExpandedPlayerViewModel
     let onNavigateToEpisodeDetail: () -> Void
+    let onOpenTranscript: () -> Void
     let onNavigateToPodcast: () -> Void
     let onOpenQueue: () -> Void
 
@@ -96,6 +97,7 @@ struct ExpandedPlayerPadContent: View {
         PlayerBottomActionsView(
             queueCount: viewModel.queue.count,
             onNavigateToEpisodeDetail: onNavigateToEpisodeDetail,
+            onOpenTranscript: onOpenTranscript,
             onOpenQueue: onOpenQueue
         )
     }
