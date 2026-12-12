@@ -122,18 +122,6 @@ struct ExpandedPlayerView: View {
     }
 }
 
-/// Wide enough for the artwork beside the controls. The system clamps it to
-/// what fits, so a half-folded iPhone gets the stacked layout instead.
-struct PlayerPresentationSizing: PresentationSizing {
-    func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
-        ProposedViewSize(width: 880, height: 600)
-    }
-}
-
-extension PresentationSizing where Self == PlayerPresentationSizing {
-    static var player: Self { PlayerPresentationSizing() }
-}
-
 // Presented the same way the app does (sheet + player sizing) so the canvas
 // shows real sizing on iPad/iPhone. Player chrome renders; episode text is
 // empty here because the view model reads the live audio manager singleton.

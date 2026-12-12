@@ -25,8 +25,8 @@ struct NotificationSummaryTests {
   }
 
   @Test func inlineMarkupLeavesNoGap() {
-    let raw = "<p>\u{91CD}<b>\u{9EDE}</b>\u{6574}\u{7406}</p><blockquote>H<STRONG>i</STRONG></blockquote>"
-    #expect(BackgroundSyncManager.plainSummary(raw) == "\u{91CD}\u{9EDE}\u{6574}\u{7406} Hi")
+    let raw = "<p>\u{91CD}<b>\u{9EDE}</b>\u{6574}\u{7406}</p><blockquote>H<SUB>2</SUB>O</blockquote>"
+    #expect(BackgroundSyncManager.plainSummary(raw) == "\u{91CD}\u{9EDE}\u{6574}\u{7406} H2O")
   }
 
   @Test func returnsNilForEmptyOrMarkupOnly() {

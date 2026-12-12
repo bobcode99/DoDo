@@ -760,7 +760,7 @@ extension BackgroundSyncManager {
     // Inline markup sits inside a word or a Chinese sentence, so it leaves no
     // gap; every other tag separates blocks.
     var text = raw.replacingOccurrences(
-      of: "(?i)</?(?:a|b|i|u|em|strong|span)\\b[^>]*>", with: "", options: .regularExpression)
+      of: "(?i)</?(?:a|b|i|u|em|strong|span|sub|sup|small|font)\\b[^>]*>", with: "", options: .regularExpression)
     text = text.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
     for (entity, char) in [("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"),
                            ("&quot;", "\""), ("&#39;", "'"), ("&apos;", "'"),

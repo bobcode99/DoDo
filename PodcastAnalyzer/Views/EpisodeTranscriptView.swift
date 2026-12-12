@@ -351,7 +351,10 @@ struct EpisodeTranscriptView: View {
             // transcript bouncing between the very top of the credits and
             // the playing sentence, continuously.
             .onScrollPhaseChange { _, newPhase in
-                if newPhase == .interacting { autoScrollEnabled = false }
+                if newPhase == .interacting {
+                    if autoScrollEnabled { browsedSentenceID = activeSentenceID }
+                    autoScrollEnabled = false
+                }
                 isUserScrolling = newPhase == .interacting || newPhase == .decelerating
             }
             .onScrollTargetVisibilityChange(idType: Int.self) { ids in
