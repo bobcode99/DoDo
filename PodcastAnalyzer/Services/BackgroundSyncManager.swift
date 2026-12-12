@@ -753,15 +753,28 @@ extension BackgroundSyncManager {
     }
   }
 
-  /// HTML-ish feed description reduced to a short plain-text blurb for the
-  /// expanded notification.
+  /// HTML-ish feed description reduced to a short plain-text blurb, for the
+  /// expanded notification and episode rows.
   static func plainSummary(_ raw: String?, limit: Int = 400) -> String? {
     guard let raw else { return nil }
-    var text = raw.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
+    // Inline markup sits inside a word or a Chinese sentence, so it leaves no
+    // gap; every other tag separates blocks.
+    var text = raw.replacingOccurrences(
+      of: "(?i)</?(?:a|b|i|u|em|strong|span)\\b[^>]*>", with: "", options: .regularExpression)
+    text = text.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
     for (entity, char) in [("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"),
                            ("&quot;", "\""), ("&#39;", "'"), ("&apos;", "'"),
-                           ("&nbsp;", " ")] {
+                           ("&nbsp;", " "), ("&hellip;", "\u{2026}"),
+                           ("&ndash;", "\u{2013}"), ("&mdash;", "\u{2014}"),
+                           ("&lsquo;", "\u{2018}"), ("&rsquo;", "\u{2019}"),
+                           ("&ldquo;", "\u{201C}"), ("&rdquo;", "\u{201D}")] {
       text = text.replacingOccurrences(of: entity, with: char)
+    }
+    // Some feeds write whole sentences as numeric references.
+    text = text.replacing(/&#(x?)([0-9A-Fa-f]+);/) { match in
+      guard let scalar = UInt32(match.2, radix: match.1.isEmpty ? 10 : 16).flatMap(Unicode.Scalar.init)
+      else { return String(match.0) }
+      return scalar.properties.generalCategory == .control ? " " : String(scalar)
     }
     text = text.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
     // Tags collapse to a space, which leaves "shop ." where markup hugged the
