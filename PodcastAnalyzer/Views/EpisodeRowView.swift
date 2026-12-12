@@ -191,22 +191,8 @@ struct EpisodeRowView: View {
     episode.imageURL ?? fallbackImageURL ?? ""
   }
 
-  // Cache the plain description to avoid regex on every render
   private var plainDescription: String? {
-    guard let desc = episode.podcastEpisodeDescription else { return nil }
-    let stripped = desc.replacingOccurrences(
-      of: "<[^>]+>",
-      with: "",
-      options: .regularExpression
-    )
-    .replacingOccurrences(of: "&nbsp;", with: " ")
-    .replacingOccurrences(of: "&amp;", with: "&")
-    .replacingOccurrences(of: "&lt;", with: "<")
-    .replacingOccurrences(of: "&gt;", with: ">")
-    .replacingOccurrences(of: "&#39;", with: "'")
-    .replacingOccurrences(of: "&quot;", with: "\"")
-    .trimmingCharacters(in: .whitespacesAndNewlines)
-    return stripped.isEmpty ? nil : stripped
+    BackgroundSyncManager.plainSummary(episode.podcastEpisodeDescription)
   }
 
   var body: some View {

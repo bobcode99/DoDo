@@ -22,6 +22,15 @@ enum LibraryGridColumns: Int, CaseIterable, Identifiable {
     case .three: "3 Columns"
     }
   }
+
+  /// The chosen count at iPhone width. Regular width keeps about the same tile
+  /// size and fits more of them, rather than stretching two tiles across an iPad.
+  func gridItems(isRegularWidth: Bool) -> [GridItem] {
+    guard isRegularWidth else {
+      return Array(repeating: GridItem(.flexible(), spacing: 12), count: rawValue)
+    }
+    return [GridItem(.adaptive(minimum: self == .two ? 170 : 120), spacing: 12)]
+  }
 }
 
 extension EnvironmentValues {

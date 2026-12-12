@@ -12,10 +12,11 @@ struct DownloadedPodcastsGridView: View {
   @Bindable var viewModel: LibraryViewModel
   @Environment(\.modelContext) private var modelContext
   @Environment(\.libraryGridColumns) private var gridColumns
+  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
   /// Same column count as the Library grid (Settings › Grid Columns).
   private var columns: [GridItem] {
-    Array(repeating: GridItem(.flexible(), spacing: 12), count: gridColumns.rawValue)
+    gridColumns.gridItems(isRegularWidth: horizontalSizeClass == .regular)
   }
 
   var body: some View {

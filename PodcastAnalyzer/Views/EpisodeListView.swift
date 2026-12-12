@@ -414,19 +414,19 @@ struct EpisodeListView: View {
 
   @ViewBuilder
   private func episodeListContent(viewModel: EpisodeListViewModel?) -> some View {
-    // The reader only supplies the top inset (status bar + navigation bar) that
-    // the hero has to bleed back over; the List still lays out normally inside.
+    // The reader only supplies the insets (status bar, navigation bar, side bars)
+    // that the hero has to bleed back over; the List still lays out normally inside.
     GeometryReader { proxy in
-      episodeList(viewModel: viewModel, topBleed: proxy.safeAreaInsets.top)
+      episodeList(viewModel: viewModel, bleed: proxy.safeAreaInsets)
     }
   }
 
   @ViewBuilder
-  private func episodeList(viewModel: EpisodeListViewModel?, topBleed: CGFloat) -> some View {
+  private func episodeList(viewModel: EpisodeListViewModel?, bleed: EdgeInsets) -> some View {
     List {
       // MARK: - Header Section
       Section {
-        headerSection(viewModel: viewModel, topBleed: topBleed)
+        headerSection(viewModel: viewModel, bleed: bleed)
           .listRowInsets(EdgeInsets())
           .listRowSeparator(.hidden)
           .listRowBackground(Color.clear)
@@ -642,7 +642,7 @@ extension EpisodeListView {
   }
 
   @ViewBuilder
-  private func headerSection(viewModel: EpisodeListViewModel?, topBleed: CGFloat) -> some View {
+  private func headerSection(viewModel: EpisodeListViewModel?, bleed: EdgeInsets) -> some View {
     let fields = heroFields(viewModel: viewModel)
     let target = viewModel?.playTarget
     PodcastHeroHeader(
@@ -652,7 +652,7 @@ extension EpisodeListView {
       episodeCount: fields.episodeCount,
       language: fields.language,
       isSubscribed: isSubscribed,
-      topBleed: topBleed,
+      bleed: bleed,
       playTitle: target?.isResume == true ? "Resume" : "Latest",
       // Before the view model lands there is no target to test, and every feed
       // with episodes has a playable one — matching the state it resolves to
@@ -914,7 +914,6 @@ extension EpisodeListView {
     }
     .padding(.top, 8)
     .padding(.bottom, 8)
-    .background(.bar)
   }
 }
 

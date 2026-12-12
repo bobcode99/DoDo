@@ -101,6 +101,9 @@ struct EpisodeTranscriptView: View {
     /// they can tell where in the episode they are. Updated only when the set
     /// of visible rows changes, not per scroll frame.
     @State private var scrubTime: TimeInterval?
+    /// The line the reader last scrolled or jumped to, so a width change can
+    /// put it back. Not updated by the rewrap itself, which moves the rows.
+    @State private var browsedSentenceID: Int?
     /// True while a finger drags the transcript or it coasts after a flick.
     /// Programmatic scrolls (auto-scroll, Jump to playing) report `.animating`
     /// and leave it false, so the time only shows when the user is swiping.
@@ -229,6 +232,7 @@ struct EpisodeTranscriptView: View {
             // cache may point at an id that no longer exists. Drop it so the
             // next live lookup re-seeds it cleanly.
             stickyActiveSentenceID = nil
+            browsedSentenceID = nil
             stickyDurationMismatch = durationMismatch
         }
         .onChange(of: SubtitleSettingsManager.shared.hideMusicSections) {
@@ -322,7 +326,15 @@ struct EpisodeTranscriptView: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 24)
+        #if os(iOS)
+        // Same reading column as the episode page.
+        .frame(maxWidth: Self.columnWidth)
+        .frame(maxWidth: .infinity)
+        #endif
     }
+
+    /// iOS only; on the Mac the text fills its pane.
+    private static let columnWidth: CGFloat = 720
 
     private func transcriptScrollContent(isGenerated: Bool) -> some View {
         ScrollViewReader { proxy in
@@ -339,11 +351,15 @@ struct EpisodeTranscriptView: View {
             // transcript bouncing between the very top of the credits and
             // the playing sentence, continuously.
             .onScrollPhaseChange { _, newPhase in
-                if newPhase == .interacting { autoScrollEnabled = false }
+                if newPhase == .interacting {
+                    if autoScrollEnabled { browsedSentenceID = activeSentenceID }
+                    autoScrollEnabled = false
+                }
                 isUserScrolling = newPhase == .interacting || newPhase == .decelerating
             }
             .onScrollTargetVisibilityChange(idType: Int.self) { ids in
                 guard let top = ids.first else { return }
+                if isUserScrolling { browsedSentenceID = top }
                 scrubTime = viewModel.transcript.transcriptSentences.first { $0.id == top }?.startTime
             }
             .overlay(alignment: .top) {
@@ -392,9 +408,26 @@ struct EpisodeTranscriptView: View {
                     proxy.scrollTo(id, anchor: .center)
                 }
             }
+            // A new width rewraps every line above, which moves the reader's
+            // place off screen: opening iPhone Duo, or resizing a window.
+            .onGeometryChange(for: CGFloat.self) { geometry in
+                #if os(iOS)
+                min(geometry.size.width, Self.columnWidth)
+                #else
+                geometry.size.width
+                #endif
+            } action: { old, new in
+                guard old > 0, old != new else { return }
+                if autoScrollEnabled, let id = activeSentenceID {
+                    proxy.scrollTo(id, anchor: .center)
+                } else if let id = browsedSentenceID {
+                    proxy.scrollTo(id, anchor: .top)
+                }
+            }
             .onChange(of: pendingSearchScrollTarget) { _, target in
                 guard let target else { return }
                 pendingSearchScrollTarget = nil
+                browsedSentenceID = target
                 suppressAutoScrollUntil = Date.now.addingTimeInterval(0.45)
                 withAnimation(.easeInOut(duration: 0.35)) {
                     proxy.scrollTo(target, anchor: .center)

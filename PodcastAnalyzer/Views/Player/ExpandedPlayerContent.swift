@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// iPhone (compact) expanded-player layout: a single centered column.
-/// Composes the shared chrome from `PlayerChrome` so it stays in sync with the
-/// iPad layout.
+/// Expanded-player layout for every iPhone and iPad size: artwork and controls,
+/// side by side when the player is wide enough for both, stacked otherwise.
 struct ExpandedPlayerContent: View {
     let viewModel: ExpandedPlayerViewModel
     let onNavigateToEpisodeDetail: () -> Void
@@ -10,53 +9,88 @@ struct ExpandedPlayerContent: View {
     let onNavigateToPodcast: () -> Void
     let onOpenQueue: () -> Void
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
     var body: some View {
-        ScrollView {
-            // One 32pt gutter for every row (the pieces used to mix 20/24/32/40,
-            // so nothing lined up vertically), and the transport sits tight under
-            // the scrubber it controls — the grouping Apple Podcasts and Spotify
-            // both use — with the volume and secondary actions pushed further out.
-            VStack(spacing: 0) {
-                PlayerArtworkView(imageURL: viewModel.imageURL, isPlaying: viewModel.isPlaying)
-                    .padding(.top, 12)
-
-                Spacer(minLength: 28)
-
-                PlayerEpisodeInfoView(
-                    viewModel: viewModel,
-                    onNavigateToEpisodeDetail: onNavigateToEpisodeDetail,
-                    onNavigateToPodcast: onNavigateToPodcast
-                )
-
-                Spacer(minLength: 24)
-
-                VStack(spacing: 20) {
-                    PlayerScrubberBar(viewModel: viewModel)
-                    PlayerControlsView(viewModel: viewModel)
+        GeometryReader { proxy in
+            // Below this width, half the player is too narrow for the transport row.
+            let isSideBySide = proxy.size.width >= 760 && proxy.size.width > proxy.size.height
+            // `ArrangementView` hides its secondary view when asked to stack in a
+            // space wider than it is tall, so that case takes the plain layout.
+            if #available(iOS 27.1, macOS 27.1, *),
+               isSideBySide || proxy.size.height >= proxy.size.width {
+                // Keeps both halves clear of the fold on a foldable iPhone.
+                ArrangementView {
+                    artwork
+                } secondary: {
+                    controls
+                        .frame(maxHeight: isSideBySide ? .infinity : nil)
+                        .splitArrangementFixedLayoutSize(horizontal: false, vertical: !isSideBySide)
                 }
-
-                Spacer(minLength: 28)
-
-                PlayerVolumeRow()
-
-                Spacer(minLength: 28)
-
-                PlayerBottomActionsView(
-                    queueCount: viewModel.queue.count,
-                    onNavigateToEpisodeDetail: onNavigateToEpisodeDetail,
-                    onOpenTranscript: onOpenTranscript,
-                    onOpenQueue: onOpenQueue
-                )
-                .padding(.bottom, 32)
+                .arrangementViewStyle(.split.axes(isSideBySide ? .horizontal : .vertical))
+            } else {
+                let layout = isSideBySide
+                    ? AnyLayout(HStackLayout(spacing: 0))
+                    : AnyLayout(VStackLayout(spacing: 0))
+                layout {
+                    artwork
+                    // Stacked, the controls take the height they need first.
+                    controls
+                        .layoutPriority(isSideBySide ? 0 : 1)
+                }
             }
-            .frame(maxWidth: 440)
-            .frame(maxWidth: .infinity)
-            .containerRelativeFrame(.vertical, alignment: .center)
         }
-        // The column is sized to the container, so the only thing left to drag
-        // was the rubber band — which swallowed the start of a dismiss swipe and
-        // made the sheet feel like it could be pulled up as well as down.
-        // `.basedOnSize` keeps scrolling for the screens where it overflows.
-        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private var artwork: some View {
+        // Takes the height the controls leave over, so a short display shrinks
+        // the cover instead of cropping it.
+        PlayerArtworkView(
+            imageURL: viewModel.imageURL,
+            isPlaying: viewModel.isPlaying,
+            maxSize: horizontalSizeClass == .regular ? 360 : 280
+        )
+        // Room for the playing state, which scales the cover up by 8%.
+        .padding(.horizontal, 24)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var controls: some View {
+        // The largest text sizes outgrow a short display; scroll only then, so a
+        // drag anywhere else still dismisses the sheet.
+        ViewThatFits(in: .vertical) {
+            controlColumn
+            ScrollView { controlColumn }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    // The transport sits a little closer to the scrubber it controls than the
+    // other rows do to each other.
+    private var controlColumn: some View {
+        VStack(spacing: 24) {
+            PlayerEpisodeInfoView(
+                viewModel: viewModel,
+                onNavigateToEpisodeDetail: onNavigateToEpisodeDetail,
+                onNavigateToPodcast: onNavigateToPodcast
+            )
+
+            VStack(spacing: 20) {
+                PlayerScrubberBar(viewModel: viewModel)
+                PlayerControlsView(viewModel: viewModel)
+            }
+
+            PlayerVolumeRow()
+
+            PlayerBottomActionsView(
+                queueCount: viewModel.queue.count,
+                onNavigateToEpisodeDetail: onNavigateToEpisodeDetail,
+                onOpenTranscript: onOpenTranscript,
+                onOpenQueue: onOpenQueue
+            )
+        }
+        .padding(.bottom, 12)
+        .frame(maxWidth: 480)
     }
 }

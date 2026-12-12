@@ -39,9 +39,11 @@ struct TrendingEpisodesPagedView: View {
         ForEach(episodes.enumerated(), id: \.element.id) { index, episode in
           TrendingEpisodeRowWithNav(episode: episode, rank: index + 1)
             .containerRelativeFrame(.horizontal) { length, _ in
-              // One column fills the viewport minus a peekWidth slice
-              // reserved for the artwork of the next column.
-              max(length - peekWidth, 240)
+              // Whole columns fill the viewport minus a peekWidth slice reserved
+              // for the artwork of the next one: one column on an iPhone, more
+              // where each still gets about an iPhone's width.
+              let columns = max((length / 320).rounded(.down), 1)
+              return max((length - peekWidth - columnSpacing * (columns - 1)) / columns, 240)
             }
         }
       }

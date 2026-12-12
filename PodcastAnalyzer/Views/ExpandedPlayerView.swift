@@ -7,7 +7,6 @@ private let logger = Logger(subsystem: "com.podcast.analyzer", category: "Expand
 struct ExpandedPlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.horizontalSizeClass) private var hSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var viewModel = ExpandedPlayerViewModel()
     @State private var showQueue = false
@@ -26,23 +25,13 @@ struct ExpandedPlayerView: View {
                 )
                 .ignoresSafeArea()
 
-                if hSizeClass == .regular {
-                    ExpandedPlayerPadContent(
-                        viewModel: viewModel,
-                        onNavigateToEpisodeDetail: { navigateToEpisodeDetail(transcript: false) },
-                        onOpenTranscript: { navigateToEpisodeDetail(transcript: true) },
-                        onNavigateToPodcast: navigateToPodcast,
-                        onOpenQueue: openQueue
-                    )
-                } else {
-                    ExpandedPlayerContent(
-                        viewModel: viewModel,
-                        onNavigateToEpisodeDetail: { navigateToEpisodeDetail(transcript: false) },
-                        onOpenTranscript: { navigateToEpisodeDetail(transcript: true) },
-                        onNavigateToPodcast: navigateToPodcast,
-                        onOpenQueue: openQueue
-                    )
-                }
+                ExpandedPlayerContent(
+                    viewModel: viewModel,
+                    onNavigateToEpisodeDetail: { navigateToEpisodeDetail(transcript: false) },
+                    onOpenTranscript: { navigateToEpisodeDetail(transcript: true) },
+                    onNavigateToPodcast: navigateToPodcast,
+                    onOpenQueue: openQueue
+                )
 
                 // Dim rather than blur. `.blur` is installed unconditionally even
                 // at radius 0, which forced the whole player subtree — artwork
@@ -133,7 +122,7 @@ struct ExpandedPlayerView: View {
     }
 }
 
-// Presented the same way the app does (sheet + page sizing) so the canvas
+// Presented the same way the app does (sheet + player sizing) so the canvas
 // shows real sizing on iPad/iPhone. Player chrome renders; episode text is
 // empty here because the view model reads the live audio manager singleton.
 #Preview {
@@ -142,6 +131,6 @@ struct ExpandedPlayerView: View {
         .ignoresSafeArea()
         .sheet(isPresented: $show) {
             ExpandedPlayerView()
-                .presentationSizing(.page)
+                .presentationSizing(.player)
         }
 }

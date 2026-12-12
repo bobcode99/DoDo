@@ -9,6 +9,9 @@ import SwiftData
 import SwiftUI
 
 struct TopPodcastRow: View {
+  /// One chart column at iPhone width, more where each still fits a full row.
+  static let columns = [GridItem(.adaptive(minimum: 280), spacing: 16)]
+
   let podcast: AppleRSSPodcast
   let rank: Int
   let isSubscribed: Bool

@@ -108,6 +108,9 @@ struct HomeScreen: View {
         CategoryBrowseSection()
       }
       .padding(.vertical)
+      // Horizontal rows scroll past the safe area, which put their buttons
+      // under the side bars on iPhone Duo.
+      .clipped()
     }
     .navigationDestination(for: UpNextListRoute.self) { _ in
       // Bind to the live VM array (not the route's frozen snapshot) so
@@ -190,9 +193,6 @@ struct HomeScreen: View {
             Image(systemName: "chevron.down")
               .font(.caption2)
           }
-          .padding(.horizontal, 8)
-          .padding(.vertical, 4)
-          .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 12))
         }
         .accessibilityLabel("Change region")
         .accessibilityValue(viewModel.selectedStorefront.name)

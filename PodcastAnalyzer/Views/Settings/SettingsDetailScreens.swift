@@ -814,7 +814,7 @@ struct AppearanceSettingsScreen: View {
       } header: {
         Text("Library")
       } footer: {
-        Text("More columns fit more shows on screen at once, at a smaller artwork size.")
+        Text("More columns fit more shows on screen at once, at a smaller artwork size. Wide screens add extra columns.")
       }
 
       Section {

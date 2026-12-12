@@ -18,6 +18,17 @@ struct NotificationSummaryTests {
     #expect(BackgroundSyncManager.plainSummary(raw) == "Guest & host talk shop. Links")
   }
 
+  @Test func decodesPunctuationAndNumericEntities() {
+    let raw = "<p>We&rsquo;ve talked &ndash; a lot.</p><p>&#x6848;&#8230; See &#xD800; &#1;more&#10;</p>"
+    #expect(BackgroundSyncManager.plainSummary(raw)
+      == "We\u{2019}ve talked \u{2013} a lot. \u{6848}\u{2026} See &#xD800; more")
+  }
+
+  @Test func inlineMarkupLeavesNoGap() {
+    let raw = "<p>\u{91CD}<b>\u{9EDE}</b>\u{6574}\u{7406}</p><blockquote>H<SUB>2</SUB>O</blockquote>"
+    #expect(BackgroundSyncManager.plainSummary(raw) == "\u{91CD}\u{9EDE}\u{6574}\u{7406} H2O")
+  }
+
   @Test func returnsNilForEmptyOrMarkupOnly() {
     #expect(BackgroundSyncManager.plainSummary(nil) == nil)
     #expect(BackgroundSyncManager.plainSummary("<br/><p> </p>") == nil)

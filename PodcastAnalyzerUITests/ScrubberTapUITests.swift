@@ -48,10 +48,12 @@ final class ScrubberTapUITests: XCTestCase {
         let slider = try scrubber(in: app)
         let elapsedBefore = try XCTUnwrap(elapsedSeconds(in: app), "should show an elapsed time")
 
-        // Drag right from the middle. Relative, not absolute: the playhead is
-        // picked up from where it sits and carried by the drag distance.
+        // Relative, not absolute: the playhead is picked up from where it sits
+        // and carried by the drag distance. The position is kept between runs,
+        // so far into an episode drag left: at the end there is no room to go
+        // right.
         let from = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let to = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        let to = slider.coordinate(withNormalizedOffset: CGVector(dx: elapsedBefore > 900 ? 0.1 : 0.9, dy: 0.5))
         from.press(forDuration: 0.1, thenDragTo: to)
         sleep(3)
 

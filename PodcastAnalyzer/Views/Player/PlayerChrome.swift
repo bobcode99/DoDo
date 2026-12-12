@@ -1,8 +1,6 @@
 import SwiftUI
 
-// Shared player chrome. Both the iPhone (`ExpandedPlayerContent`) and iPad
-// (`ExpandedPlayerPadContent`) layouts compose these exact pieces, so the two
-// presentations share one source of truth — only the arrangement differs.
+// Player pieces composed by `ExpandedPlayerContent`.
 
 /// Isolates the per-tick `currentTime` read so playback updates invalidate
 /// only the scrubber, not the surrounding layout.

@@ -40,7 +40,7 @@ struct TranscriptSearchSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Close search", systemImage: "xmark") {
                         dismiss()
                     }
