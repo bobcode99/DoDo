@@ -17,10 +17,11 @@ struct LibraryPodcastsGrid: View {
   let onUnsubscribed: () -> Void
 
   @Environment(\.libraryGridColumns) private var gridColumns
+  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.zoomNamespace) private var zoomNamespace
 
   private var columns: [GridItem] {
-    Array(repeating: GridItem(.flexible(), spacing: 12), count: gridColumns.rawValue)
+    gridColumns.gridItems(isRegularWidth: horizontalSizeClass == .regular)
   }
 
   var body: some View {

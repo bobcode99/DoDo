@@ -130,8 +130,8 @@ struct MiniPlayerBar: View {
           deferredNavigation = .podcastEpisodeList(podcast)
         }
       )
-      .presentationSizing(.page)
-      // No detents: the sheet stays one fixed size (page on iPad, full on
+      .presentationSizing(.player)
+      // No detents: the sheet stays one fixed size (a card on iPad, full on
       // iPhone), so a downward drag can only dismiss. `.resizes` hands that
       // drag to the sheet instead of to the player's scroll view.
       .presentationContentInteraction(.resizes)

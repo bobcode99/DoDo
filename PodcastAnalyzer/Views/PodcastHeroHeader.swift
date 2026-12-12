@@ -107,13 +107,13 @@ struct PodcastHeroHeader<Description: View>: View {
   let episodeCount: Int
   let language: String
   let isSubscribed: Bool
-  /// Distance to extend the tint *above* this view, so the fill reaches the
-  /// back/••• row instead of starting under it.
+  /// Distance to extend the tint past this view's edges, so the fill reaches
+  /// behind the back/••• buttons, whether they sit above or beside the list.
   ///
   /// Passed in rather than taken from `.ignoresSafeArea`: inside a `List` the
   /// safe area is already spent as content inset, so a row has none left to
-  /// expand into. The host measures it and we bleed upward by hand.
-  var topBleed: CGFloat = 0
+  /// expand into. The host measures it and we bleed outward by hand.
+  var bleed = EdgeInsets()
   /// "Resume" when the host resolved an episode the user was part-way through,
   /// "Latest" when it fell back to the newest one.
   var playTitle: LocalizedStringResource = "Latest"
@@ -153,14 +153,18 @@ struct PodcastHeroHeader<Description: View>: View {
         endPoint: .bottom
       )
       .ignoresSafeArea(edges: .top)
+      .padding(.leading, -bleed.leading)
+      .padding(.trailing, -bleed.trailing)
     }
     .background(alignment: .top) {
       // Solid rather than a continuation of the gradient: this strip sits above
       // the gradient's first stop, which is `deep` anyway, so the two meet with
       // no seam. Scrolls away with the header because it is part of the row.
       deep
-        .frame(height: topBleed)
-        .padding(.top, -topBleed)
+        .frame(height: bleed.top)
+        .padding(.top, -bleed.top)
+        .padding(.leading, -bleed.leading)
+        .padding(.trailing, -bleed.trailing)
     }
     .task(id: artworkURL) {
       if let hit = ArtworkTint.cached(for: artworkURL) {
@@ -245,6 +249,7 @@ struct PodcastHeroHeader<Description: View>: View {
       }
       .buttonStyle(.plain)
     }
+    .frame(maxWidth: 480)
     .padding(.top, 18)
   }
 }

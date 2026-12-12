@@ -107,7 +107,7 @@ struct PopularShowsSection: View {
   }
 
   private var list: some View {
-    LazyVStack(spacing: 0) {
+    LazyVGrid(columns: TopPodcastRow.columns, spacing: 0) {
       ForEach(viewModel.topPodcasts.prefix(25).enumerated(), id: \.element.id) { index, podcast in
         TopPodcastRow(
           podcast: podcast,

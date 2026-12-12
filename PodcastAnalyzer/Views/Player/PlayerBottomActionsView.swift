@@ -42,6 +42,9 @@ struct PlayerBottomActionsView: View {
             }
             .frame(width: 96, alignment: .trailing)
         }
+        .lineLimit(1)
+        // The icons sit in fixed 44pt targets; past this size they overlap.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(.horizontal, 32)
     }
 

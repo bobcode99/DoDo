@@ -23,7 +23,7 @@ struct PopularShowsListView: View {
 
   var body: some View {
     // Match the Home "Popular Shows" section exactly: TopPodcastRow already draws
-    // its own rank, chevron, and trailing divider, so it belongs in a LazyVStack —
+    // its own rank, chevron, and trailing divider, so it belongs in a plain grid —
     // dropping it in a List doubled the chevron (List's disclosure indicator) and
     // the separator (List's row separator over the row's manual Divider).
     ScrollView {
@@ -42,7 +42,7 @@ struct PopularShowsListView: View {
         }
         .padding(.top, 48)
       } else {
-        LazyVStack(spacing: 0) {
+        LazyVGrid(columns: TopPodcastRow.columns, spacing: 0) {
           ForEach(podcasts.prefix(200).enumerated(), id: \.element.id) { index, podcast in
             TopPodcastRow(
               podcast: podcast,

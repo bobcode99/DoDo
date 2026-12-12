@@ -18,6 +18,8 @@ struct LibraryQuickAccessSection: View {
   /// shared transcript-progress sheet instead of two duplicate presenters.
   @Binding var showTranscriptProgressSheet: Bool
 
+  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
   var body: some View {
     let savedCount = viewModel.savedEpisodes.count
     let downloadedCount = viewModel.downloadedEpisodes.count + viewModel.downloadingEpisodes.count
@@ -80,14 +82,24 @@ struct LibraryQuickAccessSection: View {
       }
       .buttonStyle(.plain)
 
-      VStack(spacing: 0) {
-        collectionRow(.inProgress)
-        Divider().padding(.leading, 44)
-        collectionRow(.history)
-        Divider().padding(.leading, 44)
-        collectionRow(.transcribed)
+      if horizontalSizeClass == .regular {
+        // Side by side, so the shows below start higher on a wide, short screen.
+        HStack(spacing: 12) {
+          ForEach([LibraryEpisodeCollection.inProgress, .history, .transcribed], id: \.self) {
+            collectionRow($0)
+              .background(.regularMaterial, in: .rect(cornerRadius: 12))
+          }
+        }
+      } else {
+        VStack(spacing: 0) {
+          collectionRow(.inProgress)
+          Divider().padding(.leading, 44)
+          collectionRow(.history)
+          Divider().padding(.leading, 44)
+          collectionRow(.transcribed)
+        }
+        .background(.regularMaterial, in: .rect(cornerRadius: 12))
       }
-      .background(.regularMaterial, in: .rect(cornerRadius: 12))
     }
   }
 
