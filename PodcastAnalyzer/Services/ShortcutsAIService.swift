@@ -296,8 +296,11 @@ class ShortcutsAIService {
         isProcessing = true
         lastError = nil
 
-        // Use clipboard for input - shortcut should use "Get Clipboard" action
+        // Use clipboard for input - shortcut should use "Get Clipboard" action.
+        // Put back what the user had copied once the result has been read.
+        let previousClipboard = PlatformClipboard.string
         PlatformClipboard.string = input
+        defer { if let previousClipboard { PlatformClipboard.string = previousClipboard } }
         logger.info("Running shortcut via CLI: \(self.shortcutName)")
 
         // Capture values for sendable closure
@@ -350,21 +353,28 @@ class ShortcutsAIService {
         shortcutName: String,
         input: String
     ) async throws -> ShortcutCLIResult {
-        try await Task.detached(priority: .userInitiated) {
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/shortcuts")
-            process.arguments = ["run", shortcutName]
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/shortcuts")
+        process.arguments = ["run", shortcutName]
 
-            let outputPipe = Pipe()
-            let errorPipe = Pipe()
-            process.standardOutput = outputPipe
-            process.standardError = errorPipe
+        let outputPipe = Pipe()
+        let errorPipe = Pipe()
+        process.standardOutput = outputPipe
+        process.standardError = errorPipe
 
+        // The detached task ignores cancellation, so the timeout in
+        // runShortcutViaCLI kills the process instead; without that the task
+        // group waited for the shortcut however long it ran.
+        return try await withTaskCancellationHandler {
+          try await Task.detached(priority: .userInitiated) {
             try process.run()
-            process.waitUntilExit()
 
+            // Drain both pipes before waiting: a shortcut that writes more than
+            // the pipe buffer blocks on the write and never exits.
+            let errorRead = Task.detached { errorPipe.fileHandleForReading.readDataToEndOfFile() }
             let outputData = outputPipe.fileHandleForReading.readDataToEndOfFile()
-            let errorData = errorPipe.fileHandleForReading.readDataToEndOfFile()
+            let errorData = await errorRead.value
+            process.waitUntilExit()
 
             let output = String(data: outputData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
             let errorOutput = String(data: errorData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -383,7 +393,10 @@ class ShortcutsAIService {
                     return ShortcutCLIResult(output: nil, error: nil)
                 }
             }
-        }.value
+          }.value
+        } onCancel: {
+          if process.isRunning { process.terminate() }
+        }
     }
     #endif
 

@@ -41,7 +41,6 @@ struct MacContentView: View {
   private var sidebarBinding: Binding<MacSidebarItem?> {
     Binding(get: { sidebarSelection }, set: { if let item = $0 { sidebarSelection = item } })
   }
-  @State private var searchText: String = ""
   @State private var columnVisibility: NavigationSplitViewVisibility = .all
   @State private var showExpandedPlayer = false
   @State private var navigationPath = NavigationPath()
