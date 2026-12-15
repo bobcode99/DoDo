@@ -1,0 +1,356 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Analyze podcast with ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 分析 Podcast"
+          }
+        }
+      }
+    },
+    "Analyze transcript in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ${applicationName} 分析逐字稿"
+          }
+        }
+      }
+    },
+    "Continue listening with ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 接著聽"
+          }
+        }
+      }
+    },
+    "Control podcast playback in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "控制 ${applicationName} 的 Podcast 播放"
+          }
+        }
+      }
+    },
+    "Fast forward podcast in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ${applicationName} 快轉 Podcast"
+          }
+        }
+      }
+    },
+    "Get current episode transcript using ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 取得這集的逐字稿"
+          }
+        }
+      }
+    },
+    "Get podcast transcript with ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 取得 Podcast 逐字稿"
+          }
+        }
+      }
+    },
+    "Get transcript from ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從 ${applicationName} 取得逐字稿"
+          }
+        }
+      }
+    },
+    "Go back in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 倒退"
+          }
+        }
+      }
+    },
+    "Import podcast list with ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 匯入 Podcast 清單"
+          }
+        }
+      }
+    },
+    "Import podcast subscriptions to ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入 Podcast 訂閱到 ${applicationName}"
+          }
+        }
+      }
+    },
+    "Import podcasts to ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入 Podcast 到 ${applicationName}"
+          }
+        }
+      }
+    },
+    "Listen to ${podcast} in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ${applicationName} 收聽 ${podcast}"
+          }
+        }
+      }
+    },
+    "Listen to ${podcast} on ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 收聽 ${podcast}"
+          }
+        }
+      }
+    },
+    "Listen to ${podcast} using ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 聽 ${podcast}"
+          }
+        }
+      }
+    },
+    "Open ${podcast} in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ${applicationName} 打開 ${podcast}"
+          }
+        }
+      }
+    },
+    "Open ${podcast} on ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ${applicationName} 開啟 ${podcast}"
+          }
+        }
+      }
+    },
+    "Pause ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停 ${applicationName}"
+          }
+        }
+      }
+    },
+    "Pause playback in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ${applicationName} 暫停播放"
+          }
+        }
+      }
+    },
+    "Pause podcast in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停 ${applicationName} 的 Podcast"
+          }
+        }
+      }
+    },
+    "Play my podcast with ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 播放我的 Podcast"
+          }
+        }
+      }
+    },
+    "Play or pause ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 播放或暫停"
+          }
+        }
+      }
+    },
+    "Play pause ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 播放暫停"
+          }
+        }
+      }
+    },
+    "Play podcast using ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 播放 Podcast"
+          }
+        }
+      }
+    },
+    "Play the current podcast in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ${applicationName} 播放目前的 Podcast"
+          }
+        }
+      }
+    },
+    "Resume playback with ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 恢復播放"
+          }
+        }
+      }
+    },
+    "Resume podcast in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ${applicationName} 繼續播放 Podcast"
+          }
+        }
+      }
+    },
+    "Rewind podcast in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ${applicationName} 倒轉 Podcast"
+          }
+        }
+      }
+    },
+    "Skip ahead in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 快轉"
+          }
+        }
+      }
+    },
+    "Skip backward in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ${applicationName} 向後跳轉"
+          }
+        }
+      }
+    },
+    "Skip forward in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ${applicationName} 向前跳轉"
+          }
+        }
+      }
+    },
+    "Stop podcast in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止 ${applicationName} 的 Podcast"
+          }
+        }
+      }
+    },
+    "Subscribe to podcasts using ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 訂閱 Podcast"
+          }
+        }
+      }
+    },
+    "Summarize podcast episode using ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 摘要這集 Podcast"
+          }
+        }
+      }
+    },
+    "Toggle playback in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換 ${applicationName} 的播放"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.1"
+}
