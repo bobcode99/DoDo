@@ -395,6 +395,9 @@ class AudioManager: NSObject {
         self.markNowPlayingPosition()
         self.savePlaybackState()
         self.postPlaybackPositionUpdate(forceSync: true)
+        // A paused episode has no periodic write, so the widget's skip buttons
+        // would otherwise reload onto the old position.
+        self.updateWidgetPlaybackData(positionDate: self.pausedPositionDate)
       }
     }
   }

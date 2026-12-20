@@ -261,8 +261,8 @@ struct SmallWidgetView: View {
 }
 
 // MARK: - Medium Widget View
-// Left: square artwork panel sized to widget height. Right: info with widgetContentMargins.
-// GeometryReader reads the full widget height so the artwork is never cropped.
+// Blurred cover fills the background; the cover itself, the episode and the
+// transport controls sit on top, inside widgetContentMargins.
 
 struct MediumWidgetView: View {
   let entry: NowPlayingEntry
@@ -270,85 +270,118 @@ struct MediumWidgetView: View {
 
   var body: some View {
     if let data = entry.playbackData {
-      GeometryReader { geo in
-        HStack(spacing: 0) {
-          // Left: square artwork — width equals widget height so the 1:1 artwork
-          // fills exactly without cropping (avoids the .fill + taller-frame clip).
-          artworkPanel
-            .frame(width: geo.size.height, height: geo.size.height)
-            .clipped()
-            .accessibilityHidden(true)
+      HStack(spacing: 14) {
+        // A square slot the cover fills, so a .fill image can't widen the row.
+        Color.clear
+          .aspectRatio(1, contentMode: .fit)
+          .overlay { artwork }
+          .clipShape(.rect(cornerRadius: 12))
+          .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
+          .accessibilityHidden(true)
 
-          // Right: episode info, padded using widgetContentMargins
-          VStack(alignment: .leading, spacing: 0) {
-            Text(data.episodeTitle)
-              .font(.subheadline)
-              .fontWeight(.semibold)
-              .lineLimit(2)
-              .foregroundStyle(.primary)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(data.podcastTitle)
+            .font(.caption)
+            .foregroundStyle(.white.opacity(0.75))
+            .lineLimit(1)
 
-            Text(data.podcastTitle)
-              .font(.caption)
-              .foregroundStyle(.secondary)
+          Text(data.episodeTitle)
+            .font(.subheadline)
+            .fontWeight(.semibold)
+            .foregroundStyle(.white)
+            .lineLimit(2)
+
+          Spacer(minLength: 6)
+
+          progressBar(data.progress)
+
+          HStack(spacing: 0) {
+            Text(.seconds(max(data.duration - data.currentTime, 0)),
+                 format: .units(allowed: [.hours, .minutes], width: .abbreviated))
+              .font(.caption2)
+              .monospacedDigit()
+              .foregroundStyle(.white.opacity(0.75))
               .lineLimit(1)
-              .padding(.top, 4)
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 4)
 
-            // Progress bar
-            GeometryReader { barGeo in
-              ZStack(alignment: .leading) {
-                Capsule()
-                  .fill(Color.primary.opacity(0.12))
-                  .frame(height: 3)
-                Capsule()
-                  .fill(Color.blue)
-                  .frame(width: max(barGeo.size.width * data.progress, 0), height: 3)
-              }
-            }
-            .frame(height: 3)
-            .padding(.bottom, 6)
-
-            // Play/pause button — trailing
-            HStack {
-              Spacer()
-              if data.isPlaying {
-                Button(intent: PausePlaybackIntent()) {
-                  Image(systemName: "pause.circle.fill")
-                    .font(.system(size: 36))
-                    .foregroundStyle(.blue)
-                    .frame(width: 44, height: 44)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Pause")
-              } else {
-                Button(intent: ResumePlaybackIntent()) {
-                  Image(systemName: "play.circle.fill")
-                    .font(.system(size: 36))
-                    .foregroundStyle(.blue)
-                    .frame(width: 44, height: 44)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Play")
-              }
-            }
+            controls(isPlaying: data.isPlaying)
           }
-          .padding(.leading, 14)
-          .padding(.trailing, margins.trailing)
-          .padding(.top, margins.top)
-          .padding(.bottom, margins.bottom)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
       }
+      .padding(margins)
       .widgetURL(data.episodeDetailURL)
-      .containerBackground(.fill.tertiary, for: .widget)
+      .containerBackground(for: .widget) {
+        background
+      }
     } else {
       EmptyWidgetView()
     }
   }
 
+  private func progressBar(_ progress: Double) -> some View {
+    Capsule()
+      .fill(.white.opacity(0.25))
+      .frame(height: 4)
+      .overlay(alignment: .leading) {
+        GeometryReader { geo in
+          Capsule()
+            .fill(.white)
+            .frame(width: geo.size.width * progress)
+        }
+      }
+      .padding(.top, 4)
+      .padding(.bottom, 2)
+      .accessibilityHidden(true)
+  }
+
+  private func controls(isPlaying: Bool) -> some View {
+    HStack(spacing: 2) {
+      Button(intent: SkipBackwardIntent()) {
+        controlSymbol("gobackward", size: 15)
+      }
+      .accessibilityLabel("Skip Backward")
+
+      Group {
+        if isPlaying {
+          Button(intent: PausePlaybackIntent()) {
+            playPauseSymbol("pause.fill")
+          }
+          .accessibilityLabel("Pause")
+        } else {
+          Button(intent: ResumePlaybackIntent()) {
+            playPauseSymbol("play.fill")
+          }
+          .accessibilityLabel("Play")
+        }
+      }
+
+      Button(intent: SkipForwardIntent()) {
+        controlSymbol("goforward", size: 15)
+      }
+      .accessibilityLabel("Skip Forward")
+    }
+    .buttonStyle(.plain)
+  }
+
+  private func controlSymbol(_ name: String, size: CGFloat) -> some View {
+    Image(systemName: name)
+      .font(.system(size: size, weight: .semibold))
+      .foregroundStyle(.white)
+      .frame(width: 32, height: 36)
+  }
+
+  private func playPauseSymbol(_ name: String) -> some View {
+    Image(systemName: name)
+      .font(.system(size: 15, weight: .bold))
+      .foregroundStyle(.black)
+      .frame(width: 36, height: 36)
+      .background(.white, in: .circle)
+  }
+
   @ViewBuilder
-  private var artworkPanel: some View {
+  private var artwork: some View {
     if let artworkData = entry.artworkData, let image = Image(artworkData: artworkData) {
       image
         .resizable()
@@ -356,16 +389,31 @@ struct MediumWidgetView: View {
         .widgetAccentedRenderingMode(.accentedDesaturated)
         .aspectRatio(contentMode: .fill)
     } else {
+      Color(white: 0.22)
+        .overlay {
+          Image(systemName: "headphones")
+            .font(.system(size: 28))
+            .foregroundStyle(.white.opacity(0.4))
+        }
+    }
+  }
+
+  /// The cover, blurred and darkened so white text reads on any artwork.
+  /// Tinted and clear Home Screen modes swap this for glass.
+  @ViewBuilder
+  private var background: some View {
+    if let artworkData = entry.artworkData, let image = Image(artworkData: artworkData) {
+      image
+        .resizable()
+        .aspectRatio(contentMode: .fill)
+        .blur(radius: 40)
+        .overlay(.black.opacity(0.45))
+    } else {
       LinearGradient(
-        colors: [Color(white: 0.18), Color(white: 0.10)],
-        startPoint: .top,
-        endPoint: .bottom
+        colors: [Color(white: 0.20), Color(white: 0.08)],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
       )
-      .overlay {
-        Image(systemName: "headphones")
-          .font(.system(size: 24))
-          .foregroundStyle(.white.opacity(0.25))
-      }
     }
   }
 }

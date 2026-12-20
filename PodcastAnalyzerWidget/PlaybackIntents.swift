@@ -2,10 +2,11 @@
 //  PlaybackIntents.swift
 //  PodcastAnalyzerWidget
 //
-//  Play/pause buttons for the Now Playing widget. The app target defines the
-//  same two AudioPlaybackIntents (WidgetResumePlaybackIntent.swift) and iOS runs
-//  those, in the app process, against the real player. These copies only exist
-//  so the widget can build Button(intent:).
+//  Transport buttons for the Now Playing widget. The app target defines the
+//  same AudioPlaybackIntents (WidgetResumePlaybackIntent.swift and
+//  PodcastAppIntents.swift) and iOS runs those, in the app process, against
+//  the real player. These copies only exist so the widget can build
+//  Button(intent:).
 //
 //  They deliberately don't write an optimistic isPlaying: the app's pause()/
 //  resume() write the real state and reload the timeline, and a guessed state
@@ -24,6 +25,18 @@ struct ResumePlaybackIntent: AudioPlaybackIntent {
 struct PausePlaybackIntent: AudioPlaybackIntent {
   static let title: LocalizedStringResource = "Pause Playback"
   static let description: IntentDescription = "Pauses podcast playback in the background"
+
+  func perform() async throws -> some IntentResult { .result() }
+}
+
+struct SkipForwardIntent: AudioPlaybackIntent {
+  static let title: LocalizedStringResource = "Skip Forward"
+
+  func perform() async throws -> some IntentResult { .result() }
+}
+
+struct SkipBackwardIntent: AudioPlaybackIntent {
+  static let title: LocalizedStringResource = "Skip Backward"
 
   func perform() async throws -> some IntentResult { .result() }
 }
