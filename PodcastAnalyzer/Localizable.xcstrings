@@ -17,294 +17,6 @@
         }
       }
     },
-    "%lld of %lld downloaded" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已下载 %1$lld/%2$lld"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已下載 %1$lld／%2$lld"
-          }
-        }
-      }
-    },
-    "Not transcribed yet" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未生成逐字稿"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未產生逐字稿"
-          }
-        }
-      }
-    },
-    "Transcription failed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "逐字稿生成失败"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "逐字稿產生失敗"
-          }
-        }
-      }
-    },
-    "^[%lld Episode](inflect: true)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 集"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 集"
-          }
-        }
-      }
-    },
-    "All Shows Added" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已添加所有节目"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已加入所有節目"
-          }
-        }
-      }
-    },
-    "Apple Watch" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Watch"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Watch"
-          }
-        }
-      }
-    },
-    "Choose Shows…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择节目…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇節目…"
-          }
-        }
-      }
-    },
-    "DoDo Isn't on Your Watch" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的手表尚未安装 DoDo"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的手錶尚未安裝 DoDo"
-          }
-        }
-      }
-    },
-    "Each show here downloads its newest unplayed episodes to your watch automatically." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这里的每个节目都会自动将最新的未播放单集下载到手表。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這裡的每個節目都會自動將最新的未播放集數下載到手錶。"
-          }
-        }
-      }
-    },
-    "Episodes" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "单集"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "單集"
-          }
-        }
-      }
-    },
-    "Episodes from these lists download to your watch automatically." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这些列表中的单集会自动下载到手表。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這些清單中的集數會自動下載到手錶。"
-          }
-        }
-      }
-    },
-    "Every show you subscribe to is already on your watch." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你订阅的节目都已在手表上。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你訂閱的節目都已在手錶上。"
-          }
-        }
-      }
-    },
-    "Finished episodes clear off the watch on their own, to free up space." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "听完的单集会自动从手表清除，腾出空间。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "聽完的集數會自動從手錶清除，騰出空間。"
-          }
-        }
-      }
-    },
-    "From Your Lists" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从你的列表"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從你的清單"
-          }
-        }
-      }
-    },
-    "Install it from the Watch app on this iPhone, then choose what to keep on your wrist." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请从此 iPhone 上的 Watch App 安装，再选择要放在手腕上的内容。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請從此 iPhone 上的 Watch App 安裝，再選擇要放在手腕上的內容。"
-          }
-        }
-      }
-    },
-    "Shows" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "节目"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "節目"
-          }
-        }
-      }
-    },
-    "Tap a show and its newest episode downloads to your watch automatically. Change how many on the Apple Watch page." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "轻点节目，手表就会自动下载它最新的一集。可在“Apple Watch”页面调整集数。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點一下節目，手錶就會自動下載它最新的一集。可在「Apple Watch」頁面調整集數。"
-          }
-        }
-      }
-    },
-    "Your watch usually fetches these while it's charging." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "手表通常会在充电时下载这些单集。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "手錶通常會在充電時下載這些集數。"
-          }
-        }
-      }
-    },
     "—" : {
       "comment" : "A placeholder for a missing value.",
       "isCommentAutoGenerated" : true,
@@ -628,22 +340,6 @@
         }
       }
     },
-    "%@ Plug in to save battery, or tap Transcribe to start anyway." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@接上电源可节省电量，或点按「生成逐字稿」直接开始。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@接上電源可節省電量，或點一下「產生逐字稿」直接開始。"
-          }
-        }
-      }
-    },
     "%@ is available — added." : {
       "comment" : "A label that shows a checkmark and a message.",
       "isCommentAutoGenerated" : true,
@@ -700,6 +396,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@，共 %2$@"
+          }
+        }
+      }
+    },
+    "%@ Plug in to save battery, or tap Transcribe to start anyway." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@接上电源可节省电量，或点按「生成逐字稿」直接开始。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@接上電源可節省電量，或點一下「產生逐字稿」直接開始。"
           }
         }
       }
@@ -1092,6 +804,22 @@
         }
       }
     },
+    "%lld of %lld downloaded" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下载 %1$lld/%2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下載 %1$lld／%2$lld"
+          }
+        }
+      }
+    },
     "%lld of %lld shown" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1255,6 +983,22 @@
       }
     },
     "^[%lld episode](inflect: true)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 集"
+          }
+        }
+      }
+    },
+    "^[%lld Episode](inflect: true)" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2345,6 +2089,22 @@
         }
       }
     },
+    "All Categories" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有类别"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有類別"
+          }
+        }
+      }
+    },
     "All episodes" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2357,6 +2117,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有單集"
+          }
+        }
+      }
+    },
+    "All in Up Next" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待播列表中的全部单集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待播清單中的全部單集"
           }
         }
       }
@@ -2379,6 +2155,22 @@
         }
       }
     },
+    "All New Episodes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有新单集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有新的單集"
+          }
+        }
+      }
+    },
     "All Podcasts" : {
       "comment" : "A label for a picker that filters transcripts by podcast.",
       "isCommentAutoGenerated" : true,
@@ -2393,22 +2185,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有 Podcast"
-          }
-        }
-      }
-    },
-    "All in Up Next" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "待播列表中的全部单集"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "待播清單中的全部單集"
           }
         }
       }
@@ -2445,6 +2221,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有請求必須傳送 \"Authorization: Bearer <token>\"。重新產生會使已連線的用戶端失效——它們需要使用新權杖。"
+          }
+        }
+      }
+    },
+    "All Shows Added" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已添加所有节目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加入所有節目"
           }
         }
       }
@@ -2604,6 +2396,7 @@
     },
     "Always" : {
       "comment" : "Display name for the \"Always\" setting for auto-downloading.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "zh-Hans" : {
@@ -2886,6 +2679,22 @@
         }
       }
     },
+    "App Icon" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 图标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 圖示"
+          }
+        }
+      }
+    },
     "App Language" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3018,6 +2827,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple Speech 預設使用 Podcast 語言，每種語言需要下載一個模型。"
+          }
+        }
+      }
+    },
+    "Apple Watch" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch"
           }
         }
       }
@@ -3318,6 +3143,7 @@
     },
     "Auto Download: %@" : {
       "comment" : "A label that shows the current auto-download setting. The value is the name of the setting.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "zh-Hans" : {
@@ -3387,6 +3213,7 @@
       }
     },
     "Auto-Download New Episodes" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3544,6 +3371,7 @@
       }
     },
     "Auto-transcribe: Off" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3560,6 +3388,7 @@
       }
     },
     "Auto-transcribe: On" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3592,6 +3421,7 @@
       }
     },
     "Automatic" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3625,6 +3455,7 @@
     },
     "Automatically add new episodes of this show to Up Next when they are found. Adding stops when the queue is full." : {
       "comment" : "A description of the \"Add to queue\" setting.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "zh-Hans" : {
@@ -4364,6 +4195,22 @@
         }
       }
     },
+    "Choose Shows…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择节目…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇節目…"
+          }
+        }
+      }
+    },
     "Choose the language for the app interface. 'System Default' follows your device language." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4516,6 +4363,22 @@
         }
       }
     },
+    "Clear Instructions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除指示"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除指示"
+          }
+        }
+      }
+    },
     "Clearing downloads and transcripts will free up storage space but won't affect your subscriptions" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4562,22 +4425,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已複製 CLI 指令"
-          }
-        }
-      }
-    },
-    "Clear Instructions" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除指示"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除指示"
           }
         }
       }
@@ -5771,22 +5618,6 @@
         }
       }
     },
-    "Custom Instructions" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自定义指示"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自訂指示"
-          }
-        }
-      }
-    },
     "Custom format" : {
       "comment" : "A label that indicates that the prompt was generated with a custom format.",
       "isCommentAutoGenerated" : true,
@@ -5806,6 +5637,22 @@
       }
     },
     "Custom instructions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义指示"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂指示"
+          }
+        }
+      }
+    },
+    "Custom Instructions" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5868,6 +5715,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "除錯"
+          }
+        }
+      }
+    },
+    "Default (%@)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认（%@）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設值（%@）"
           }
         }
       }
@@ -5956,22 +5819,6 @@
         }
       }
     },
-    "Default Translation Language" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "默认翻译语言"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "預設翻譯語言"
-          }
-        }
-      }
-    },
     "Default target language for translating transcripts and episode descriptions. Fast translates long transcripts quickly with on-device models; Natural reads more fluently using Apple Intelligence, but takes much longer." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5984,6 +5831,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "翻譯逐字稿和集數描述的預設目標語言。「快速」使用裝置上的模型，能很快翻完長篇逐字稿；「自然」使用 Apple Intelligence，譯文更流暢，但需要更久時間。"
+          }
+        }
+      }
+    },
+    "Default Translation Language" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认翻译语言"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設翻譯語言"
           }
         }
       }
@@ -6430,6 +6293,22 @@
         }
       }
     },
+    "DoDo Isn't on Your Watch" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的手表尚未安装 DoDo"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的手錶尚未安裝 DoDo"
+          }
+        }
+      }
+    },
     "Don't have one yet? The Setup Guide walks through installing and running yap. Leave API Key empty if started without --api-key." : {
       "comment" : "A description of the Yap server settings.",
       "isCommentAutoGenerated" : true,
@@ -6600,6 +6479,22 @@
         }
       }
     },
+    "Download failed: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载失败：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載失敗：%@"
+          }
+        }
+      }
+    },
     "Download failed. Retry, or switch to Yap Server to stream instead." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6635,6 +6530,7 @@
       }
     },
     "Download New Episodes" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6779,22 +6675,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下載字幕"
-          }
-        }
-      }
-    },
-    "Download failed: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载失败：%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下載失敗：%@"
           }
         }
       }
@@ -6955,6 +6835,22 @@
         }
       }
     },
+    "Downloading episode… %lld%%" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下载单集… %lld%%"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下載單集… %lld%%"
+          }
+        }
+      }
+    },
     "Downloading Model…" : {
       "comment" : "Headline shown while the Whisper model is downloading.",
       "isCommentAutoGenerated" : true,
@@ -6991,6 +6887,22 @@
         }
       }
     },
+    "Downloading speech model…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下载语音模型…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下載語音模型…"
+          }
+        }
+      }
+    },
     "Downloading Speech Model..." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7008,22 +6920,6 @@
         }
       }
     },
-    "Downloading speech model…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在下载语音模型…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在下載語音模型…"
-          }
-        }
-      }
-    },
     "Downloading Transcript" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7036,22 +6932,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下載字幕中"
-          }
-        }
-      }
-    },
-    "Downloading episode… %lld%%" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在下载单集… %lld%%"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在下載單集… %lld%%"
           }
         }
       }
@@ -7160,6 +7040,22 @@
         }
       }
     },
+    "e.g. Focus on investment ideas and the risks the hosts mention. Keep takeaways short." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "例如：聚焦主持人提到的投资想法与风险，要点保持简短。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "例如：聚焦主持人提到的投資想法與風險，重點整理保持簡短。"
+          }
+        }
+      }
+    },
     "e.g. llama3.2" : {
       "comment" : "A placeholder text for a model name field.",
       "extractionState" : "stale",
@@ -7209,6 +7105,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每個 Podcast 使用其 RSS 來源中的語言；請下載你收聽語言的模型。"
+          }
+        }
+      }
+    },
+    "Each show here downloads its newest unplayed episodes to your watch automatically." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里的每个节目都会自动将最新的未播放单集下载到手表。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這裡的每個節目都會自動將最新的未播放集數下載到手錶。"
           }
         }
       }
@@ -7727,6 +7639,22 @@
         }
       }
     },
+    "Episode Order" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单集顺序"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單集順序"
+          }
+        }
+      }
+    },
     "Episode Rows" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7777,6 +7705,22 @@
         }
       }
     },
+    "Episodes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單集"
+          }
+        }
+      }
+    },
     "Episodes (%lld)" : {
       "comment" : "A section header that displays the number of episodes matching the current filter criteria.",
       "isCommentAutoGenerated" : true,
@@ -7791,6 +7735,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 集"
+          }
+        }
+      }
+    },
+    "Episodes from these lists download to your watch automatically." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些列表中的单集会自动下载到手表。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些清單中的集數會自動下載到手錶。"
           }
         }
       }
@@ -7915,22 +7875,6 @@
         }
       }
     },
-    "Every Word, Searchable" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "字字皆可搜索"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "字字皆可搜尋"
-          }
-        }
-      }
-    },
     "Every episode you download gets a transcript, whichever podcast it came from. On-device engines wait until this device is charging." : {
       "localizations" : {
         "zh-Hans" : {
@@ -7943,6 +7887,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每個下載的單集都會產生逐字稿，不論來自哪個節目。裝置端引擎會等到此裝置充電時才轉錄。"
+          }
+        }
+      }
+    },
+    "Every show you subscribe to is already on your watch." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你订阅的节目都已在手表上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你訂閱的節目都已在手錶上。"
+          }
+        }
+      }
+    },
+    "Every Word, Searchable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字字皆可搜索"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字字皆可搜尋"
           }
         }
       }
@@ -8523,6 +8499,22 @@
         }
       }
     },
+    "Finished episodes clear off the watch on their own, to free up space." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听完的单集会自动从手表清除，腾出空间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽完的集數會自動從手錶清除，騰出空間。"
+          }
+        }
+      }
+    },
     "Finished, but the model returned nothing" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8740,6 +8732,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "來自你追蹤的節目"
+          }
+        }
+      }
+    },
+    "From Your Lists" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从你的列表"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從你的清單"
           }
         }
       }
@@ -9224,22 +9232,6 @@
         }
       }
     },
-    "Hide Music Sections" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隐藏音乐片段"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隱藏音樂片段"
-          }
-        }
-      }
-    },
     "Hide artwork in episode lists to reduce memory usage" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9253,6 +9245,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在集數清單中隱藏封面以減少記憶體用量"
+          }
+        }
+      }
+    },
+    "Hide Music Sections" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏音乐片段"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏音樂片段"
           }
         }
       }
@@ -9589,6 +9597,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iCloud"
+          }
+        }
+      }
+    },
+    "Illustration" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插画"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插畫"
           }
         }
       }
@@ -10070,6 +10094,22 @@
         }
       }
     },
+    "Install it from the Watch app on this iPhone, then choose what to keep on your wrist." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请从此 iPhone 上的 Watch App 安装，再选择要放在手腕上的内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請從此 iPhone 上的 Watch App 安裝，再選擇要放在手腕上的內容。"
+          }
+        }
+      }
+    },
     "Invalid RSS feed: %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10154,22 +10194,6 @@
         }
       }
     },
-    "Jump to Playing Button" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "跳至播放处按钮"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "跳至播放處按鈕"
-          }
-        }
-      }
-    },
     "Jump to currently playing sentence" : {
       "comment" : "A label for a button that jumps to the currently-playing sentence in a podcast.",
       "extractionState" : "stale",
@@ -10203,6 +10227,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "跳至播放處"
+          }
+        }
+      }
+    },
+    "Jump to Playing Button" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳至播放处按钮"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳至播放處按鈕"
           }
         }
       }
@@ -10390,6 +10430,38 @@
         }
       }
     },
+    "Last %lld Days" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 %lld 天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 %lld 天"
+          }
+        }
+      }
+    },
+    "Last 24 Hours" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 24 小时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 24 小時"
+          }
+        }
+      }
+    },
     "Last checked %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10553,6 +10625,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最新 %lld 集"
+          }
+        }
+      }
+    },
+    "Latest %lld Episodes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新 %lld 集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新 %lld 集"
+          }
+        }
+      }
+    },
+    "Latest Episode" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新单集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新單集"
           }
         }
       }
@@ -11058,6 +11162,7 @@
       }
     },
     "Manual" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -11109,6 +11214,22 @@
         }
       }
     },
+    "Mark lines spoken over music with ♪ so you can hide them." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 ♪ 标记在音乐中说出的内容，可随时隐藏。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 ♪ 標記在音樂中說出的內容，可隨時隱藏。"
+          }
+        }
+      }
+    },
     "Mark music ranges as [♪ Music] instead of transcribing them" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -11138,22 +11259,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MCP"
-          }
-        }
-      }
-    },
-    "Mark lines spoken over music with ♪ so you can hide them." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用 ♪ 标记在音乐中说出的内容，可随时隐藏。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用 ♪ 標記在音樂中說出的內容，可隨時隱藏。"
           }
         }
       }
@@ -11602,6 +11707,7 @@
       }
     },
     "Never" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -11669,6 +11775,22 @@
         }
       }
     },
+    "New Episodes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新单集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新單集"
+          }
+        }
+      }
+    },
     "New episodes from these podcasts are queued for transcription automatically. The engine is YAP server when configured, otherwise a local engine (gated by charging state)." : {
       "comment" : "A description of the auto-transcribe feature.",
       "extractionState" : "stale",
@@ -11707,6 +11829,7 @@
     },
     "New episodes from your subscriptions download automatically. Set Always or Never for individual shows under Per Show." : {
       "comment" : "A footer for the Downloads settings screen.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "zh-Hans" : {
@@ -11785,6 +11908,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最新集數"
+          }
+        }
+      }
+    },
+    "Newest First" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由新到旧"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由新到舊"
           }
         }
       }
@@ -12513,6 +12652,22 @@
         }
       }
     },
+    "Not transcribed yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未生成逐字稿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未產生逐字稿"
+          }
+        }
+      }
+    },
     "Notable Quotes" : {
       "comment" : "A heading for the most important quotes from the transcript.",
       "isCommentAutoGenerated" : true,
@@ -12782,6 +12937,38 @@
         }
       }
     },
+    "Older auto-downloads are removed to keep only what you choose. Starred and manually downloaded episodes are never removed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会移除较旧的自动下载，只保留你选择的数量。已加星号或手动下载的单集不会被移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "會移除較舊的自動下載，只保留你選擇的數量。已加星號或手動下載的單集不會被移除。"
+          }
+        }
+      }
+    },
+    "Older auto-downloads are removed to keep only what you choose. Starred and manually downloaded episodes are never removed. Shows can choose their own under Per Show." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会移除较旧的自动下载，只保留你选择的数量。已加星号或手动下载的单集不会被移除。各节目可在“单个节目”中另外设置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "會移除較舊的自動下載，只保留你選擇的數量。已加星號或手動下載的單集不會被移除。各節目可在「個別節目」中另外設定。"
+          }
+        }
+      }
+    },
     "Oldest" : {
       "comment" : "A label displayed in a button that sorts episodes by oldest.",
       "isCommentAutoGenerated" : true,
@@ -12796,6 +12983,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最舊"
+          }
+        }
+      }
+    },
+    "Oldest First" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由旧到新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由舊到新"
           }
         }
       }
@@ -13299,6 +13502,7 @@
     },
     "Overrides the global default speed for this show only. Changing it here never changes the global default." : {
       "comment" : "A description of how the playback speed override works.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "zh-Hans" : {
@@ -13560,6 +13764,22 @@
         }
       }
     },
+    "Photo" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照片"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照片"
+          }
+        }
+      }
+    },
     "Pick how many existing episodes to queue for transcription. New episodes that arrive in future feed refreshes are queued automatically." : {
       "comment" : "A description of the backfill range picker.",
       "isCommentAutoGenerated" : true,
@@ -13750,6 +13970,23 @@
         }
       }
     },
+    "Play Last" : {
+      "comment" : "Queue position for a suggested episode: add it to the end of the queue.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最后播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最後播放"
+          }
+        }
+      }
+    },
     "Play My Podcast" : {
       "comment" : "Title of the intent to play the last episode of the podcast.",
       "isCommentAutoGenerated" : true,
@@ -13782,57 +14019,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一個播放"
-          }
-        }
-      }
-    },
-    "Play Last" : {
-      "comment" : "Queue position for a suggested episode: add it to the end of the queue.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最后播放"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最後播放"
-          }
-        }
-      }
-    },
-    "Repeat" : {
-      "comment" : "Playback attribute the system can request when playing a suggested episode.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重复播放"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重複播放"
-          }
-        }
-      }
-    },
-    "Shuffle" : {
-      "comment" : "Playback attribute the system can request when playing a suggested episode.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "随机播放"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隨機播放"
           }
         }
       }
@@ -14068,6 +14254,7 @@
     },
     "Playback…" : {
       "comment" : "A button that displays a sheet for adjusting podcast playback settings.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "zh-Hans" : {
@@ -15302,6 +15489,23 @@
         }
       }
     },
+    "Repeat" : {
+      "comment" : "Playback attribute the system can request when playing a suggested episode.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重复播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重複播放"
+          }
+        }
+      }
+    },
     "Replay" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15344,6 +15548,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "反馈问题"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回報問題"
+          }
+        }
+      }
+    },
+    "Report Problem" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "报告问题"
           }
         },
         "zh-Hant" : {
@@ -17126,22 +17346,6 @@
         }
       }
     },
-    "Show Top Episodes" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示热门集数"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示熱門集數"
-          }
-        }
-      }
-    },
     "Show · %@" : {
       "comment" : "A row of the podcast's show name and artist name.",
       "isCommentAutoGenerated" : true,
@@ -17354,6 +17558,38 @@
         }
       }
     },
+    "Show Settings…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "节目设置…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "節目設定…"
+          }
+        }
+      }
+    },
+    "Show Top Episodes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示热门集数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示熱門集數"
+          }
+        }
+      }
+    },
     "Show trending episodes from top podcasts on Home" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -17430,6 +17666,22 @@
         }
       }
     },
+    "Shows" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "节目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "節目"
+          }
+        }
+      }
+    },
     "Shows you follow appear here." : {
       "comment" : "A description of the content of the view.",
       "isCommentAutoGenerated" : true,
@@ -17444,6 +17696,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你追蹤的節目會顯示在這裡。"
+          }
+        }
+      }
+    },
+    "Shuffle" : {
+      "comment" : "Playback attribute the system can request when playing a suggested episode.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随机播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隨機播放"
           }
         }
       }
@@ -17764,6 +18033,7 @@
     },
     "Skip intro and outro" : {
       "comment" : "A heading for skipping the intro and outro of a podcast.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "zh-Hans" : {
@@ -17810,6 +18080,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "直擊重點"
+          }
+        }
+      }
+    },
+    "Skipping applies to episodes you start fresh. Resuming returns you to where you left off." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过只适用于从头播放的单集，续播会回到上次的位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳過只套用在從頭播放的單集，續播會回到上次的位置。"
           }
         }
       }
@@ -18329,6 +18615,7 @@
     },
     "Starts each new episode past the intro, and finishes it early past the outro. Resuming an episode you already started still returns you to where you left off." : {
       "comment" : "A description of how skipping the intro and outro works.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "zh-Hans" : {
@@ -19023,22 +19310,6 @@
         }
       }
     },
-    "Tap Transcribe When Done to get a transcript as soon as it finishes." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点按「下载完成后生成逐字稿」，下载完就会自动生成。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點一下「下載完成後產生逐字稿」，下載完就會自動產生。"
-          }
-        }
-      }
-    },
     "Tap a sentence to seek playback." : {
       "comment" : "A description of the transcript view.",
       "isCommentAutoGenerated" : true,
@@ -19069,6 +19340,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "點一下捷徑將其設為使用中。可按需新增多個，以便在不同供應商之間快速切換。"
+          }
+        }
+      }
+    },
+    "Tap a show and its newest episode downloads to your watch automatically. Change how many on the Apple Watch page." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点节目，手表就会自动下载它最新的一集。可在“Apple Watch”页面调整集数。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下節目，手錶就會自動下載它最新的一集。可在「Apple Watch」頁面調整集數。"
           }
         }
       }
@@ -19158,6 +19445,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "點選以翻譯至您的預設語言。可在設定中更改預設值。"
+          }
+        }
+      }
+    },
+    "Tap Transcribe When Done to get a transcript as soon as it finishes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按「下载完成后生成逐字稿」，下载完就会自动生成。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下「下載完成後產生逐字稿」，下載完就會自動產生。"
           }
         }
       }
@@ -19317,22 +19620,6 @@
         }
       }
     },
-    "The episode downloads first, then the transcript is made on this device. Or switch to Yap Server to stream instead." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "会先下载单集，再在本机生成逐字稿。或改用 Yap 服务器串流。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "會先下載單集，再在本機產生逐字稿。或改用 Yap 伺服器串流。"
-          }
-        }
-      }
-    },
     "The ••• menu takes the opposite side. A larger play button is easier to hit while walking." : {
       "localizations" : {
         "zh-Hans" : {
@@ -19363,6 +19650,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AI 生成的分析文字"
+          }
+        }
+      }
+    },
+    "The episode downloads first, then the transcript is made on this device. Or switch to Yap Server to stream instead." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会先下载单集，再在本机生成逐字稿。或改用 Yap 服务器串流。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "會先下載單集，再在本機產生逐字稿。或改用 Yap 伺服器串流。"
           }
         }
       }
@@ -19416,6 +19719,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "包含 RSS 訂閱網址的已匯出 Podcast 清單"
+          }
+        }
+      }
+    },
+    "The filter decides which new episodes download." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "筛选条件决定下载哪些新单集。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "篩選條件決定要下載哪些新單集。"
           }
         }
       }
@@ -19946,6 +20266,22 @@
         }
       }
     },
+    "Top Charts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排行榜"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排行榜"
+          }
+        }
+      }
+    },
     "Top Episodes" : {
       "localizations" : {
         "zh-Hans" : {
@@ -20126,22 +20462,6 @@
         }
       }
     },
-    "Transcribe When Done" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载完成后生成逐字稿"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下載完成後產生逐字稿"
-          }
-        }
-      }
-    },
     "Transcribe in parallel parts (faster); off = one single-pass run" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -20207,6 +20527,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "先為此單集產生逐字稿才能提問"
+          }
+        }
+      }
+    },
+    "Transcribe When Done" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载完成后生成逐字稿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載完成後產生逐字稿"
           }
         }
       }
@@ -20551,6 +20887,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "逐字稿脈絡"
+          }
+        }
+      }
+    },
+    "Transcription failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿生成失败"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿產生失敗"
           }
         }
       }
@@ -21405,6 +21757,7 @@
     },
     "Use Global Setting" : {
       "comment" : "Text displayed in a picker view for selecting a setting that inherits from the global setting.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "zh-Hans" : {
@@ -21423,6 +21776,7 @@
     },
     "Use Global Setting follows Download New Episodes." : {
       "comment" : "A footer for the list of subscribed shows.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "zh-Hans" : {
@@ -22288,82 +22642,18 @@
         }
       }
     },
-    "Report Problem" : {
+    "Your watch usually fetches these while it's charging." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "报告问题"
+            "value" : "手表通常会在充电时下载这些单集。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "回報問題"
-          }
-        }
-      }
-    },
-    "e.g. Focus on investment ideas and the risks the hosts mention. Keep takeaways short." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "例如：聚焦主持人提到的投资想法与风险，要点保持简短。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "例如：聚焦主持人提到的投資想法與風險，重點整理保持簡短。"
-          }
-        }
-      }
-    },
-    "App Icon" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 图标"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 圖示"
-          }
-        }
-      }
-    },
-    "Illustration" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "插画"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "插畫"
-          }
-        }
-      }
-    },
-    "Photo" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "照片"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "照片"
+            "value" : "手錶通常會在充電時下載這些集數。"
           }
         }
       }
