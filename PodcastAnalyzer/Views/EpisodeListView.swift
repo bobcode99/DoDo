@@ -686,7 +686,7 @@ extension EpisodeListView {
               Text(viewModel.isDescriptionExpanded ? "Show less" : "More")
                 .font(.caption)
                 .fontWeight(.medium)
-                .foregroundStyle(.blue)
+                .foregroundStyle(.tint)
                 .frame(minWidth: 44, minHeight: 44, alignment: .topLeading)
                 .contentShape(.rect)
             }

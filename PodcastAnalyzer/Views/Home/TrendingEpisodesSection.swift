@@ -63,7 +63,7 @@ struct TrendingEpisodesSection: View {
             Image(systemName: "chevron.right")
               .font(.caption)
           }
-          .foregroundStyle(.blue)
+          .foregroundStyle(.tint)
         }
       }
     }

@@ -179,11 +179,9 @@ struct LivePlaybackButton: View {
             .fontWeight(.medium)
         }
       }
-      .foregroundStyle(.white)
       .padding(.horizontal, 8 * scale)
       .padding(.vertical, 5 * scale)
-      .background(Color.blue)
-      .clipShape(.capsule)
+      .accentFilled(in: .capsule)
       .contentShape(.capsule)
     }
     .buttonStyle(.borderless)
@@ -217,12 +215,10 @@ struct LivePlaybackButton: View {
             .contentTransition(.identity)
         }
       }
-      .foregroundStyle(.white)
       .padding(.horizontal, 14)
       .padding(.vertical, 10)
       .frame(minHeight: 44)
-      .background(Color.blue)
-      .clipShape(.capsule)
+      .accentFilled(in: .capsule)
     }
     .buttonStyle(.plain)
     .disabled(isDisabled)
@@ -251,12 +247,13 @@ struct LivePlaybackButton: View {
     let clampedProgress = min(max(displayProgress, 0), 1)
 
     ZStack(alignment: .leading) {
+      // Drawn in the label colour, which accentFilled picks to read on the fill.
       Capsule()
-        .fill(.white.opacity(0.28))
+        .fill(.foreground.opacity(0.28))
         .frame(width: width, height: height)
 
       Capsule()
-        .fill(.white)
+        .fill(.foreground)
         .frame(width: max(width * clampedProgress, height), height: height)
     }
     .accessibilityHidden(true)

@@ -44,7 +44,7 @@ struct YapServerSection: View {
 
             HStack {
                 Image(systemName: "network")
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(.tint)
                     .frame(width: 24)
                     .accessibilityHidden(true)
                 TextField("Server URL", text: $settings.serverURL)

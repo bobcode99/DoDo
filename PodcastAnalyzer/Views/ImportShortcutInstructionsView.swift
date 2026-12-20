@@ -59,9 +59,8 @@ private struct StepRow<Content: View>: View {
     HStack(alignment: .top, spacing: 14) {
       Text("\(number)")
         .font(.subheadline.weight(.bold))
-        .foregroundStyle(.white)
         .frame(width: 28, height: 28)
-        .background(.blue, in: .circle)
+        .accentFilled(in: .circle)
 
       VStack(alignment: .leading, spacing: 6) {
         Text(title)

@@ -52,7 +52,7 @@ struct TopPodcastRow: View {
           if let genres = podcast.genres, let first = genres.first {
             Text(first.name)
               .font(.caption2)
-              .foregroundStyle(.blue)
+              .foregroundStyle(.tint)
           }
         }
 

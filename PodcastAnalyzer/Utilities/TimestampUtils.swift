@@ -91,7 +91,6 @@ nonisolated struct TimestampUtils {
             let attrRange = Range(swiftRange, in: attributed) else { continue }
       attributed[attrRange].link = URL(string: "\(urlScheme)://\(Int(seconds))")
       attributed[attrRange].underlineStyle = Text.LineStyle(pattern: .solid)
-      attributed[attrRange].foregroundColor = .blue
     }
     return attributed
   }

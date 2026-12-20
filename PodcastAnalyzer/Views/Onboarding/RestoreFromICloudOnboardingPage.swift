@@ -20,7 +20,7 @@ struct RestoreFromICloudOnboardingPage: View {
 
         Image(systemName: "icloud.and.arrow.down.fill")
           .font(.system(size: 64))
-          .foregroundStyle(.blue.gradient)
+          .foregroundStyle(.tint)
           .padding(.bottom, 18)
           .accessibilityHidden(true)
 
@@ -50,10 +50,9 @@ struct RestoreFromICloudOnboardingPage: View {
         Button(action: onDone) {
           Text(model.isRestoring ? "Skip" : "Continue")
             .font(.headline)
-            .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
-            .background(.blue, in: .rect(cornerRadius: 14))
+            .accentFilled(in: .rect(cornerRadius: 14))
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 24)

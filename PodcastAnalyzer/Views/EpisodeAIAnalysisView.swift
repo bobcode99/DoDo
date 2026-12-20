@@ -157,7 +157,7 @@ struct EpisodeAIAnalysisView: View {
       // No transcript available
       HStack {
         Image(systemName: "doc.text")
-          .foregroundStyle(.blue)
+          .foregroundStyle(.tint)
           .accessibilityHidden(true)
 
         Text("Generate a transcript first to enable AI analysis")
@@ -169,7 +169,7 @@ struct EpisodeAIAnalysisView: View {
       .padding(.horizontal, 16)
       .padding(.vertical, 12)
       .frame(minHeight: 60)
-      .background(Color.blue.opacity(0.1))
+      .background(.tint.opacity(0.1))
     }
   }
 

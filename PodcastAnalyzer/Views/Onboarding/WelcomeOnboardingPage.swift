@@ -76,10 +76,9 @@ struct WelcomeOnboardingPage: View {
           Button(action: onNext) {
             Text("Get Started")
               .font(.headline)
-              .foregroundStyle(.white)
               .frame(maxWidth: .infinity)
               .padding(.vertical, 16)
-              .background(.blue, in: .rect(cornerRadius: 14))
+              .accentFilled(in: .rect(cornerRadius: 14))
           }
           .buttonStyle(.plain)
 

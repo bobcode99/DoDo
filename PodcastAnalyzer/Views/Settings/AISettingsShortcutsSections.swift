@@ -49,7 +49,7 @@ struct AISettingsShortcutsSections: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(isActive ? .blue : .secondary)
+                                .foregroundStyle(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                                 .font(.title3)
                                 .animation(.easeInOut(duration: 0.15), value: shortcuts.shortcutName)
                                 .accessibilityHidden(true)
@@ -90,7 +90,7 @@ struct AISettingsShortcutsSections: View {
                     Button("Add") { commitAddShortcut() }
                         .disabled(newShortcutName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .buttonStyle(.borderless)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(.tint)
                     Button("Cancel") {
                         newShortcutName = ""
                         isAddingShortcut = false
@@ -193,14 +193,14 @@ struct AISettingsShortcutsSections: View {
                         .fontWeight(.semibold)
                 } icon: {
                     Image(systemName: "info.circle.fill")
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(.tint)
                 }
                 Text("When you analyze a transcript, the app will automatically run your shortcut, wait for it to complete, and display the result. No manual copy/paste needed!")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
             .padding(10)
-            .background(Color.blue.opacity(0.1))
+            .background(.tint.opacity(0.1))
             .clipShape(.rect(cornerRadius: 8))
         } header: {
             Text("Setup Instructions")
@@ -229,7 +229,7 @@ struct AISettingsShortcutsSections: View {
             Text("\(number).")
                 .font(.caption)
                 .fontWeight(.medium)
-                .foregroundStyle(.blue)
+                .foregroundStyle(.tint)
                 .frame(width: 20, alignment: .leading)
             Text(text)
                 .font(.caption)

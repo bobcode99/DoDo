@@ -145,7 +145,7 @@ struct AnalysisResultCardView: View {
           Label("Overview", systemImage: "doc.text")
             .font(.subheadline)
             .fontWeight(.semibold)
-            .foregroundStyle(.blue)
+            .foregroundStyle(.tint)
 
           timestampAwareText(parsed.overview)
         }

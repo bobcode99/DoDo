@@ -58,7 +58,7 @@ struct LibraryQuickAccessSection: View {
           HStack(spacing: 8) {
             Image(systemName: "clock.fill")
               .font(.body)
-              .foregroundStyle(.blue)
+              .foregroundStyle(.tint)
             Text("Latest Episodes")
               .font(.subheadline)
               .fontWeight(.medium)
@@ -144,7 +144,7 @@ private struct TranscriptingCard: View {
           HStack(spacing: 8) {
             Image(systemName: "waveform.badge.plus")
               .font(.body)
-              .foregroundStyle(.blue)
+              .foregroundStyle(.tint)
             Text("Transcribing")
               .font(.subheadline)
               .fontWeight(.medium)

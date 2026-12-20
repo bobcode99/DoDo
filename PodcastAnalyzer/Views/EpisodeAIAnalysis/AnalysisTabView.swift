@@ -173,8 +173,8 @@ struct AnalysisTabView: View {
           }
           .padding(.horizontal, 10)
           .padding(.vertical, 6)
-          .background(Color.blue.opacity(0.1))
-          .foregroundStyle(.blue)
+          .background(.tint.opacity(0.1))
+          .foregroundStyle(.tint)
           .clipShape(.rect(cornerRadius: 8))
         }
         #if os(macOS)
@@ -204,7 +204,7 @@ struct AnalysisTabView: View {
             }
           }
           .font(.caption)
-          .foregroundStyle(uiState.formatHintSaved ? .green : .blue)
+          .foregroundStyle(uiState.formatHintSaved ? AnyShapeStyle(.green) : AnyShapeStyle(.tint))
           #if os(macOS)
           .buttonStyle(.plain)
           #endif
@@ -267,9 +267,8 @@ struct AnalysisTabView: View {
         }
         .frame(maxWidth: .infinity)
         .padding()
-        .background(canAnalyze ? Color.blue : Color.gray)
-        .foregroundStyle(.white)
-        .clipShape(.rect(cornerRadius: 12))
+        .accentFilled(in: .rect(cornerRadius: 12))
+        .opacity(canAnalyze ? 1 : 0.4)
       }
       .disabled(!canAnalyze)
 
@@ -292,10 +291,10 @@ struct AnalysisTabView: View {
         Text(uiState.promptCopied ? "Copied — paste into your LLM" : "Copy prompt for external LLM")
       }
       .font(.subheadline)
-      .foregroundStyle(uiState.promptCopied ? .green : .blue)
+      .foregroundStyle(uiState.promptCopied ? AnyShapeStyle(.green) : AnyShapeStyle(.tint))
       .frame(maxWidth: .infinity)
       .padding(.vertical, 10)
-      .background((uiState.promptCopied ? Color.green : Color.blue).opacity(0.1))
+      .background(uiState.promptCopied ? AnyShapeStyle(Color.green.opacity(0.1)) : AnyShapeStyle(.tint.opacity(0.1)))
       .clipShape(.rect(cornerRadius: 10))
     }
     .buttonStyle(.plain)
@@ -339,13 +338,13 @@ struct AnalysisTabView: View {
       // Header with streaming indicator
       HStack {
         Image(systemName: "sparkles")
-          .foregroundStyle(.blue)
+          .foregroundStyle(.tint)
           .symbolEffect(.pulse)
           .accessibilityHidden(true)
         Text("Generating...")
           .font(.subheadline)
           .fontWeight(.medium)
-          .foregroundStyle(.blue)
+          .foregroundStyle(.tint)
         Spacer()
         elapsedLabel
         ProgressView()
@@ -386,8 +385,8 @@ struct AnalysisTabView: View {
             .font(.caption)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
-            .background(Color.blue.opacity(0.1))
-            .foregroundStyle(.blue)
+            .background(.tint.opacity(0.1))
+            .foregroundStyle(.tint)
             .clipShape(.rect(cornerRadius: 8))
         }
         .buttonStyle(.plain)
@@ -396,10 +395,10 @@ struct AnalysisTabView: View {
     .padding()
     .background(
       RoundedRectangle(cornerRadius: 12)
-        .fill(Color.blue.opacity(0.05))
+        .fill(.tint.opacity(0.05))
         .overlay(
           RoundedRectangle(cornerRadius: 12)
-            .strokeBorder(Color.blue.opacity(0.2), lineWidth: 1)
+            .strokeBorder(.tint.opacity(0.2), lineWidth: 1)
         )
     )
   }
@@ -489,7 +488,7 @@ struct AnalysisTabView: View {
 
             HStack(spacing: 8) {
               Image(systemName: "sparkles")
-                .foregroundStyle(.blue)
+                .foregroundStyle(.tint)
                 .symbolEffect(.pulse)
                 .accessibilityHidden(true)
 
@@ -510,7 +509,7 @@ struct AnalysisTabView: View {
             stopButton
           }
           .padding()
-          .background(Color.blue.opacity(0.05))
+          .background(.tint.opacity(0.05))
           .clipShape(.rect(cornerRadius: 12))
         }
 

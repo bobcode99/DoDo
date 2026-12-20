@@ -72,7 +72,7 @@ struct QueueOverlay: View {
                 Button(action: { onPlayItem(index) }) {
                   Image(systemName: "play.circle")
                     .font(.title2)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(.tint)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(.rect)
                 }

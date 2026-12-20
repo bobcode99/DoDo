@@ -139,7 +139,7 @@ struct EpisodeDetailHeaderView: View {
                         .textSelection(.enabled)
                 }
                 .font(.caption2)
-                .foregroundStyle(.blue)
+                .foregroundStyle(.tint)
             }
         } else {
             Text(viewModel.title)
@@ -159,7 +159,7 @@ struct EpisodeDetailHeaderView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(translatedTitle)
                             .font(podcastTitleFont)
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(.tint)
                         Text(viewModel.podcastTitle)
                             .font(.caption2)
                             .foregroundStyle(.secondary)
@@ -167,12 +167,12 @@ struct EpisodeDetailHeaderView: View {
                 } else {
                     Text(viewModel.podcastTitle)
                         .font(podcastTitleFont)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(.tint)
                 }
                 Image(systemName: "chevron.right")
                     .font(podcastTitleFont.weight(.semibold))
                     .imageScale(.small)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(.tint)
             }
         }
         .buttonStyle(.plain)
@@ -228,7 +228,7 @@ struct EpisodeDetailHeaderView: View {
             if viewModel.translation.translationStatus.isTranslating {
                 Image(systemName: "translate")
                     .font(.system(size: statusIconSize))
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(.tint)
                     .symbolEffect(.pulse)
                     .accessibilityLabel("Translating in progress")
             }

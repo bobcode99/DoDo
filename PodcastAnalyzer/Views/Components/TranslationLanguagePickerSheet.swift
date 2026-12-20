@@ -46,7 +46,7 @@ struct TranslationLanguagePickerSheet: View {
                                 Spacer()
 
                                 Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(.blue)
+                                    .foregroundStyle(.tint)
                                     .accessibilityHidden(true)
                             }
                             .contentShape(.rect)
@@ -114,7 +114,7 @@ struct TranslationLanguagePickerSheet: View {
                             .scaleEffect(0.8)
                         Text("Translating...")
                             .font(.caption)
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(.tint)
                     }
                 } else if hasTranslation {
                     Image(systemName: "checkmark.circle.fill")

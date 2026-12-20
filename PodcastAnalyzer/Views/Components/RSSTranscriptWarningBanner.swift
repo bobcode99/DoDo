@@ -33,7 +33,7 @@ struct RSSTranscriptWarningBanner: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.blue)
+                .foregroundStyle(.tint)
                 .accessibilityLabel("Regenerate transcript from local audio")
             }
         }

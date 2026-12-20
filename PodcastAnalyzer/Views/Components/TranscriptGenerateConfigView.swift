@@ -147,7 +147,7 @@ struct TranscriptGenerateConfigView: View {
             HStack(spacing: 12) {
                 Image(systemName: engine.systemImage)
                     .font(.system(size: 18))
-                    .foregroundStyle(selected ? .blue : .secondary)
+                    .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                     .frame(width: 28)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
@@ -160,8 +160,8 @@ struct TranscriptGenerateConfigView: View {
                                 .font(.caption2.weight(.semibold))
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background(.blue.opacity(0.15), in: .capsule)
-                                .foregroundStyle(.blue)
+                                .background(.tint.opacity(0.15), in: .capsule)
+                                .foregroundStyle(.tint)
                         }
                     }
                     Text(engineTagline(engine))
@@ -171,7 +171,7 @@ struct TranscriptGenerateConfigView: View {
                 Spacer(minLength: 0)
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 20))
-                    .foregroundStyle(selected ? .blue : Color.secondary.opacity(0.4))
+                    .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.secondary.opacity(0.4)))
                     .accessibilityHidden(true)
             }
             .padding(12)
@@ -179,7 +179,7 @@ struct TranscriptGenerateConfigView: View {
             .background(.regularMaterial, in: .rect(cornerRadius: 14))
             .overlay {
                 RoundedRectangle(cornerRadius: 14)
-                    .stroke(selected ? Color.blue : .clear, lineWidth: 2)
+                    .stroke(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 2)
             }
         }
         .buttonStyle(.plain)

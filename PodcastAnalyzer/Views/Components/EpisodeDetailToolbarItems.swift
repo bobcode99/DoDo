@@ -105,13 +105,13 @@ private struct TranslateButton: View {
         } else if viewModel.translation.hasExistingTranslation {
             ZStack(alignment: .bottomTrailing) {
                 Image(systemName: "translate.fill")
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(.tint)
                 if let lang = viewModel.translation.selectedTranslationLanguage {
                     Text(lang.shortName)
                         .font(.system(size: 8, weight: .bold))
                         .padding(.horizontal, 3)
                         .padding(.vertical, 1)
-                        .background(.blue, in: .capsule)
+                        .accentFilled(in: .capsule)
                         .foregroundStyle(.white)
                         .offset(x: 4, y: 4)
                 }

@@ -12,7 +12,7 @@ struct TranslationProgressCircle: View {
                     .stroke(Color.gray.opacity(0.2), lineWidth: 2)
                 Circle()
                     .trim(from: 0, to: progress)
-                    .stroke(.blue, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .stroke(.tint, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.easeInOut(duration: 0.2), value: progress)
             }

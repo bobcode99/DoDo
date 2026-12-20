@@ -361,7 +361,7 @@ struct MacApplePodcastRow: View {
         }
         .labelStyle(.iconOnly)
         .font(.title3)
-        .foregroundStyle(.blue)
+        .foregroundStyle(.tint)
         .buttonStyle(.plain)
         .help("Subscribe")
       }

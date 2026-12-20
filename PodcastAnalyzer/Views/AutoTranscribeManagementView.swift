@@ -147,7 +147,7 @@ struct AutoTranscribeManagementView: View {
 
     HStack(spacing: 12) {
       Image(systemName: enabled ? "waveform.badge.plus" : "waveform")
-        .foregroundStyle(enabled ? .blue : .secondary)
+        .foregroundStyle(enabled ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
         .frame(width: 28)
         .accessibilityHidden(true)
 

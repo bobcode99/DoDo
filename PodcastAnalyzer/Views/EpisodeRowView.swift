@@ -658,6 +658,7 @@ private struct EpisodeRowPlayingIndicator: View {
   let podcastTitle: String
 
   private var audioManager: AudioManager { .shared }
+  @Environment(\.appAccentColor) private var accent
 
   private var isPlayingThisEpisode: Bool {
     guard let currentEpisode = audioManager.currentEpisode else { return false }
@@ -671,7 +672,8 @@ private struct EpisodeRowPlayingIndicator: View {
         .font(.system(size: glyphSize).bold())
         .foregroundStyle(.white)
         .padding(4)
-        .glassEffect(.regular.tint(.blue), in: .rect(cornerRadius: 4))
+        // The monochrome default would put the white glyph on white glass.
+        .glassEffect(.regular.tint(accent ?? .blue), in: .rect(cornerRadius: 4))
         .padding(4)
     }
   }

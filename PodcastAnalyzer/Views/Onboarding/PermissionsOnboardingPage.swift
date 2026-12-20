@@ -24,7 +24,7 @@ struct PermissionsOnboardingPage: View {
       VStack(spacing: 0) {
         Image(systemName: "hand.raised.fill")
           .font(.system(size: 60))
-          .foregroundStyle(.blue.gradient)
+          .foregroundStyle(.tint)
           .padding(.top, 64)
           .padding(.bottom, 16)
           .accessibilityHidden(true)
@@ -76,10 +76,9 @@ struct PermissionsOnboardingPage: View {
         Button(action: onNext) {
           Text("Continue")
             .font(.headline)
-            .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
-            .background(.blue, in: .rect(cornerRadius: 14))
+            .accentFilled(in: .rect(cornerRadius: 14))
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 24)

@@ -121,7 +121,7 @@ struct DataManagementView: View {
         Button(action: exportOPML) {
           HStack {
             Image(systemName: "square.and.arrow.up")
-              .foregroundStyle(.blue)
+              .foregroundStyle(.tint)
               .frame(width: 24)
               .accessibilityHidden(true)
             Text("Export Subscriptions (OPML)")

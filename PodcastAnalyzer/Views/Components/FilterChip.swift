@@ -40,9 +40,7 @@ struct FilterChip: View {
 
     if isSelected {
       content
-        .background(Color.blue)
-        .foregroundStyle(.white)
-        .clipShape(.rect(cornerRadius: 16))
+        .accentFilled(in: .rect(cornerRadius: 16))
     } else {
       content
         .foregroundStyle(.primary)

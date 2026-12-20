@@ -81,7 +81,7 @@ struct PopularShowsSection: View {
         NavigationLink(value: PopularShowsDestination()) {
           Text("See All")
             .font(.subheadline)
-            .foregroundStyle(.blue)
+            .foregroundStyle(.tint)
         }
       }
     }

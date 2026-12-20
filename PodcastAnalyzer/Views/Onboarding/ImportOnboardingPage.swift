@@ -20,7 +20,7 @@ struct ImportOnboardingPage: View {
       VStack(spacing: 0) {
         Image(systemName: "square.and.arrow.down.fill")
           .font(.system(size: 64))
-          .foregroundStyle(.blue.gradient)
+          .foregroundStyle(.tint)
           .padding(.top, 72)
           .padding(.bottom, 18)
           .accessibilityHidden(true)

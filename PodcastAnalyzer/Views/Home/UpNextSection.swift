@@ -51,7 +51,7 @@ struct UpNextSection: View {
         NavigationLink(value: UpNextListRoute(episodes: viewModel.upNextEpisodes)) {
           Text("See All")
             .font(.subheadline)
-            .foregroundStyle(.blue)
+            .foregroundStyle(.tint)
         }
       }
     }

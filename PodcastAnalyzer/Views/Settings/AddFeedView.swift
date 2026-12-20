@@ -34,10 +34,10 @@ struct AddFeedView: View {
         }
       }
       .font(.headline)
-      .foregroundStyle(.white)
       .frame(maxWidth: .infinity)
       .padding(.vertical, 16)
-      .background(canAdd ? Color.blue : Color.gray, in: .rect(cornerRadius: 14))
+      .accentFilled(in: .rect(cornerRadius: 14))
+      .opacity(canAdd ? 1 : 0.4)
     }
     .disabled(!canAdd)
     .accessibilityLabel("Add Podcast")
@@ -61,7 +61,7 @@ struct AddFeedView: View {
           // Icon
           Image(systemName: "antenna.radiowaves.left.and.right")
             .font(.system(size: 60))
-            .foregroundStyle(.blue)
+            .foregroundStyle(.tint)
             .padding(.top, 40)
             .accessibilityHidden(true)
 

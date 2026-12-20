@@ -45,7 +45,7 @@ struct WhisperModelRow: View {
         HStack(spacing: 12) {
           // Selected indicator
           Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-            .foregroundStyle(isSelected ? .blue : .secondary)
+            .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
             .frame(width: 20)
             .accessibilityHidden(true)
 
@@ -61,8 +61,8 @@ struct WhisperModelRow: View {
                   .font(.caption2)
                   .padding(.horizontal, 5)
                   .padding(.vertical, 2)
-                  .background(Color.blue.opacity(0.15))
-                  .foregroundStyle(.blue)
+                  .background(.tint.opacity(0.15))
+                  .foregroundStyle(.tint)
                   .clipShape(.capsule)
               }
             }

@@ -291,7 +291,6 @@ private struct MiniPlayerProgressBar: View {
   var body: some View {
     ProgressView(value: progress)
       .progressViewStyle(.linear)
-      .tint(.blue)
       .frame(height: 3)
       .opacity(audioManager.currentEpisode == nil ? 0 : 1)
       .accessibilityLabel("Playback position")

@@ -211,7 +211,7 @@ private struct TranscriptJobRow: View {
       }
       .labelStyle(.iconOnly)
       .buttonStyle(.plain)
-      .foregroundStyle(.blue)
+      .foregroundStyle(.tint)
       .frame(minWidth: 44, minHeight: 44)
     case .none:
       Image(systemName: "checkmark.circle.fill")
@@ -279,7 +279,7 @@ private struct TranscriptConfigBanner: View {
   var body: some View {
     ScrollView(.horizontal) {
       HStack(spacing: 8) {
-        ConfigChip(icon: engine.systemImage, label: Text(engine.displayName), tint: .blue)
+        ConfigChip(icon: engine.systemImage, label: Text(engine.displayName))
 
         switch engine {
         case .appleSpeech, .yapServer:
@@ -308,10 +308,12 @@ private struct TranscriptConfigBanner: View {
 struct ConfigChip: View {
   let icon: String
   let label: Text
-  var tint: Color = .blue
+  /// nil follows the app accent.
+  var tint: Color?
 
   var body: some View {
-    HStack(spacing: 4) {
+    let style = tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.tint)
+    return HStack(spacing: 4) {
       Image(systemName: icon)
         .font(.caption2)
       label
@@ -319,8 +321,8 @@ struct ConfigChip: View {
     }
     .padding(.horizontal, 10)
     .padding(.vertical, 5)
-    .foregroundStyle(tint)
-    .background(tint.opacity(0.12), in: .capsule)
+    .foregroundStyle(style)
+    .background(style.opacity(0.12), in: .capsule)
   }
 }
 

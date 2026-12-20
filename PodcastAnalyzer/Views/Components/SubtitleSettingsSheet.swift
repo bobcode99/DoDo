@@ -37,7 +37,7 @@ struct SubtitleSettingsSheet: View {
                 Spacer()
                 if effectiveMode == mode {
                   Image(systemName: "checkmark")
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(.tint)
                     .accessibilityHidden(true)
                 }
               }

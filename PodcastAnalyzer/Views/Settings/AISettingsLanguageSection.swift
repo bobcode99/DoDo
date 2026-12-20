@@ -52,7 +52,7 @@ struct AISettingsLanguageSection: View {
             // Show current language preview with resolved language
             HStack {
                 Image(systemName: "info.circle")
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(.tint)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(settings.analysisLanguage.description)

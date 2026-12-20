@@ -15,26 +15,28 @@ struct DownloadProgressRing: View {
   let progress: Double
   var size: CGFloat = 16
   var lineWidth: CGFloat = 2
-  var color: Color = .blue
+  /// nil follows the app accent.
+  var color: Color?
   /// Optional SF Symbol rendered inside the ring (e.g. "arrow.down",
   /// "stop.fill" for a tappable cancel ring, "xmark").
   var symbol: String?
 
   var body: some View {
-    ZStack {
+    let style = color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.tint)
+    return ZStack {
       Circle()
-        .stroke(color.opacity(0.25), lineWidth: lineWidth)
+        .stroke(style.opacity(0.25), lineWidth: lineWidth)
       Circle()
         // Small floor so a just-started download reads as "in progress"
         // instead of an empty circle.
         .trim(from: 0, to: max(min(progress, 1), 0.03))
-        .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+        .stroke(style, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
         .rotationEffect(.degrees(-90))
         .animation(.linear(duration: 0.3), value: progress)
       if let symbol {
         Image(systemName: symbol)
           .font(.system(size: size * 0.4, weight: .bold))
-          .foregroundStyle(color)
+          .foregroundStyle(style)
       }
     }
     .frame(width: size, height: size)
@@ -58,14 +60,14 @@ struct LiveDownloadProgressRing: View {
   let episodeKey: String
   var size: CGFloat = 16
   var lineWidth: CGFloat = 2
-  var color: Color = .blue
+  var color: Color?
   var symbol: String?
 
   init(
     episodeKey: String,
     size: CGFloat = 16,
     lineWidth: CGFloat = 2,
-    color: Color = .blue,
+    color: Color? = nil,
     symbol: String? = nil
   ) {
     self.episodeKey = episodeKey
@@ -80,7 +82,7 @@ struct LiveDownloadProgressRing: View {
     podcastTitle: String,
     size: CGFloat = 16,
     lineWidth: CGFloat = 2,
-    color: Color = .blue,
+    color: Color? = nil,
     symbol: String? = nil
   ) {
     self.init(

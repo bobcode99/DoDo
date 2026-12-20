@@ -86,8 +86,8 @@ struct PodcastPreviewSheet: View {
             .font(.caption)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
-            .foregroundStyle(.blue)
-            .glassEffect(.regular.tint(.blue), in: .rect(cornerRadius: 12))
+            .foregroundStyle(.tint)
+            .glassEffect(.regular, in: .rect(cornerRadius: 12))
         }
       }
     }

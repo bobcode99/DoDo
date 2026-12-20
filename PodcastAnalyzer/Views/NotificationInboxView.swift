@@ -106,7 +106,7 @@ struct NotificationInboxView: View {
               } label: {
                 HStack(alignment: .top, spacing: 10) {
                   Circle()
-                    .fill(item.isRead ? Color.clear : Color.blue)
+                    .fill(item.isRead ? AnyShapeStyle(.clear) : AnyShapeStyle(.tint))
                     .frame(width: 8, height: 8)
                     .padding(.top, 6)
                   VStack(alignment: .leading, spacing: 2) {

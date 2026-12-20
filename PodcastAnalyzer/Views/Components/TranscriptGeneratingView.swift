@@ -60,7 +60,7 @@ struct TranscriptGeneratingView: View {
                 .stroke(Color.secondary.opacity(0.18), lineWidth: 10)
             Circle()
                 .trim(from: 0, to: max(progress, 0.001))
-                .stroke(.blue, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                .stroke(.tint, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.easeInOut(duration: 0.3), value: progress)
             Text("\(Int(progress * 100))%")
@@ -158,7 +158,7 @@ struct TranscriptGeneratingView: View {
                         if let detail = stage.detail {
                             Text(detail)
                                 .font(.caption.monospacedDigit())
-                                .foregroundStyle(.blue)
+                                .foregroundStyle(.tint)
                         }
                     }
                     if stage.showsChunks, let parts = partProgress {
@@ -185,17 +185,17 @@ struct TranscriptGeneratingView: View {
         }
     }
 
-    private func chunkColor(index: Int, completed: Int) -> Color {
-        if index < completed { return .blue }
-        if index == completed { return .blue.opacity(0.4) }
-        return Color.secondary.opacity(0.18)
+    private func chunkColor(index: Int, completed: Int) -> AnyShapeStyle {
+        if index < completed { return AnyShapeStyle(.tint) }
+        if index == completed { return AnyShapeStyle(.tint.opacity(0.4)) }
+        return AnyShapeStyle(Color.secondary.opacity(0.18))
     }
 
     @ViewBuilder
     private func stageIcon(_ state: StageState) -> some View {
         switch state {
         case .done:
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.blue)
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(.tint)
         case .active:
             ProgressView().controlSize(.small)
         case .pending:
@@ -208,7 +208,7 @@ struct TranscriptGeneratingView: View {
     private var chips: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
-                ConfigChip(icon: engine.systemImage, label: Text(engine.displayName), tint: .blue)
+                ConfigChip(icon: engine.systemImage, label: Text(engine.displayName))
                 ConfigChip(icon: "globe", label: Text(languageName), tint: .teal)
 
                 switch engine {

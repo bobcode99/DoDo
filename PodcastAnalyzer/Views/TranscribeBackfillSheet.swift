@@ -57,7 +57,7 @@ struct TranscribeBackfillSheet: View {
                   .monospacedDigit()
                 if selectedLimit == preset {
                   Image(systemName: "checkmark")
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(.tint)
                     .accessibilityHidden(true)
                 }
               }

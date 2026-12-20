@@ -49,7 +49,7 @@ struct ApplePodcastRow: View {
                     Label("Subscribe", systemImage: "plus")
                         .labelStyle(.iconOnly)
                         .font(.title3)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(.tint)
                         .frame(width: 44, height: 44, alignment: .trailing)
                         .contentShape(.rect)
                 }

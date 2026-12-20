@@ -52,12 +52,12 @@ struct PromptPreviewSheet: View {
             }
             if formatHint != nil {
               Label("Custom format", systemImage: "text.append")
-                .foregroundStyle(.blue)
+                .foregroundStyle(.tint)
             }
             if !AISettingsManager.shared.analysisInstructions
                 .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
               Label("Custom instructions", systemImage: "text.badge.star")
-                .foregroundStyle(.blue)
+                .foregroundStyle(.tint)
             }
             if transcript.isEmpty {
               Label("No transcript", systemImage: "exclamationmark.triangle")
@@ -142,16 +142,20 @@ struct PromptPreviewSheet: View {
       }
       .safeAreaInset(edge: .bottom) {
         Button(action: copy) {
-          HStack {
+          let label = HStack {
             Image(systemName: didCopy ? "checkmark.circle.fill" : "doc.on.doc.fill")
             Text(didCopy ? "Copied to Clipboard" : "Copy Prompt")
               .fontWeight(.semibold)
           }
           .frame(maxWidth: .infinity)
           .padding()
-          .background(isBuilding ? Color.gray : (didCopy ? Color.green : Color.blue))
-          .foregroundStyle(.white)
-          .clipShape(.rect(cornerRadius: 12))
+          if isBuilding || didCopy {
+            label
+              .foregroundStyle(.white)
+              .background(didCopy ? Color.green : .gray, in: .rect(cornerRadius: 12))
+          } else {
+            label.accentFilled(in: .rect(cornerRadius: 12))
+          }
         }
         .buttonStyle(.plain)
         .disabled(isBuilding)

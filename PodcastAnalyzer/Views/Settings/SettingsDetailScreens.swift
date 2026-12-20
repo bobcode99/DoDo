@@ -392,7 +392,7 @@ struct TranscriptSettingsScreen: View {
     case .notDownloaded:
       Text("Not installed").font(.caption).foregroundStyle(.orange)
     case .downloading(let progress):
-      Text("Downloading \(Int(progress * 100))%").font(.caption).foregroundStyle(.blue)
+      Text("Downloading \(Int(progress * 100))%").font(.caption).foregroundStyle(.tint)
     case .ready:
       Text("Ready").font(.caption).foregroundStyle(.green)
     case .error(let message):

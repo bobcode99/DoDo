@@ -129,7 +129,7 @@ struct MacHomeContentView: View {
           NavigationLink(value: UpNextListRoute(episodes: viewModel.upNextEpisodes)) {
             Text("See All")
               .font(.subheadline)
-              .foregroundStyle(.blue)
+              .foregroundStyle(.tint)
           }
           .buttonStyle(.plain)
         }
@@ -200,7 +200,7 @@ struct MacHomeContentView: View {
                 Image(systemName: "chevron.right")
                   .font(.caption)
               }
-              .foregroundStyle(.blue)
+              .foregroundStyle(.tint)
             }
             .buttonStyle(.plain)
           }
@@ -271,7 +271,7 @@ struct MacHomeContentView: View {
           NavigationLink(value: PopularShowsDestination()) {
             Text("See All")
               .font(.subheadline)
-              .foregroundStyle(.blue)
+              .foregroundStyle(.tint)
           }
           .buttonStyle(.plain)
         }

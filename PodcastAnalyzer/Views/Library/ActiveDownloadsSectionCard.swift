@@ -16,11 +16,10 @@ struct ActiveDownloadsSectionCard: View {
       HStack(spacing: 12) {
         ZStack {
           Circle()
-            .fill(Color.blue.opacity(0.12))
+            .fill(.tint.opacity(0.12))
             .frame(width: 44, height: 44)
           ProgressView()
             .scaleEffect(0.7)
-            .tint(.blue)
         }
 
         VStack(alignment: .leading, spacing: 2) {
