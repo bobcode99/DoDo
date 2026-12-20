@@ -2,18 +2,75 @@ import Foundation
 import OSLog
 import SwiftData
 
-// MARK: - AutoDownloadSetting
+// MARK: - AutoDownloadPolicy
 
-enum AutoDownloadSetting: String, CaseIterable {
-  case enabled
-  case disabled
-  case inheritGlobal
+/// Which new episodes download by themselves, and how many of those stay.
+/// A show can follow the global policy (`useDefault`) or set its own.
+/// Auto-downloads that fall out of the window are removed; starred and
+/// manually downloaded episodes never are.
+nonisolated enum AutoDownloadPolicy: Hashable, Sendable {
+  case useDefault
+  case off
+  case latest(Int)
+  case days(Int)
+  case allNew
 
-  var displayName: String {
+  static let globalKey = "autoDownloadPolicy"
+
+  /// Every policy a person can pick, in menu order. `useDefault` is offered
+  /// only per show.
+  static let choices: [AutoDownloadPolicy] = [
+    .off, .latest(1), .latest(2), .latest(3), .latest(5), .latest(10),
+    .days(1), .days(7), .days(14), .days(30), .allNew,
+  ]
+
+  static var global: AutoDownloadPolicy {
+    let policy = AutoDownloadPolicy(rawValue: UserDefaults.standard.string(forKey: globalKey) ?? "")
+    return policy == .useDefault ? .off : policy
+  }
+
+  init(rawValue: String) {
+    let parts = rawValue.split(separator: ":")
+    switch (parts.first, parts.count == 2 ? Int(parts[1]) : nil) {
+    case ("off", _): self = .off
+    case ("all", _): self = .allNew
+    case ("latest", let count?): self = .latest(count)
+    case ("days", let count?): self = .days(count)
+    default: self = .useDefault
+    }
+  }
+
+  var rawValue: String {
     switch self {
-    case .enabled:       String.appLocalized("Always")
-    case .disabled:      String.appLocalized("Never")
-    case .inheritGlobal: String.appLocalized("Use Global Setting")
+    case .useDefault: "default"
+    case .off: "off"
+    case .latest(let count): "latest:\(count)"
+    case .days(let count): "days:\(count)"
+    case .allNew: "all"
+    }
+  }
+
+  @MainActor var displayName: String {
+    switch self {
+    case .useDefault:
+      String(format: String.appLocalized("Default (%@)"), Self.global.displayName)
+    case .off: String.appLocalized("Off")
+    case .latest(1): String.appLocalized("Latest Episode")
+    case .latest(let count): String(format: String.appLocalized("Latest %lld Episodes"), count)
+    case .days(1): String.appLocalized("Last 24 Hours")
+    case .days(let count): String(format: String.appLocalized("Last %lld Days"), count)
+    case .allNew: String.appLocalized("All New Episodes")
+    }
+  }
+
+  /// Whether an episode falls inside the window this policy downloads and
+  /// keeps. `latestTitles` holds the show's newest episodes for `.latest`.
+  func covers(title: String, pubDate: Date?, latestTitles: Set<String>, now: Date = .now) -> Bool {
+    switch self {
+    case .useDefault, .off: false
+    case .latest: latestTitles.contains(title)
+    case .days(let count): (pubDate ?? .distantPast) >= now.addingTimeInterval(-Double(count) * 86_400)
+    case .allNew: true
     }
   }
 }
@@ -148,17 +205,23 @@ class PodcastInfoModel {
   /// session failure cap.
   var autoTranscribeNewEpisodes: Bool = false
 
-  /// Three-state auto-download setting (AntennaPod pattern).
-  /// "enabled" | "disabled" | "inheritGlobal".
-  var autoDownloadSetting: String = AutoDownloadSetting.inheritGlobal.rawValue
+  /// This show's `AutoDownloadPolicy`, as its raw value. "default" follows
+  /// the global policy.
+  var autoDownloadPolicyRaw: String = AutoDownloadPolicy.useDefault.rawValue
 
-  /// New episodes download automatically, by this show's setting or the global one.
-  var downloadsNewEpisodes: Bool {
-    switch AutoDownloadSetting(rawValue: autoDownloadSetting) ?? .inheritGlobal {
-    case .enabled: true
-    case .disabled: false
-    case .inheritGlobal: UserDefaults.standard.bool(forKey: "autoDownloadNewEpisodes")
-    }
+  /// The policy in force: this show's own, or the global one.
+  var autoDownloadPolicy: AutoDownloadPolicy {
+    let own = AutoDownloadPolicy(rawValue: autoDownloadPolicyRaw)
+    return own == .useDefault ? .global : own
+  }
+
+  /// New episodes download automatically under the policy in force.
+  var downloadsNewEpisodes: Bool { autoDownloadPolicy != .off }
+
+  /// The show's newest episode titles, enough for a `.latest` window.
+  func latestTitles(for policy: AutoDownloadPolicy) -> Set<String> {
+    guard case .latest(let count) = policy else { return [] }
+    return Set(latestEpisodes(count).map(\.title))
   }
 
   var watchEpisodeCount: Int = 0
@@ -166,6 +229,9 @@ class PodcastInfoModel {
   /// Whether a sync sends a notification for this show's new episodes, when
   /// New Episode Notifications is on. Automation (download, queue) ignores it.
   var notifyNewEpisodes: Bool = true
+
+  /// Lists this show's episodes oldest first, for serials heard in order.
+  var episodesOldestFirst: Bool = false
 
   /// Playback speed for this show, overriding the global default.
   /// 0 = use the global default (a real speed is never 0, so no separate flag).
@@ -181,7 +247,7 @@ class PodcastInfoModel {
   var skipOutroSeconds: Int = 0
 
   /// Whether new episodes of this show are added to the play queue on sync, and
-  /// at which end. Mirrors `autoDownloadSetting`'s raw-string three-state shape.
+  /// at which end. Stored as a raw string, like `autoDownloadPolicyRaw`.
   var autoAddToQueueSetting: String = AutoAddToQueueSetting.off.rawValue
 
   /// Comma-separated include terms (case-insensitive). Empty = no filter.

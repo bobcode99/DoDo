@@ -59,22 +59,21 @@ actor AutoDownloadCoordinator {
 
   /// Network, power and storage gates for a run, read from MainActor state in
   /// one hop. Nil (after logging why) when this run should be skipped.
-  private func eligibleRunSettings() async -> (container: ModelContainer, globalEnabled: Bool, cacheLimit: Int)? {
+  private func eligibleRunSettings() async -> (container: ModelContainer, cacheLimit: Int)? {
     // Read all MainActor-isolated state in a single hop.
-    let (networkOK, powerOK, container, globalEnabled, cacheLimit) =
-      await MainActor.run { () -> (Bool, Bool, ModelContainer?, Bool, Int) in
+    let (networkOK, powerOK, container, cacheLimit) =
+      await MainActor.run { () -> (Bool, Bool, ModelContainer?, Int) in
         let networkMonitor = NetworkMonitor.shared
         let powerMonitor = PowerMonitor.shared
         let allowCellular = UserDefaults.standard.bool(forKey: "allowCellularAutoDownload")
         let allowBattery = UserDefaults.standard.bool(forKey: "allowAutoDownloadOnBattery")
         let cacheLimit = UserDefaults.standard.integer(forKey: "episodeCacheLimit")  // 0 = unlimited
-        let globalEnabled = UserDefaults.standard.bool(forKey: "autoDownloadNewEpisodes")
 
         let networkOK = networkMonitor.isOnWiFiOrEthernet
           || (allowCellular && networkMonitor.isCellular)
         let powerOK = powerMonitor.autoDownloadPowerAllowed(allowOnBattery: allowBattery)
 
-        return (networkOK, powerOK, DownloadManager.shared.modelContainer, globalEnabled, cacheLimit)
+        return (networkOK, powerOK, DownloadManager.shared.modelContainer, cacheLimit)
       }
 
     guard networkOK else {
@@ -93,7 +92,7 @@ actor AutoDownloadCoordinator {
       logger.warning("Auto-download skipped: ModelContainer not available")
       return nil
     }
-    return (container, globalEnabled, cacheLimit)
+    return (container, cacheLimit)
   }
 
   func run(reason: AutoDownloadTriggerReason) async {
@@ -108,7 +107,7 @@ actor AutoDownloadCoordinator {
     logger.info("AutoDownloadCoordinator.run(reason: \(String(describing: reason)))")
 
     guard let settings = await eligibleRunSettings() else { return }
-    let (container, globalEnabled, cacheLimit) = settings
+    let (container, cacheLimit) = settings
 
     // Cache budget: count currently downloaded episodes.
     let ctx = ModelContext(container)
@@ -134,13 +133,8 @@ actor AutoDownloadCoordinator {
       )
       guard let podcast = (try? ctx.fetch(podDescriptor))?.first else { continue }
 
-      // Resolve three-state setting.
-      let setting = AutoDownloadSetting(rawValue: podcast.autoDownloadSetting) ?? .inheritGlobal
-      switch setting {
-      case .disabled:      continue
-      case .enabled:       break
-      case .inheritGlobal: if !globalEnabled { continue }
-      }
+      let policy = podcast.autoDownloadPolicy
+      guard policy != .off else { continue }
 
       // Find the PodcastEpisodeInfo struct first so the filter can see the
       // episode's actual duration. Without this we'd always evaluate the
@@ -148,6 +142,11 @@ actor AutoDownloadCoordinator {
       // filter never took effect.
       guard let episode = podcast.episode(titled: episodeTitle),
             let audioURL = episode.audioURL, !audioURL.isEmpty
+      else { continue }
+
+      // Only what the policy would keep, or the next prune deletes it again.
+      guard policy.covers(
+        title: episodeTitle, pubDate: episode.pubDate, latestTitles: podcast.latestTitles(for: policy))
       else { continue }
 
       // Episode filter (include / exclude / minimum duration).
@@ -164,10 +163,21 @@ actor AutoDownloadCoordinator {
       let epDescriptor = FetchDescriptor<EpisodeDownloadModel>(
         predicate: #Predicate { $0.id == epKey }
       )
-      if let epModel = (try? ctx.fetch(epDescriptor))?.first, !epModel.autoDownloadEnabled {
+      let epModel = (try? ctx.fetch(epDescriptor))?.first
+      if let epModel, !epModel.autoDownloadEnabled {
         logger.debug("Skipping \(episodeTitle): autoDownloadEnabled is false")
         continue
       }
+
+      // Marked before the download starts: the row outlives a relaunch, which
+      // a background download can finish across.
+      // ponytail: a failed auto attempt the user then downloads by hand stays marked.
+      let row = epModel ?? EpisodeDownloadModel(
+        episodeTitle: episodeTitle, podcastTitle: podcastTitle, audioURL: audioURL,
+        imageURL: episode.imageURL ?? podcast.imageURL, pubDate: episode.pubDate)
+      if epModel == nil { ctx.insert(row) }
+      row.isAutoDownloaded = true
+      try? ctx.save()
 
       // Enqueue on MainActor.
       await MainActor.run {
@@ -182,5 +192,44 @@ actor AutoDownloadCoordinator {
     }
 
     logger.info("AutoDownloadCoordinator finished: \(downloadedThisRun) episodes enqueued")
+    // New episodes push older ones out of a "latest N" window.
+    await MainActor.run { DownloadManager.shared.pruneAutoDownloads() }
+  }
+
+  /// `backfill(podcastTitle:)` for every followed show, after the global
+  /// policy or a bulk change.
+  func backfillAll() async {
+    guard let container = await DownloadManager.shared.modelContainer else { return }
+    let descriptor = FetchDescriptor<PodcastInfoModel>(predicate: #Predicate { $0.isSubscribed == true })
+    let titles = ((try? ModelContext(container).fetch(descriptor)) ?? []).map(\.title)
+    for title in titles {
+      await backfill(podcastTitle: title)
+    }
+  }
+
+  /// Queues the episodes a show's policy covers that aren't downloaded yet,
+  /// for when the policy is first set or widened. `.allNew` only ever means
+  /// episodes yet to come, so it queues nothing.
+  func backfill(podcastTitle: String) async {
+    guard let container = await DownloadManager.shared.modelContainer else { return }
+    let ctx = ModelContext(container)
+    let descriptor = FetchDescriptor<PodcastInfoModel>(
+      predicate: #Predicate { $0.title == podcastTitle && $0.isSubscribed == true }
+    )
+    guard let podcast = (try? ctx.fetch(descriptor))?.first else { return }
+    let policy = podcast.autoDownloadPolicy
+    let candidates: [PodcastEpisodeInfo] = switch policy {
+    case .latest(let count): podcast.latestEpisodes(count)
+    case .days: podcast.latestEpisodes(50).filter {
+        policy.covers(title: $0.title, pubDate: $0.pubDate, latestTitles: [])
+      }
+    case .useDefault, .off, .allNew: []
+    }
+    guard !candidates.isEmpty else { return }
+    updatePendingEpisodes(candidates.map {
+      (podcastTitle: podcastTitle, episodeTitle: $0.title, audioURL: $0.audioURL ?? "",
+       language: podcast.feedLanguage)
+    })
+    await run(reason: .manual)
   }
 }

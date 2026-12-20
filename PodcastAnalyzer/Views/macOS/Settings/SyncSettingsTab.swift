@@ -10,7 +10,7 @@ import SwiftData
 import SwiftUI
 
 struct SyncSettingsTab: View {
-  let viewModel: SettingsViewModel
+  @AppStorage(AutoDownloadPolicy.globalKey) private var autoDownloadPolicy = AutoDownloadPolicy.off.rawValue
   @AppStorage("allowAutoDownloadOnBattery") private var allowAutoDownloadOnBattery = false
   @AppStorage("episodeCacheLimit") private var episodeCacheLimit = 0
 
@@ -18,7 +18,6 @@ struct SyncSettingsTab: View {
 
   var body: some View {
     @Bindable var syncManager = BackgroundSyncManager.shared
-    @Bindable var viewModel = viewModel
 
     Form {
       Section {
@@ -27,10 +26,7 @@ struct SyncSettingsTab: View {
         if syncManager.isBackgroundSyncEnabled {
           Toggle("New Episode Notifications", isOn: $syncManager.isNotificationsEnabled)
 
-          Toggle("Auto-Download New Episodes", isOn: $viewModel.autoDownloadNewEpisodes)
-            .onChange(of: viewModel.autoDownloadNewEpisodes) { _, newValue in
-              viewModel.setAutoDownloadNewEpisodes(newValue)
-            }
+          AutoDownloadPolicyPicker(raw: $autoDownloadPolicy)
 
           if let lastSync = syncManager.lastSyncDate {
             LabeledContent("Last Sync") {

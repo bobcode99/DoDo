@@ -60,9 +60,6 @@ final class SettingsViewModel {
   // Playback settings
   var autoPlayNextEpisode: Bool = false
 
-  // Auto-download
-  var autoDownloadNewEpisodes: Bool = false
-
   // Trending episodes
   var showTrendingEpisodes: Bool = true
 
@@ -77,7 +74,6 @@ final class SettingsViewModel {
     static let showEpisodeArtwork = "showEpisodeArtwork"
     static let autoPlayNextEpisode = "autoPlayNextEpisode"
     static let transcriptEngine = "transcriptEngine"
-    static let autoDownloadNewEpisodes = "autoDownloadNewEpisodes"
     static let showTrendingEpisodes = "showTrendingEpisodes"
     static let skipForwardInterval = "skipForwardInterval"
     static let skipBackwardInterval = "skipBackwardInterval"
@@ -118,7 +114,6 @@ final class SettingsViewModel {
     loadShowEpisodeArtwork()
     loadAutoPlayNextEpisode()
     loadTranscriptEngine()
-    loadAutoDownloadNewEpisodes()
     loadShowTrendingEpisodes()
     loadSkipIntervals()
   }
@@ -172,18 +167,6 @@ final class SettingsViewModel {
   private func loadAutoPlayNextEpisode() {
     // Default to false if not set
     autoPlayNextEpisode = UserDefaults.standard.bool(forKey: Keys.autoPlayNextEpisode)
-  }
-
-  // MARK: - Auto-Download Settings
-
-  func setAutoDownloadNewEpisodes(_ enabled: Bool) {
-    autoDownloadNewEpisodes = enabled
-    UserDefaults.standard.set(enabled, forKey: Keys.autoDownloadNewEpisodes)
-    logger.info("Auto-download new episodes set to \(enabled)")
-  }
-
-  private func loadAutoDownloadNewEpisodes() {
-    autoDownloadNewEpisodes = UserDefaults.standard.bool(forKey: Keys.autoDownloadNewEpisodes)
   }
 
   // MARK: - Trending Episodes Settings

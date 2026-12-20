@@ -177,9 +177,9 @@ struct SyncSettingsScreen: View {
 // MARK: - Downloads
 
 struct DownloadSettingsScreen: View {
-  let viewModel: SettingsViewModel
   private var syncManager: BackgroundSyncManager { .shared }
 
+  @AppStorage(AutoDownloadPolicy.globalKey) private var autoDownloadPolicy = AutoDownloadPolicy.off.rawValue
   @AppStorage("allowCellularAutoDownload") private var allowCellularAutoDownload = false
   @AppStorage("allowAutoDownloadOnBattery") private var allowAutoDownloadOnBattery = false
   @AppStorage("episodeCacheLimit") private var episodeCacheLimit = 0
@@ -190,18 +190,13 @@ struct DownloadSettingsScreen: View {
   var body: some View {
     List {
       Section {
-        Toggle(isOn: Binding(
-          get: { viewModel.autoDownloadNewEpisodes },
-          set: { viewModel.setAutoDownloadNewEpisodes($0) }
-        )) {
-          Text("Download New Episodes")
-        }
-        .disabled(!syncManager.isBackgroundSyncEnabled)
+        AutoDownloadPolicyPicker(raw: $autoDownloadPolicy)
+          .disabled(!syncManager.isBackgroundSyncEnabled)
 
         NavigationLink("Per Show", value: SettingsRoute.autoDownloadShows)
       } footer: {
         if syncManager.isBackgroundSyncEnabled {
-          Text("New episodes from your subscriptions download automatically. Set Always or Never for individual shows under Per Show.")
+          Text("Older auto-downloads are removed to keep only what you choose. Starred and manually downloaded episodes are never removed. Shows can choose their own under Per Show.")
         } else {
           Text("Turn on Background Sync to download new episodes automatically.")
         }
@@ -236,6 +231,30 @@ struct DownloadSettingsScreen: View {
     }
     .navigationTitle("Downloads")
     .platformToolbarTitleDisplayMode()
+  }
+}
+
+/// The global auto-download policy, shared by the iOS and Mac settings.
+/// Changing it removes auto-downloads the new window no longer covers.
+struct AutoDownloadPolicyPicker: View {
+  @Binding var raw: String
+
+  var body: some View {
+    Picker("Auto Download", selection: Binding(
+      get: { AutoDownloadPolicy(rawValue: raw) },
+      set: {
+        raw = $0.rawValue
+        DownloadManager.shared.pruneAutoDownloads()
+        Task { await AutoDownloadCoordinator.shared.backfillAll() }
+      }
+    )) {
+      ForEach(AutoDownloadPolicy.choices, id: \.self) { policy in
+        Text(policy.displayName).tag(policy)
+      }
+    }
+    #if os(iOS)
+    .pickerStyle(.navigationLink)
+    #endif
   }
 }
 

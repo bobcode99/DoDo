@@ -456,6 +456,53 @@ final class DownloadManager {
   @ObservationIgnored
   private var lastPlayedSweep: Date = .distantPast
 
+  /// Removes auto-downloads that have left their show's policy window: past
+  /// the newest N, or older than N days. Starred episodes and the one in the
+  /// player stay, and manual downloads are never touched.
+  func pruneAutoDownloads() {
+    guard let container = modelContainer else { return }
+    let context = container.mainContext
+    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
+      predicate: #Predicate { $0.isAutoDownloaded && $0.localAudioPath != nil && !$0.isStarred }
+    )
+    guard let candidates = try? context.fetch(descriptor), !candidates.isEmpty else { return }
+    let current = AudioManager.shared.currentEpisode
+
+    var windows: [String: (policy: AutoDownloadPolicy, latestTitles: Set<String>)] = [:]
+    var deleted = 0
+    for model in candidates {
+      let showTitle = model.podcastTitle
+      if windows[showTitle] == nil {
+        let showDescriptor = FetchDescriptor<PodcastInfoModel>(
+          predicate: #Predicate { $0.title == showTitle && $0.isSubscribed }
+        )
+        let show = try? context.fetch(showDescriptor).first
+        let policy = show?.autoDownloadPolicy ?? .allNew
+        windows[showTitle] = (policy, show?.latestTitles(for: policy) ?? [])
+      }
+      // Only `.latest` and `.days` have a window. Off, all-new and unfollowed
+      // shows keep what they have.
+      guard let window = windows[showTitle] else { continue }
+      switch window.policy {
+      case .latest, .days: break
+      case .useDefault, .off, .allNew: continue
+      }
+      guard !window.policy.covers(
+              title: model.episodeTitle, pubDate: model.pubDate, latestTitles: window.latestTitles)
+      else { continue }
+      if let current, current.title == model.episodeTitle, current.podcastTitle == showTitle {
+        continue
+      }
+      deleteDownload(episodeTitle: model.episodeTitle, podcastTitle: showTitle)
+      model.localAudioPath = nil
+      deleted += 1
+    }
+    if deleted > 0 {
+      context.saveOrLog()
+      logger.info("Pruned \(deleted, privacy: .public) auto-download(s) outside their window")
+    }
+  }
+
   /// Deletes downloads of episodes the user finished. Opt-in
   /// ("autoDeletePlayedEnabled", default off) and deliberately soft:
   ///   - runs on foreground/launch sweeps, never at the moment playback ends
@@ -465,6 +512,7 @@ final class DownloadManager {
   ///   - only the audio file goes; the model row (history, position, transcript
   ///     source) stays, so the episode can always be re-downloaded
   func sweepPlayedDownloads() {
+    pruneAutoDownloads()
     guard UserDefaults.standard.bool(forKey: "autoDeletePlayedEnabled") else { return }
     let now = Date()
     guard now.timeIntervalSince(lastPlayedSweep) > 3600 else { return }  // at most hourly

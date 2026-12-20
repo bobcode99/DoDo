@@ -62,13 +62,13 @@ enum EpisodeFilter: String, CaseIterable {
 /// means the sheet body never has to unwrap an optional that could be nil by
 /// the time it presents.
 enum EpisodeListSheet: Identifiable {
-  case episodeFilter(PodcastInfoModel)
-  case transcribeBackfill(PodcastInfoModel, offersNone: Bool)
+  case settings(PodcastInfoModel)
+  case transcribeBackfill(PodcastInfoModel)
 
   var id: String {
     switch self {
-    case .episodeFilter(let model): return "filter-\(model.id)"
-    case .transcribeBackfill(let model, _): return "backfill-\(model.id)"
+    case .settings(let model): return "settings-\(model.id)"
+    case .transcribeBackfill(let model): return "backfill-\(model.id)"
     }
   }
 }
@@ -494,6 +494,11 @@ struct EpisodeListView: View {
     .sheet(item: $activeSheet) { sheet in
       sheetContent(sheet)
     }
+    .onChange(of: podcastModel?.episodesOldestFirst) { _, oldestFirst in
+      if let oldestFirst, viewModel?.sortOldestFirst != oldestFirst {
+        viewModel?.sortOldestFirst = oldestFirst
+      }
+    }
   }
 
 }
@@ -542,8 +547,8 @@ extension EpisodeListView {
   @ViewBuilder
   private func sheetContent(_ sheet: EpisodeListSheet) -> some View {
     switch sheet {
-    case .episodeFilter(let model):
-      PodcastEpisodeFilterView(podcast: model, modelContext: modelContext) {
+    case .settings(let model):
+      PodcastSettingsView(podcast: model) {
         // Promote the user's freshly-saved filter into a visible result —
         // switch the chip row to .custom so the list updates immediately.
         // Always assigning (even when already .custom) is intentional:
@@ -553,8 +558,8 @@ extension EpisodeListView {
           viewModel?.selectedFilter = .custom
         }
       }
-    case .transcribeBackfill(let model, let offersNone):
-      TranscribeBackfillSheet(podcast: model.podcastInfo, offersNone: offersNone)
+    case .transcribeBackfill(let model):
+      TranscribeBackfillSheet(podcast: model.podcastInfo)
     }
   }
 
@@ -816,49 +821,16 @@ extension EpisodeListView {
     if podcastModel != nil && isSubscribed {
       Divider()
 
-      Menu {
-        ForEach(AutoDownloadSetting.allCases, id: \.rawValue) { setting in
-          Button {
-      podcastModel?.autoDownloadSetting = setting.rawValue
-      modelContext.saveOrLog()
-          } label: {
-      if podcastModel?.autoDownloadSetting == setting.rawValue {
-        Label(setting.displayName, systemImage: "checkmark")
-      } else {
-        Text(setting.displayName)
-      }
-          }
-        }
+      Button {
+        if let model = podcastModel { activeSheet = .settings(model) }
       } label: {
-        let current = AutoDownloadSetting(rawValue: podcastModel?.autoDownloadSetting ?? "") ?? .inheritGlobal
-        Label("Auto Download: \(current.displayName)", systemImage: "arrow.down.circle")
+        Label("Show Settings\u{2026}", systemImage: "gearshape")
       }
 
       Button {
-        let wasOff = podcastModel?.autoTranscribeNewEpisodes != true
-        podcastModel?.autoTranscribeNewEpisodes.toggle()
-        modelContext.saveOrLog()
-        if wasOff, podcastModel?.autoTranscribeNewEpisodes == true, let model = podcastModel {
-          activeSheet = .transcribeBackfill(model, offersNone: true)
-        }
-      } label: {
-        if podcastModel?.autoTranscribeNewEpisodes == true {
-          Label("Auto-transcribe: On", systemImage: "waveform.badge.plus")
-        } else {
-          Label("Auto-transcribe: Off", systemImage: "waveform")
-        }
-      }
-
-      Button {
-        if let model = podcastModel { activeSheet = .transcribeBackfill(model, offersNone: false) }
+        if let model = podcastModel { activeSheet = .transcribeBackfill(model) }
       } label: {
         Label("Transcribe Episodes\u{2026}", systemImage: "waveform")
-      }
-
-      Button {
-        if let model = podcastModel { activeSheet = .episodeFilter(model) }
-      } label: {
-        Label("Episode Filter\u{2026}", systemImage: "line.3.horizontal.decrease.circle")
       }
     }
   }

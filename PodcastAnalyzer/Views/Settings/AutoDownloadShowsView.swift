@@ -2,8 +2,8 @@
 //  AutoDownloadShowsView.swift
 //  PodcastAnalyzer
 //
-//  Every subscribed show's auto-download setting on one screen, instead of
-//  opening each show's ••• menu. Same three-state field the menu writes.
+//  Every subscribed show's auto-download policy on one screen, instead of
+//  opening each show's settings. Same field the show settings sheet writes.
 //
 
 import SwiftData
@@ -12,7 +12,7 @@ import SwiftUI
 struct AutoDownloadShowsView: View {
   @Environment(\.modelContext) private var modelContext
 
-  // Only denormalized fields (title, imageURL, autoDownloadSetting) are read,
+  // Only denormalized fields (title, imageURL, autoDownloadPolicyRaw) are read,
   // so the podcastInfo episode blob is never decoded.
   @Query(filter: #Predicate<PodcastInfoModel> { $0.isSubscribed }, sort: \PodcastInfoModel.title)
   private var podcasts: [PodcastInfoModel]
@@ -30,8 +30,6 @@ struct AutoDownloadShowsView: View {
           ForEach(podcasts) { podcast in
             AutoDownloadShowRow(podcast: podcast)
           }
-        } footer: {
-          Text("Use Global Setting follows Download New Episodes.")
         }
       }
     }
@@ -40,19 +38,21 @@ struct AutoDownloadShowsView: View {
     .toolbar {
       if !podcasts.isEmpty {
         Menu("Set All") {
-          ForEach(AutoDownloadSetting.allCases, id: \.rawValue) { setting in
-            Button(setting.displayName) { setAll(setting) }
+          ForEach([AutoDownloadPolicy.useDefault] + AutoDownloadPolicy.choices, id: \.self) { policy in
+            Button(policy.displayName) { setAll(policy) }
           }
         }
       }
     }
   }
 
-  private func setAll(_ setting: AutoDownloadSetting) {
+  private func setAll(_ policy: AutoDownloadPolicy) {
     for podcast in podcasts {
-      podcast.autoDownloadSetting = setting.rawValue
+      podcast.autoDownloadPolicyRaw = policy.rawValue
     }
     modelContext.saveOrLog()
+    DownloadManager.shared.pruneAutoDownloads()
+    Task { await AutoDownloadCoordinator.shared.backfillAll() }
   }
 }
 
@@ -61,9 +61,9 @@ private struct AutoDownloadShowRow: View {
   @Environment(\.modelContext) private var modelContext
 
   var body: some View {
-    Picker(selection: $podcast.autoDownloadSetting) {
-      ForEach(AutoDownloadSetting.allCases, id: \.rawValue) { setting in
-        Text(setting.displayName).tag(setting.rawValue)
+    Picker(selection: $podcast.autoDownloadPolicyRaw) {
+      ForEach([AutoDownloadPolicy.useDefault] + AutoDownloadPolicy.choices, id: \.self) { policy in
+        Text(policy.displayName).tag(policy.rawValue)
       }
     } label: {
       HStack(spacing: 12) {
@@ -75,8 +75,11 @@ private struct AutoDownloadShowRow: View {
     #if os(iOS)
     .pickerStyle(.menu)
     #endif
-    .onChange(of: podcast.autoDownloadSetting) {
+    .onChange(of: podcast.autoDownloadPolicyRaw) {
       modelContext.saveOrLog()
+      DownloadManager.shared.pruneAutoDownloads()
+      let title = podcast.title
+      Task { await AutoDownloadCoordinator.shared.backfill(podcastTitle: title) }
     }
   }
 }

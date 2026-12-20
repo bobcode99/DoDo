@@ -31,7 +31,7 @@ enum DiagnosticReport {
     "subtitle_split_long_audio", "subtitle_enable_music_detection",
     "subtitle_music_detection_sensitivity", "subtitle_auto_generate_transcripts",
     "subtitle_auto_download_transcripts", "subtitle_auto_translate", "subtitle_target_language",
-    "selectedPodcastRegion", "defaultPlaybackSpeed", "autoPlayNextEpisode", "autoDownloadNewEpisodes",
+    "selectedPodcastRegion", "defaultPlaybackSpeed", "autoPlayNextEpisode", "autoDownloadPolicy",
   ]
 
   nonisolated static func header(problem: String?, libraryStats: [(String, Int)]) -> String {

@@ -261,7 +261,7 @@ final class BackupService {
         }
 
         podcastModel.autoTranscribeNewEpisodes = bp.autoTranscribeNewEpisodes
-        podcastModel.autoDownloadSetting = bp.autoDownloadSetting
+        if let policy = bp.autoDownloadPolicy { podcastModel.autoDownloadPolicyRaw = policy }
         podcastModel.episodeFilterInclude = bp.episodeFilterInclude
         podcastModel.episodeFilterExclude = bp.episodeFilterExclude
         podcastModel.episodeFilterMinDuration = bp.episodeFilterMinDuration
@@ -417,7 +417,7 @@ extension BackupPodcast {
         self.dateAdded = model.dateAdded
         self.isSubscribed = model.isSubscribed
         self.autoTranscribeNewEpisodes = model.autoTranscribeNewEpisodes
-        self.autoDownloadSetting = model.autoDownloadSetting
+        self.autoDownloadPolicy = model.autoDownloadPolicyRaw
         self.episodeFilterInclude = model.episodeFilterInclude
         self.episodeFilterExclude = model.episodeFilterExclude
         self.episodeFilterMinDuration = model.episodeFilterMinDuration

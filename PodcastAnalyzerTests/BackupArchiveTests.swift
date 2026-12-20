@@ -188,7 +188,7 @@ struct BackupArchiveTests {
                     imageURL: "https://example.com/art.jpg", language: "en",
                     podcastDescription: "A show.", dateAdded: Date(timeIntervalSince1970: 0),
                     isSubscribed: true, autoTranscribeNewEpisodes: false,
-                    autoDownloadSetting: "off", episodeFilterInclude: "",
+                    autoDownloadPolicy: "off", episodeFilterInclude: "",
                     episodeFilterExclude: "bonus", episodeFilterMinDuration: 300,
                     detectedCadence: "weekly")
             ],

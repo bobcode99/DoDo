@@ -29,7 +29,8 @@ struct BackupPodcast: Codable, Sendable {
     var dateAdded: Date
     var isSubscribed: Bool
     var autoTranscribeNewEpisodes: Bool
-    var autoDownloadSetting: String
+    /// Optional so backups from before per-show policies still restore.
+    var autoDownloadPolicy: String?
     var episodeFilterInclude: String
     var episodeFilterExclude: String
     var episodeFilterMinDuration: Int
@@ -157,7 +158,7 @@ enum BackupSettingsSafelist {
         "showEpisodeArtwork",
         "autoPlayNextEpisode",
         "transcriptEngine",
-        "autoDownloadNewEpisodes",
+        "autoDownloadPolicy",
         "showTrendingEpisodes",
         "skipForwardInterval",
         "skipBackwardInterval",

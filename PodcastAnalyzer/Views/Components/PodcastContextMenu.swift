@@ -15,22 +15,17 @@ struct PodcastContextMenu: ViewModifier {
   var onUnsubscribed: (() -> Void)?
 
   @State private var showUnsubscribeConfirmation = false
-  @State private var showEpisodeFilterSheet = false
-  @State private var showPlaybackSettingsSheet = false
+  @State private var showSettingsSheet = false
   @State private var showTranscribeBackfillSheet = false
-  @State private var backfillOffersNone = false
 
   func body(content: Content) -> some View {
     content
       .contextMenu { menuItems }
-      .sheet(isPresented: $showEpisodeFilterSheet) {
-        PodcastEpisodeFilterView(podcast: podcast, modelContext: modelContext)
-      }
-      .sheet(isPresented: $showPlaybackSettingsSheet) {
-        PodcastPlaybackSettingsView(podcast: podcast, modelContext: modelContext)
+      .sheet(isPresented: $showSettingsSheet) {
+        PodcastSettingsView(podcast: podcast)
       }
       .sheet(isPresented: $showTranscribeBackfillSheet) {
-        TranscribeBackfillSheet(podcast: podcast.podcastInfo, offersNone: backfillOffersNone)
+        TranscribeBackfillSheet(podcast: podcast.podcastInfo)
       }
       .confirmationDialog(
         "Unsubscribe from Podcast",
@@ -73,41 +68,16 @@ struct PodcastContextMenu: ViewModifier {
 
     Divider()
 
-    // Auto-transcribe new episodes — engine resolved at run time (YAP → local).
-    // Offered from the tap, not observed with onChange: every Library cell
-    // would otherwise pop the sheet when the flag changes anywhere else.
     Button {
-      podcast.autoTranscribeNewEpisodes.toggle()
-      modelContext.saveOrLog()
-      if podcast.autoTranscribeNewEpisodes {
-        backfillOffersNone = true
-        showTranscribeBackfillSheet = true
-      }
+      showSettingsSheet = true
     } label: {
-      Label(
-        "Auto-transcribe new episodes",
-        systemImage: podcast.autoTranscribeNewEpisodes ? "checkmark" : "waveform.badge.plus")
+      Label("Show Settings…", systemImage: "gearshape")
     }
 
     Button {
-      backfillOffersNone = false
       showTranscribeBackfillSheet = true
     } label: {
       Label("Transcribe Episodes…", systemImage: "waveform")
-    }
-
-    autoDownloadMenu
-
-    Button {
-      showEpisodeFilterSheet = true
-    } label: {
-      Label("Episode Filter…", systemImage: "line.3.horizontal.decrease.circle")
-    }
-
-    Button {
-      showPlaybackSettingsSheet = true
-    } label: {
-      Label("Playback…", systemImage: "speedometer")
     }
 
     Divider()
@@ -116,32 +86,6 @@ struct PodcastContextMenu: ViewModifier {
       showUnsubscribeConfirmation = true
     } label: {
       Label("Unsubscribe", systemImage: "minus.circle")
-    }
-  }
-
-  /// Three-state auto-download setting (AntennaPod pattern).
-  private var autoDownloadMenu: some View {
-    Menu {
-      ForEach(AutoDownloadSetting.allCases, id: \.rawValue) { setting in
-        Button {
-          podcast.autoDownloadSetting = setting.rawValue
-          modelContext.saveOrLog()
-        } label: {
-          // Branch rather than passing "" as the systemImage: Label always
-          // builds an Image(systemName:), so the empty string is a real
-          // lookup that SF Symbols logs as a miss on every unselected row.
-          if podcast.autoDownloadSetting == setting.rawValue {
-            Label(setting.displayName, systemImage: "checkmark")
-          } else {
-            Text(setting.displayName)
-          }
-        }
-      }
-    } label: {
-      Label(
-        "Auto Download: \(AutoDownloadSetting(rawValue: podcast.autoDownloadSetting)?.displayName ?? "—")",
-        systemImage: "arrow.down.circle"
-      )
     }
   }
 

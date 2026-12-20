@@ -44,8 +44,12 @@ final class EpisodeListViewModel {
       recomputeFilteredEpisodes()
     }
   }
+  /// Stored on the show, so the order sticks between visits.
   var sortOldestFirst: Bool = false {
-    didSet { recomputeFilteredEpisodes() }  // same set, just reordered
+    didSet {
+      podcastModel.episodesOldestFirst = sortOldestFirst
+      recomputeFilteredEpisodes()  // same set, just reordered
+    }
   }
   var isRefreshing: Bool = false
   var isDescriptionExpanded: Bool = false
@@ -279,6 +283,7 @@ final class EpisodeListViewModel {
     self.podcastModel = podcastModel
     self.podcastInfo = podcastModel.podcastInfo  // load once; cached for every read below
     self.selectedFilter = initialFilter
+    self.sortOldestFirst = podcastModel.episodesOldestFirst
     recomputeFilteredEpisodes()
     recomputePlayTarget()
     parseDescription()

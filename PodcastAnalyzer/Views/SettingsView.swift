@@ -14,6 +14,7 @@ import SwiftUI
 
 struct SettingsView: View {
   @State private var viewModel = SettingsViewModel()
+  @AppStorage(AutoDownloadPolicy.globalKey) private var autoDownloadPolicy = AutoDownloadPolicy.off.rawValue
   @Environment(\.modelContext) private var modelContext
 
   private var syncManager: BackgroundSyncManager { .shared }
@@ -36,7 +37,7 @@ struct SettingsView: View {
             title: "Downloads",
             systemImage: "arrow.down.circle.fill",
             tint: .indigo,
-            value: viewModel.autoDownloadNewEpisodes ? Text("Automatic") : Text("Manual")
+            value: Text(verbatim: AutoDownloadPolicy(rawValue: autoDownloadPolicy).displayName)
           )
         }
 
@@ -139,7 +140,7 @@ extension SettingsView {
   fileprivate func destination(for route: SettingsRoute) -> some View {
     switch route {
     case .syncNotifications: SyncSettingsScreen()
-    case .downloads: DownloadSettingsScreen(viewModel: viewModel)
+    case .downloads: DownloadSettingsScreen()
     case .playback: PlaybackSettingsScreen(viewModel: viewModel)
     case .transcripts: TranscriptSettingsScreen(viewModel: viewModel)
     case .aiAnalysis: AISettingsView()

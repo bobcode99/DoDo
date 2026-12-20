@@ -76,6 +76,10 @@ class EpisodeDownloadModel {
   /// episode is never auto-downloaded again. Manual download always works.
   var autoDownloadEnabled: Bool = true
 
+  /// The file came from auto-download, so the show's policy may remove it
+  /// once the episode leaves its window. Manual downloads are never removed.
+  var isAutoDownloaded: Bool = false
+
   init(
     episodeTitle: String,
     podcastTitle: String,

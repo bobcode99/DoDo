@@ -60,7 +60,7 @@ struct MacSettingsView: View {
     switch tab {
     case .general: GeneralSettingsTab(viewModel: viewModel)
     case .appearance: AppearanceSettingsTab(viewModel: viewModel)
-    case .sync: SyncSettingsTab(viewModel: viewModel)
+    case .sync: SyncSettingsTab()
     case .playback: PlaybackSettingsTab(viewModel: viewModel)
     case .transcript: TranscriptSettingsTab(viewModel: viewModel)
     case .ai: AISettingsTab()
