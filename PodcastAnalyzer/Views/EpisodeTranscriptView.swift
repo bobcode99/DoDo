@@ -334,7 +334,28 @@ struct EpisodeTranscriptView: View {
     }
 
     /// iOS only; on the Mac the text fills its pane.
-    private static let columnWidth: CGFloat = 720
+    private nonisolated static let columnWidth: CGFloat = 720
+
+    /// The time under the top line while the reader scrolls by hand.
+    private var scrubTimeBadge: some View {
+        VStack {
+            if isUserScrolling, let scrubTime {
+                Text(Formatters.formatPlaybackTime(scrubTime))
+                    .font(.subheadline.monospacedDigit().weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 6)
+                    .glassEffect(.regular, in: .capsule)
+                    .padding(.top, 8)
+                    .transition(.opacity)
+            }
+        }
+        // Appear at once; linger briefly after the scroll settles.
+        .animation(isUserScrolling ? .easeIn(duration: 0.15) : .easeOut(duration: 0.35).delay(0.6),
+                   value: isUserScrolling)
+        // Rows already carry their own times for VoiceOver.
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
 
     private func transcriptScrollContent(isGenerated: Bool) -> some View {
         ScrollViewReader { proxy in
@@ -362,25 +383,7 @@ struct EpisodeTranscriptView: View {
                 if isUserScrolling { browsedSentenceID = top }
                 scrubTime = viewModel.transcript.transcriptSentences.first { $0.id == top }?.startTime
             }
-            .overlay(alignment: .top) {
-                VStack {
-                    if isUserScrolling, let scrubTime {
-                        Text(Formatters.formatPlaybackTime(scrubTime))
-                            .font(.subheadline.monospacedDigit().weight(.semibold))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 6)
-                            .glassEffect(.regular, in: .capsule)
-                            .padding(.top, 8)
-                            .transition(.opacity)
-                    }
-                }
-                // Appear at once; linger briefly after the scroll settles.
-                .animation(isUserScrolling ? .easeIn(duration: 0.15) : .easeOut(duration: 0.35).delay(0.6),
-                           value: isUserScrolling)
-                // Rows already carry their own times for VoiceOver.
-                .accessibilityHidden(true)
-                .allowsHitTesting(false)
-            }
+            .overlay(alignment: .top) { scrubTimeBadge }
             .onChange(of: liveActiveSentenceID, initial: true) { _, newID in
                 // Promote any non-nil live lookup into the sticky cache so
                 // the highlight survives transient AVPlayer time hiccups.
