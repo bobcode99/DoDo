@@ -2,8 +2,8 @@
 //  CategoryBrowseSection.swift
 //  PodcastAnalyzer
 //
-//  Home's "Browse by Category": Apple's podcast categories as chips, each
-//  opening that category's chart for the selected region.
+//  Home's "Browse by Category": Top Charts for the selected region, with the
+//  category picked from the toolbar.
 //
 
 import SwiftData
@@ -228,93 +228,254 @@ enum HiddenCategories {
 }
 
 struct CategoryChartRoute: Hashable {
-  let genre: PodcastGenre
+  /// nil opens All Categories.
+  var genre: PodcastGenre?
 }
 
+/// A category's full show chart, from Top Charts' "Top Shows" header.
+private struct CategoryShowsRoute: Hashable {
+  let genre: PodcastGenre
+  let shows: [AppleRSSPodcast]
+}
+
+/// Home's way into Top Charts.
 struct CategoryBrowseSection: View {
-  @AppStorage(HiddenCategories.key) private var hiddenRaw = ""
+  var inset: CGFloat = 16
 
   var body: some View {
-    let genres = HiddenCategories.visible(hiddenRaw)
-    if !genres.isEmpty {
-      section(genres)
+    NavigationLink(value: CategoryChartRoute()) {
+      HStack(spacing: 4) {
+        Text("Browse by Category")
+          .font(.title2)
+          .bold()
+        Image(systemName: "chevron.forward")
+          .font(.title3.weight(.semibold))
+          .foregroundStyle(.secondary)
+      }
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .padding(.horizontal, inset)
+  }
+}
+
+/// Top shows and episodes for one category, picked from the toolbar. All
+/// Categories shows Home's own charts; a category's chart is fetched when
+/// picked, not kept, since the region can change between visits.
+struct CategoryChartView: View {
+  @State var genre: PodcastGenre?
+  var viewModel: HomeViewModel
+
+  @AppStorage(HiddenCategories.key) private var hiddenRaw = ""
+  /// nil while loading; empty once a load failed with nothing saved.
+  @State private var chart: [AppleRSSPodcast]?
+  @State private var newEpisodes: [ApplePodcastService.TrendingEpisode]?
+
+  private var shows: [AppleRSSPodcast]? {
+    genre == nil ? viewModel.topPodcasts : chart
+  }
+
+  private var episodes: [ApplePodcastService.TrendingEpisode]? {
+    genre == nil ? viewModel.trendingEpisodes : newEpisodes
+  }
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 28) {
+        showsSection
+        episodesSection
+      }
+      .padding(.vertical)
+    }
+    .navigationTitle("Top Charts")
+    #if os(iOS)
+    .navigationBarTitleDisplayMode(.inline)
+    #endif
+    .toolbar {
+      ToolbarItem(placement: .primaryAction) { categoryMenu }
+    }
+    .navigationDestination(for: CategoryShowsRoute.self) { route in
+      CategoryShowsListView(genre: route.genre, podcasts: route.shows, viewModel: viewModel)
+    }
+    .task(id: "\(genre?.id ?? 0)|\(viewModel.selectedRegion)") { await load() }
+  }
+
+  private var categoryMenu: some View {
+    Menu {
+      Picker("Browse by Category", selection: $genre) {
+        Text("All Categories").tag(PodcastGenre?.none)
+        ForEach(HiddenCategories.visible(hiddenRaw)) { genre in
+          Label(genre.name, systemImage: genre.symbol).tag(Optional(genre))
+        }
+      }
+      .pickerStyle(.inline)
+    } label: {
+      HStack(spacing: 4) {
+        Text(genre?.name ?? "All Categories")
+        Image(systemName: "chevron.down")
+          .font(.caption.weight(.semibold))
+      }
     }
   }
 
-  private func section(_ genres: [PodcastGenre]) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text("Browse by Category")
-        .font(.title2)
-        .bold()
-        .padding(.horizontal)
+  private func load() async {
+    guard let genre else { return }
+    let region = viewModel.selectedRegion
+    // The saved chart shows at once and stays if the network fails.
+    chart = DiscoveryCacheStore.loadCategoryChart(genreID: genre.id, region: region)
+    newEpisodes = nil
+    do {
+      chart = try await genre.fetchChart(region: region)
+    } catch {
+      guard !Task.isCancelled else { return }
+      if chart == nil { chart = [] }
+    }
+    guard let top = chart, !top.isEmpty else {
+      newEpisodes = []
+      return
+    }
+    let fetched = try? await ApplePodcastService().fetchNewEpisodes(of: Array(top.prefix(15)))
+    if !Task.isCancelled { newEpisodes = fetched ?? [] }
+  }
 
-      ScrollView(.horizontal) {
-        HStack(spacing: 8) {
-          ForEach(genres) { genre in
-            NavigationLink(value: CategoryChartRoute(genre: genre)) {
-              Label(genre.name, systemImage: genre.symbol)
-                .font(.subheadline)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(.fill.tertiary, in: .capsule)
+  // MARK: Top Shows
+
+  @ViewBuilder
+  private var showsSection: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      if let genre, let chart, !chart.isEmpty {
+        sectionHeader("Top Shows", link: CategoryShowsRoute(genre: genre, shows: chart))
+      } else if genre == nil, !viewModel.topPodcasts.isEmpty {
+        sectionHeader("Top Shows", link: PopularShowsDestination())
+      } else {
+        sectionHeader("Top Shows", link: nil as CategoryShowsRoute?)
+      }
+
+      if let shows, !shows.isEmpty {
+        showCarousel(Array(shows.prefix(20)))
+      } else if shows == nil || (genre == nil && viewModel.isLoadingTopPodcasts) {
+        ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+      } else {
+        unavailable
+      }
+    }
+  }
+
+  private func showCarousel(_ shows: [AppleRSSPodcast]) -> some View {
+    ScrollView(.horizontal) {
+      LazyHStack(alignment: .top, spacing: 14) {
+        ForEach(shows.enumerated(), id: \.element.id) { index, podcast in
+          NavigationLink(value: podcast) {
+            VStack(alignment: .leading, spacing: 8) {
+              CachedArtworkImage(urlString: podcast.safeArtworkUrl, size: 150, cornerRadius: 10)
+              HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("\(index + 1)")
+                  .font(.headline)
+                  .monospacedDigit()
+                VStack(alignment: .leading, spacing: 2) {
+                  Text(podcast.name)
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(2)
+                  Text(podcast.artistName)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                }
+              }
             }
-            .buttonStyle(.plain)
+            .frame(width: 150, alignment: .leading)
+            .contentShape(.rect)
+          }
+          .buttonStyle(.plain)
+        }
+      }
+      .padding(.horizontal)
+    }
+    .scrollIndicators(.never)
+  }
+
+  // MARK: Episodes
+
+  @ViewBuilder
+  private var episodesSection: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      if genre == nil {
+        sectionHeader("Top Episodes", link: viewModel.trendingEpisodes.isEmpty ? nil : TrendingEpisodesDestination())
+      } else {
+        sectionHeader("New Episodes", link: nil as CategoryShowsRoute?)
+      }
+
+      if let episodes, !episodes.isEmpty {
+        LazyVStack(spacing: 0) {
+          ForEach(episodes.prefix(15).enumerated(), id: \.element.id) { index, episode in
+            TrendingEpisodeRowWithNav(episode: episode, rank: genre == nil ? index + 1 : nil)
+            Divider().padding(.leading, 60)
           }
         }
         .padding(.horizontal)
+      } else if episodes == nil || (genre == nil && viewModel.isLoadingTrendingEpisodes) {
+        ProgressView().frame(maxWidth: .infinity, minHeight: 120)
+      } else {
+        unavailable
       }
-      .scrollIndicators(.hidden)
     }
+  }
+
+  private var unavailable: some View {
+    ContentUnavailableView(
+      "Couldn't load this chart.",
+      systemImage: viewModel.isOffline ? "wifi.slash" : "chart.bar"
+    )
+  }
+
+  private func sectionHeader<Link: Hashable>(_ title: LocalizedStringResource, link: Link?) -> some View {
+    Group {
+      if let link {
+        NavigationLink(value: link) {
+          HStack(spacing: 4) {
+            Text(title)
+            Image(systemName: "chevron.forward")
+              .font(.headline)
+              .foregroundStyle(.secondary)
+          }
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+      } else {
+        Text(title)
+      }
+    }
+    .font(.title2.bold())
+    .padding(.horizontal)
   }
 }
 
-/// One category's chart. Fetched when shown, not kept: categories are browsed
-/// occasionally, and the region can change between visits.
-struct CategoryChartView: View {
+/// One category's full chart, ranked.
+private struct CategoryShowsListView: View {
   let genre: PodcastGenre
+  let podcasts: [AppleRSSPodcast]
   var viewModel: HomeViewModel
 
-  @State private var podcasts: [AppleRSSPodcast]?
   @State private var subscribeError: String?
 
   var body: some View {
     ScrollView {
-      if let podcasts, !podcasts.isEmpty {
-        LazyVStack(spacing: 0) {
-          ForEach(podcasts.enumerated(), id: \.element.id) { index, podcast in
-            TopPodcastRow(
-              podcast: podcast,
-              rank: index + 1,
-              isSubscribed: viewModel.isAlreadySubscribed(podcast),
-              onSubscribe: { subscribe(to: podcast) }
-            )
-          }
+      LazyVGrid(columns: TopPodcastRow.columns, spacing: 0) {
+        ForEach(podcasts.enumerated(), id: \.element.id) { index, podcast in
+          TopPodcastRow(
+            podcast: podcast,
+            rank: index + 1,
+            isSubscribed: viewModel.isAlreadySubscribed(podcast),
+            onSubscribe: { subscribe(to: podcast) }
+          )
         }
-        .padding(.horizontal)
-      } else if podcasts == nil {
-        ProgressView()
-          .padding(.top, 48)
-      } else {
-        ContentUnavailableView(
-          "Couldn't load this chart.",
-          systemImage: viewModel.isOffline ? "wifi.slash" : "chart.bar"
-        )
-        .padding(.top, 48)
       }
+      .padding(.horizontal)
     }
     .navigationTitle(genre.name)
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
     #endif
-    .task(id: viewModel.selectedRegion) {
-      let region = viewModel.selectedRegion
-      podcasts = DiscoveryCacheStore.loadCategoryChart(genreID: genre.id, region: region)
-      do {
-        podcasts = try await genre.fetchChart(region: region)
-      } catch {
-        if !Task.isCancelled, podcasts == nil { podcasts = [] }
-      }
-    }
     .alert("Subscription Failed", item: $subscribeError) { _ in
       Button("OK", role: .cancel) {}
     } message: { message in

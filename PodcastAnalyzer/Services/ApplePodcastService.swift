@@ -244,6 +244,15 @@ class ApplePodcastService: Sendable {
         )
     }
 
+    /// The newest episodes of `shows`, newest first. Stands in for a
+    /// category's episode chart, which Apple doesn't publish.
+    func fetchNewEpisodes(of shows: [AppleRSSPodcast], perShow: Int = 2) async throws -> [TrendingEpisode] {
+        let episodes = try await fetchRecentEpisodes(forShows: shows.compactMap { Int($0.id) }, perShow: perShow)
+        // ISO 8601 strings in one format sort as dates.
+        return episodes.map(TrendingEpisode.init(searchResult:))
+            .sorted { ($0.episode.releaseDate ?? "") > ($1.episode.releaseDate ?? "") }
+    }
+
     /// The chart gateway often hangs ~30s and then answers 504, and a retry
     /// usually goes straight through, so fail each try fast and try again.
     private func chartData(from url: URL, attempts: Int = 3) async throws -> Data {

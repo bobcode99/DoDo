@@ -10,7 +10,7 @@ import SwiftUI
 /// Wraps a TrendingEpisodeRow with NavigationLink and inline ellipsis Menu.
 struct TrendingEpisodeRowWithNav: View {
   let episode: ApplePodcastService.TrendingEpisode
-  let rank: Int
+  let rank: Int?
 
   @Environment(\.zoomNamespace) private var zoomNamespace
 
