@@ -41,7 +41,7 @@ struct LibraryEpisodeList<EmptyState: View>: View {
           if !downloading.isEmpty {
             Section {
               ForEach(downloading) { episode in
-                DownloadingEpisodeRow(episode: episode)
+                ActiveDownloadRow(episode: episode)
                   .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
               }
             } header: {

@@ -17,43 +17,12 @@ struct PodcastGridCell: View {
     return Formatters.formatRelativeDate(date, locale: Formatters.appLocale)
   }
 
-  /// Downsample to a grid-cell-sized thumbnail instead of decoding the full-res
-  /// CDN artwork (up to ~3000px) into memory per cell — that full decode was the
-  /// scroll/cold-load lag. ~200pt @3x ≈ 600px, sharp for a half-screen cell.
-  private var request: ImageRequest? {
-    guard !item.imageURL.isEmpty,
-          let url = URL(string: AppleArtworkURL.canonical(item.imageURL))
-    else { return nil }
-    var request = ImageRequest(url: url)
-    request.processors = [
-      ImageProcessors.Resize(
-        size: CGSize(width: 200, height: 200),
-        unit: .points,
-        contentMode: .aspectFill,
-        crop: true,
-        upscale: false
-      )
-    ]
-    return request
-  }
-
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      LazyImage(request: request) { state in
-        if let image = state.image {
-          image.resizable().aspectRatio(contentMode: .fill)
-        } else {
-          // Spinner only while loading — offline, a failed load spun forever.
-          Color.gray.opacity(0.2)
-            .overlay { if state.isLoading { ProgressView().scaleEffect(0.5) } }
+      PodcastGridArtwork(imageURL: item.imageURL)
+        .overlay(alignment: .topTrailing) {
+          if item.feedProblem != nil { FeedProblemBadge() }
         }
-      }
-      .aspectRatio(1, contentMode: .fit)
-      .clipShape(.rect(cornerRadius: 10))
-      .clipped()
-      .overlay(alignment: .topTrailing) {
-        if item.feedProblem != nil { FeedProblemBadge() }
-      }
 
       Text(item.title)
         .font(.caption)
@@ -69,6 +38,46 @@ struct PodcastGridCell: View {
         .foregroundStyle(.secondary)
         .opacity(latestEpisodeDate == nil ? 0 : 1)
     }
+  }
+}
+
+/// A show's square cover, as wide as its grid column.
+struct PodcastGridArtwork: View {
+  let imageURL: String
+
+  /// Downsample to a grid-cell-sized thumbnail instead of decoding the full-res
+  /// CDN artwork (up to ~3000px) into memory per cell — that full decode was the
+  /// scroll/cold-load lag. ~200pt @3x ≈ 600px, sharp for a half-screen cell.
+  private var request: ImageRequest? {
+    guard !imageURL.isEmpty,
+          let url = URL(string: AppleArtworkURL.canonical(imageURL))
+    else { return nil }
+    var request = ImageRequest(url: url)
+    request.processors = [
+      ImageProcessors.Resize(
+        size: CGSize(width: 200, height: 200),
+        unit: .points,
+        contentMode: .aspectFill,
+        crop: true,
+        upscale: false
+      )
+    ]
+    return request
+  }
+
+  var body: some View {
+    LazyImage(request: request) { state in
+      if let image = state.image {
+        image.resizable().aspectRatio(contentMode: .fill)
+      } else {
+        // Spinner only while loading — offline, a failed load spun forever.
+        Color.gray.opacity(0.2)
+          .overlay { if state.isLoading { ProgressView().scaleEffect(0.5) } }
+      }
+    }
+    .aspectRatio(1, contentMode: .fit)
+    .clipShape(.rect(cornerRadius: 10))
+    .clipped()
   }
 }
 

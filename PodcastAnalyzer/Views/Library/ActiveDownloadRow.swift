@@ -9,24 +9,10 @@ import SwiftUI
 
 struct ActiveDownloadRow: View {
   let episode: DownloadingEpisode
-  let downloadManager: DownloadManager
 
   var body: some View {
     HStack(spacing: 12) {
-      CachedAsyncImage(url: URL(string: episode.imageURL ?? "")) { image in
-        image
-          .resizable()
-          .aspectRatio(contentMode: .fill)
-      } placeholder: {
-        Rectangle()
-          .fill(Color.gray.opacity(0.2))
-          .overlay {
-            Image(systemName: "music.note")
-              .foregroundStyle(.gray)
-          }
-      }
-      .frame(width: 56, height: 56)
-      .clipShape(.rect(cornerRadius: 8))
+      CachedArtworkImage(urlString: episode.imageURL, size: 56, cornerRadius: 8)
 
       VStack(alignment: .leading, spacing: 4) {
         Text(episode.episodeTitle)
@@ -49,7 +35,7 @@ struct ActiveDownloadRow: View {
           .frame(width: 22, height: 22)
       } else {
         Button {
-          downloadManager.cancelDownload(
+          DownloadManager.shared.cancelDownload(
             episodeTitle: episode.episodeTitle,
             podcastTitle: episode.podcastTitle
           )
