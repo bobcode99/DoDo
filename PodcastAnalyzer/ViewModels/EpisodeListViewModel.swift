@@ -27,12 +27,7 @@ final class EpisodeListViewModel {
     // an episode with no model yet (ensureModel inserts into this dict) re-filtered
     // and re-sorted the entire feed synchronously, while UIKit was still animating
     // the ellipsis menu away.
-    didSet {
-      switch selectedFilter {
-      case .unplayed, .played, .starred: recomputeFilteredEpisodes()
-      case .all, .downloaded, .transcript, .custom: break
-      }
-    }
+    didSet { recomputeStatusFilters() }
   }
 
   #if DEBUG
@@ -116,9 +111,9 @@ final class EpisodeListViewModel {
   /// cached struct everywhere else. This is what keeps a 600+ episode list fast.
   private(set) var podcastInfo: PodcastInfo
 
-  /// What the header's play button acts on: the episode the user last listened
-  /// to in this show, falling back to the newest one when nothing here has been
-  /// played yet. Independent of the chip filter and the sort direction.
+  /// What the header's play button acts on: the episode the user last left
+  /// part-way through in this show, falling back to the newest one when there is
+  /// none. Independent of the chip filter and the sort direction.
   ///
   /// Recency is the later of `progressUpdatedAt` and `lastPlayedDate`. The
   /// first moves on every playback-position write, so it catches an episode
@@ -137,6 +132,7 @@ final class EpisodeListViewModel {
       playable
       .compactMap { episode -> (PodcastEpisodeInfo, Date)? in
         guard let model = episodeModels[makeEpisodeKey(episode)],
+          !model.isCompleted, model.lastPlaybackPosition > 0,
           let stamp = [model.progressUpdatedAt, model.lastPlayedDate].compactMap({ $0 }).max()
         else { return nil }
         return (episode, stamp)
@@ -153,6 +149,20 @@ final class EpisodeListViewModel {
       playable
       .max { ($0.pubDate ?? .distantPast) < ($1.pubDate ?? .distantPast) }
       .map { ($0, false) }
+  }
+
+  /// Call after starring or marking an episode: the header's play target and
+  /// three of the filters depend on it.
+  func episodeStatusChanged() {
+    recomputePlayTarget()
+    recomputeStatusFilters()
+  }
+
+  private func recomputeStatusFilters() {
+    switch selectedFilter {
+    case .unplayed, .played, .starred: recomputeFilteredEpisodes()
+    case .all, .downloaded, .transcript, .custom: break
+    }
   }
 
   /// Rebuild both status sets with one fetch each, scoped to this podcast.

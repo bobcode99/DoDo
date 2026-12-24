@@ -109,6 +109,43 @@ struct EpisodeListViewModelTests {
         #expect(await eventually { list.downloadStatesSnapshot[key] == .failed(error: "test") })
     }
 
+    // MARK: - The header's play button
+
+    @Test("A finished episode is not offered again; one left part-way is")
+    func playTargetSkipsFinishedEpisodes() throws {
+        let context = try makeContext()
+        let show = makeShow(["New", "Half", "Done"], in: context)
+        record("Done", position: 1795, playedAt: .now, completed: true, in: context)
+        try context.save()
+        let list = makeList(show, context)
+
+        #expect(list.playTarget?.episode.title == "New")
+        #expect(list.playTarget?.isResume == false)
+
+        record("Half", position: 300, playedAt: .now.addingTimeInterval(-86_400), in: context)
+        list.loadEpisodeModels()
+
+        #expect(list.playTarget?.episode.title == "Half")
+        #expect(list.playTarget?.isResume == true)
+    }
+
+    @Test("Marking the episode to resume as played moves the button on, and out of Unplayed")
+    func markingPlayedUpdatesTargetAndFilter() throws {
+        let context = try makeContext()
+        let show = makeShow(["New", "Half"], in: context)
+        record("Half", position: 60, playedAt: .now, in: context)
+        try context.save()
+        let list = makeList(show, context)
+        list.selectedFilter = .unplayed
+        #expect(list.playTarget?.episode.title == "Half")
+
+        list.togglePlayed(for: list.podcastInfo.episodes[1])
+        list.episodeStatusChanged()
+
+        #expect(list.playTarget?.isResume == false)
+        #expect(list.filteredEpisodes.map(\.title) == ["New"])
+    }
+
     private func eventually(_ condition: () -> Bool) async -> Bool {
         for _ in 0..<100 {
             if condition() { return true }

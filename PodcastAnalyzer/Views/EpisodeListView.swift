@@ -547,11 +547,13 @@ extension EpisodeListView {
           showArtwork: showEpisodeArtwork,
           onToggleStar: {
             viewModel.toggleStar(for: episode)
+            withAnimation { viewModel.episodeStatusChanged() }
           },
           onDownload: { viewModel.downloadEpisode(episode) },
           onDeleteRequested: { episodeToDelete = episode },
           onTogglePlayed: {
             viewModel.togglePlayed(for: episode)
+            withAnimation { viewModel.episodeStatusChanged() }
           }
         )
         .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
@@ -692,6 +694,8 @@ extension EpisodeListView {
           pendingPlay = true
         }
       },
+      // What to resume moves whenever something here starts or stops.
+      onPlaybackChange: { viewModel?.loadEpisodeModels() },
       onToggleSubscribe: {
         if isSubscribed {
           showUnsubscribeConfirmation = true
