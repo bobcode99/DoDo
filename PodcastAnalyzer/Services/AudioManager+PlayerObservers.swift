@@ -233,19 +233,7 @@ extension AudioManager {
     }
 
     let autoPlayEnabled = UserDefaults.standard.bool(forKey: Keys.autoPlayNextEpisode)
-    let isCompleted: (PlaybackEpisode) -> Bool = {
-      PlaybackStateCoordinator.isCompleted(podcastTitle: $0.podcastTitle, episodeTitle: $0.title)
-    }
-    var nextCandidate = Self.nextAutoPlayEpisode(
-      from: autoPlayCandidates, excluding: currentEpisode?.id, isCompleted: isCompleted)
-    // Offline, a downloaded one further down beats stopping on one that can't stream.
-    if isOffline {
-      nextCandidate = Self.nextAutoPlayEpisode(
-        from: autoPlayCandidates, excluding: currentEpisode?.id,
-        isCompleted: { isCompleted($0) || downloadedFileURL(for: $0) == nil }
-      ) ?? nextCandidate
-    }
-    if autoPlayEnabled, let nextEpisode = nextCandidate {
+    if autoPlayEnabled, let nextEpisode = nextUnplayedCandidate {
       logger.notice("Auto-playing next episode: \(nextEpisode.title, privacy: .public)")
       currentTime = 0
       ensurePlaying(nextEpisode)

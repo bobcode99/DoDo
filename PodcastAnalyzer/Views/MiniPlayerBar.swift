@@ -29,7 +29,6 @@ enum ExpandedPlayerNavigation: Equatable {
 }
 
 struct MiniPlayerBar: View {
-  @Environment(\.modelContext) private var modelContext
   @Environment(\.tabNavigationCoordinator) private var coordinator
   // Access singleton directly without @State to avoid unnecessary observation overhead
   private var audioManager: AudioManager { .shared }
@@ -114,6 +113,7 @@ struct MiniPlayerBar: View {
               .contentShape(.rect)
           }
           .accessibilityLabel(audioManager.isPlaying ? "Pause" : "Play")
+          .disabled(!canPlay)
         }
       }
       .padding(.horizontal, 12)
@@ -148,6 +148,11 @@ struct MiniPlayerBar: View {
 
   // MARK: - Play/Pause Action
 
+  private var canPlay: Bool {
+    audioManager.currentEpisode != nil || !audioManager.queue.isEmpty
+      || audioManager.nextUnplayedCandidate != nil
+  }
+
   private func openExpandedPlayer() {
     guard audioManager.currentEpisode != nil else { return }
     showExpandedPlayer = true
@@ -166,16 +171,8 @@ struct MiniPlayerBar: View {
       return
     }
 
-    // Case 3: No last episode - find one from SwiftData (async to avoid blocking UI)
-    Task { @MainActor in
-      if let episode = findEpisodeToPlay() {
-        audioManager.play(
-          episode: episode,
-          audioURL: episode.audioURL,
-          imageURL: episode.imageURL
-        )
-      }
-    }
+    // Case 3: Nothing loaded - start Up Next
+    audioManager.playUpNext()
   }
 
   private func handleExpandedPlayerDismissed() {
@@ -209,67 +206,6 @@ struct MiniPlayerBar: View {
         PodcastBrowseRoute(podcastModel: podcastModel)
       )
     }
-  }
-
-  /// Finds an episode to play when there's no previous playback history
-  /// Priority: 1. Most recently played (if any), 2. Random episode from subscribed podcasts
-  private func findEpisodeToPlay() -> PlaybackEpisode? {
-    // First try to find the most recently played episode from SwiftData
-    let recentDescriptor = FetchDescriptor<EpisodeDownloadModel>(
-      predicate: #Predicate { $0.lastPlayedDate != nil },
-      sortBy: [SortDescriptor(\.lastPlayedDate, order: .reverse)]
-    )
-
-    if let recentModel = try? modelContext.fetch(recentDescriptor).first {
-      return PlaybackEpisode(
-        id: recentModel.id,
-        title: recentModel.episodeTitle,
-        podcastTitle: recentModel.podcastTitle,
-        audioURL: recentModel.audioURL,
-        imageURL: recentModel.imageURL,
-        pubDate: recentModel.pubDate
-      )
-    }
-
-    // No recently played - get a random episode from subscribed podcasts
-    let podcastDescriptor = FetchDescriptor<PodcastInfoModel>()
-    guard let podcasts = try? modelContext.fetch(podcastDescriptor),
-          !podcasts.isEmpty else {
-      return nil
-    }
-
-    // Collect a show's playable episodes (those with audio URLs)
-    var playableEpisodes: [(episode: PodcastEpisodeInfo, audioURL: String, podcastTitle: String, podcastImageURL: String)] = []
-    // One random show that has any, so the whole library isn't loaded for one pick.
-    for podcast in podcasts.shuffled() where playableEpisodes.isEmpty {
-      let info = podcast.podcastInfo
-      let podcastTitle = info.title
-      let podcastImageURL = info.imageURL
-      for episode in info.episodes {
-        // Only include episodes with valid audio URLs
-        if let audioURL = episode.audioURL, !audioURL.isEmpty {
-          playableEpisodes.append((episode, audioURL, podcastTitle, podcastImageURL))
-        }
-      }
-    }
-
-    guard !playableEpisodes.isEmpty else { return nil }
-
-    // Pick a random episode
-    let randomIndex = Int.random(in: 0..<playableEpisodes.count)
-    let selected = playableEpisodes[randomIndex]
-
-    return PlaybackEpisode(
-      id: "\(selected.podcastTitle)\u{1F}\(selected.episode.title)",
-      title: selected.episode.title,
-      podcastTitle: selected.podcastTitle,
-      audioURL: selected.audioURL,
-      imageURL: selected.episode.imageURL ?? selected.podcastImageURL,
-      episodeDescription: selected.episode.podcastEpisodeDescription,
-      pubDate: selected.episode.pubDate,
-      duration: selected.episode.duration,
-      guid: selected.episode.guid
-    )
   }
 }
 

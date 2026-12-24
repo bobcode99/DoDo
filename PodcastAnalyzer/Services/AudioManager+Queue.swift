@@ -25,6 +25,30 @@ extension AudioManager {
     candidates.first { $0.id != currentID && !isCompleted($0) }
   }
 
+  /// The first auto-play candidate that isn't played yet.
+  var nextUnplayedCandidate: PlaybackEpisode? {
+    let isCompleted: (PlaybackEpisode) -> Bool = {
+      PlaybackStateCoordinator.isCompleted(podcastTitle: $0.podcastTitle, episodeTitle: $0.title)
+    }
+    let next = Self.nextAutoPlayEpisode(
+      from: autoPlayCandidates, excluding: currentEpisode?.id, isCompleted: isCompleted)
+    guard isOffline else { return next }
+    // Offline, a downloaded one further down beats stopping on one that can't stream.
+    return Self.nextAutoPlayEpisode(
+      from: autoPlayCandidates, excluding: currentEpisode?.id,
+      isCompleted: { isCompleted($0) || downloadedFileURL(for: $0) == nil }
+    ) ?? next
+  }
+
+  /// Play pressed with nothing loaded.
+  func playUpNext() {
+    if !queue.isEmpty {
+      playNextInQueue()
+    } else if let next = nextUnplayedCandidate {
+      ensurePlaying(next)
+    }
+  }
+
   func upNextDidChange() {
     #if os(iOS)
     PhoneWatchSession.shared.pushUpNext(upNextEpisodes)
