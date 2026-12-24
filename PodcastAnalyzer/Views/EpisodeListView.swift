@@ -168,6 +168,12 @@ struct EpisodeListView: View {
     }
   }
 
+  /// Read from the source as well, so the banner is there from the first frame.
+  private var feedModel: PodcastInfoModel? {
+    if case .model(let model) = source { return model }
+    return podcastModel
+  }
+
   private var isSubscribed: Bool {
     // `podcastModel` is only assigned once `.task` runs, and the header draws
     // before that — read the source directly so "Follow" doesn't flip to
@@ -430,6 +436,15 @@ struct EpisodeListView: View {
           .listRowInsets(EdgeInsets())
           .listRowSeparator(.hidden)
           .listRowBackground(Color.clear)
+
+        if let model = feedModel, let problem = model.feedProblem {
+          FeedProblemBanner(podcast: model, problem: problem) {
+            await viewModel?.refreshPodcast(force: true)
+          }
+          .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+          .listRowSeparator(.hidden)
+          .listRowBackground(Color.clear)
+        }
 
         // A plain row, not the episode section's `header:`. As a header a plain
         // List pins it, so the chips stayed parked under the navigation bar

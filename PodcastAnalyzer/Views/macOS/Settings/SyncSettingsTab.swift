@@ -48,6 +48,8 @@ struct SyncSettingsTab: View {
         Text("Automatically check for new episodes periodically while the app is running.")
       }
 
+      FailingFeedsSection()
+
       Section {
         Toggle(isOn: $allowAutoDownloadOnBattery) {
           VStack(alignment: .leading, spacing: 2) {
@@ -70,7 +72,7 @@ struct SyncSettingsTab: View {
       } header: {
         Text("Auto-Download")
       } footer: {
-        Text("Per-podcast settings (Always / Never / Use Global) are in each podcast's context menu. Cache limit caps total auto-downloaded episodes; 0 = unlimited.")
+        Text("To change this for one show, choose Show Settings in its context menu. The cache limit caps how many auto-downloaded episodes are kept.")
       }
     }
     .formStyle(.grouped)

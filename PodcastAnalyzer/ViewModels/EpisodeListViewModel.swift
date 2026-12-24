@@ -583,12 +583,13 @@ final class EpisodeListViewModel {
       // full once, or a 304 or an unchanged feed would never deliver one.
       let needsCategory = podcastModel.feedCategory == nil
       let result = try await rssService.fetchPodcastConditional(
-        from: podcastInfo.rssUrl, cacheHeader: needsCategory ? nil : podcastModel.httpCacheHeader)
+        from: podcastModel.rssUrl, cacheHeader: needsCategory ? nil : podcastModel.httpCacheHeader)
 
       // Same bookkeeping BackgroundSyncManager does after a refresh: this is a
       // successful look at the feed, and the Library grid / macOS list treat
       // `lastUpdated` as "when we last saw this feed".
       podcastModel.lastUpdated = Date.now
+      podcastModel.recordFeedSuccess()
 
       guard case .updated(let updatedPodcast, let cacheHeader) = result else {
         modelContext?.saveOrLog()
@@ -625,6 +626,8 @@ final class EpisodeListViewModel {
       modelContext?.saveOrLog()
     } catch {
       viewModelLogger.error("Failed to refresh podcast: \(error.localizedDescription, privacy: .public)")
+      podcastModel.recordFeedFailure(error)
+      modelContext?.saveOrLog()
     }
   }
 
@@ -634,6 +637,7 @@ final class EpisodeListViewModel {
   /// unchanged.
   private func changed(from current: PodcastInfo, to merged: PodcastInfo) -> Bool {
     if merged.title != current.title { return true }
+    if merged.rssUrl != current.rssUrl { return true }
     if merged.imageURL != current.imageURL { return true }
     if merged.podcastInfoDescription != current.podcastInfoDescription { return true }
     if merged.episodes.count != current.episodes.count { return true }

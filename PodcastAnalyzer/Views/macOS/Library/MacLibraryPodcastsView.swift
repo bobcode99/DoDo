@@ -86,6 +86,9 @@ struct MacPodcastGridCell: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       CachedArtworkImage(urlString: podcast.imageURL, size: 150, cornerRadius: 10)
+        .overlay(alignment: .topTrailing) {
+          if podcast.feedProblem != nil { FeedProblemBadge() }
+        }
 
       Text(podcast.title)
         .font(.caption)

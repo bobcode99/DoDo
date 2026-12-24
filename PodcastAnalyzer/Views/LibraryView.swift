@@ -286,6 +286,7 @@ struct LibraryView: View {
       hasher.combine(podcast.id)
       hasher.combine(podcast.lastUpdated)
       hasher.combine(podcast.latestEpisodeDate)
+      hasher.combine(podcast.feedProblem)
     }
     return hasher.finalize()
   }
@@ -372,16 +373,18 @@ enum LibraryShowSort: String, CaseIterable {
 /// `LibraryView` can reuse it across appearances without re-decoding the
 /// podcast's `podcastInfo` blob when nothing changed.
 private struct CachedGridItem {
-  /// Both fields, not just `lastUpdated`: a refresh started from
+  /// All of these, not just `lastUpdated`: a refresh started from
   /// EpisodeListView moves `latestEpisodeDate` on its own, and stamping only
   /// on the sync timestamp served a stale cached cell for that show.
   struct Stamp: Equatable {
     let lastUpdated: Date
     let latestEpisodeDate: Date?
+    let feedProblem: FeedProblem?
 
     init(_ model: PodcastInfoModel) {
       self.lastUpdated = model.lastUpdated
       self.latestEpisodeDate = model.latestEpisodeDate
+      self.feedProblem = model.feedProblem
     }
   }
 

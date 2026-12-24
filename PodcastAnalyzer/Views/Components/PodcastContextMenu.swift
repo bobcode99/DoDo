@@ -95,8 +95,11 @@ struct PodcastContextMenu: ViewModifier {
       let updatedPodcast = try await rssService.fetchPodcast(from: podcast.rssUrl)
       podcast.applyPodcastInfo(updatedPodcast)
       podcast.lastUpdated = Date.now
+      podcast.recordFeedSuccess()
       try modelContext.save()
     } catch {
+      podcast.recordFeedFailure(error)
+      modelContext.saveOrLog()
       onError?("Failed to refresh: \(error.localizedDescription)")
     }
   }

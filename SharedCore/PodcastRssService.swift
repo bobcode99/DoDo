@@ -101,6 +101,7 @@ public actor PodcastRssService {
     if let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 304 {
       return .notModified
     }
+    try Self.checkStatus(of: response)
 
     // Extract the best cache header to store (prefer ETag, fall back to Last-Modified)
     let newCacheHeader: String? = {
@@ -129,8 +130,16 @@ public actor PodcastRssService {
 
     // Fetch and parse as a dedicated RSS feed. Some podcast feeds are valid RSS but
     // can fail FeedKit's universal type detection path, so avoid that false negative.
-    let (data, _) = try await URLSession.shared.data(from: url)
+    let (data, response) = try await URLSession.shared.data(from: url)
+    try Self.checkStatus(of: response)
     return try parseRSSPodcast(from: data, rssUrl: urlString)
+  }
+
+  /// Without this an error page reaches the parser, and a deleted feed reads
+  /// as a malformed one.
+  private static func checkStatus(of response: URLResponse) throws {
+    guard let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) else { return }
+    throw PodcastServiceError.httpStatus(http.statusCode)
   }
 
   // MARK: - Private Helpers

@@ -17,6 +17,7 @@ struct PodcastGridItem: Identifiable, Equatable {
   let imageURL: String
   let episodeCount: Int
   let latestEpisodeDate: Date?
+  let feedProblem: FeedProblem?
 
   init(from model: PodcastInfoModel) {
     self.id = model.id
@@ -24,5 +25,6 @@ struct PodcastGridItem: Identifiable, Equatable {
     self.imageURL = model.imageURL
     self.episodeCount = model.episodeCount
     self.latestEpisodeDate = model.latestEpisodeDate
+    self.feedProblem = model.feedProblem
   }
 }

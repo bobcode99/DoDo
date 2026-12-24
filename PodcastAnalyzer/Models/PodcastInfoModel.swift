@@ -189,6 +189,13 @@ class PodcastInfoModel {
   /// successful RSS fetch (AntennaPod dual-field trick). nil = never fetched.
   var httpCacheHeader: String?
 
+  /// First and latest refresh failure since the feed last answered, both nil
+  /// while it works. See `PodcastInfoModel+FeedHealth`.
+  var feedFailingSince: Date?
+  var feedLastFailure: Date?
+  /// A `FeedProblem` raw value: why the latest refresh failed.
+  var feedProblemRaw: String?
+
   /// Predicted date of the next new episode based on release cadence analysis.
   /// nil = not yet analysed or cadence is irregular.
   var predictedNextReleaseDate: Date?

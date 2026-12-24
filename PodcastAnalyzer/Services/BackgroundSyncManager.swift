@@ -234,9 +234,10 @@ class BackgroundSyncManager {
 
   // MARK: - Manual Sync (for foreground use)
 
-  func syncNow() async {
+  /// `notifies` is false when the user is looking at the shows being checked.
+  func syncNow(notifies: Bool = true) async {
     guard !isSyncing else { return }
-    _ = await performSync(skippingPredicted: false)
+    _ = await performSync(skippingPredicted: false, notifies: notifies)
   }
 
   // MARK: - Core Sync Logic
@@ -245,7 +246,7 @@ class BackgroundSyncManager {
   /// hours. Only background refresh, with its few seconds of budget, wants
   /// that; a sync the user can see must fetch every show, or a bonus or early
   /// episode stays missing from the Library until the predicted date.
-  private func performSync(skippingPredicted: Bool) async -> Bool {
+  private func performSync(skippingPredicted: Bool, notifies: Bool = true) async -> Bool {
     guard let container = modelContainer else {
       logger.warning("ModelContainer not set, cannot sync")
       return false
@@ -344,7 +345,7 @@ class BackgroundSyncManager {
       UserDefaults.standard.set(lastSyncDate, forKey: Keys.lastSyncDate)
 
       await publishSyncResults(
-        totalNewEpisodes: totalNewEpisodes, notifiableNewEpisodes: notifiableNewEpisodes,
+        totalNewEpisodes: totalNewEpisodes, notifiableNewEpisodes: notifies ? notifiableNewEpisodes : 0,
         details: newEpisodeDetails, podcasts: podcasts)
 
       logger.info("Sync completed. Found \(totalNewEpisodes) new episodes total.")
@@ -443,8 +444,10 @@ class BackgroundSyncManager {
 
     if let error = result.error {
       logger.error("Failed to sync \(podcast.title): \(error.localizedDescription, privacy: .public)")
+      podcast.recordFeedFailure(error)
       return
     }
+    podcast.recordFeedSuccess()
 
     guard let updatedPodcast = result.podcast else {
       // nil podcast with no error = HTTP 304 Not Modified — feed unchanged

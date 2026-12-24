@@ -84,6 +84,7 @@ struct SyncSettingsScreen: View {
           .disabled(syncManager.isSyncing)
         }
       }
+      FailingFeedsSection()
       iCloudSection
     }
     .navigationTitle("Sync & Notifications")

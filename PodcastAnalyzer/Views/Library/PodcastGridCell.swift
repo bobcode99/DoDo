@@ -51,6 +51,9 @@ struct PodcastGridCell: View {
       .aspectRatio(1, contentMode: .fit)
       .clipShape(.rect(cornerRadius: 10))
       .clipped()
+      .overlay(alignment: .topTrailing) {
+        if item.feedProblem != nil { FeedProblemBadge() }
+      }
 
       Text(item.title)
         .font(.caption)
@@ -66,5 +69,18 @@ struct PodcastGridCell: View {
         .foregroundStyle(.secondary)
         .opacity(latestEpisodeDate == nil ? 0 : 1)
     }
+  }
+}
+
+/// Marks a show whose feed has stopped answering, over its artwork.
+struct FeedProblemBadge: View {
+  var body: some View {
+    Image(systemName: "exclamationmark.triangle.fill")
+      .font(.caption)
+      .foregroundStyle(.white)
+      .padding(6)
+      .background(.orange, in: .circle)
+      .padding(6)
+      .accessibilityLabel("Can't Update")
   }
 }
