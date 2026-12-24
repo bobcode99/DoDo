@@ -404,6 +404,18 @@ final class EpisodeListViewModel {
     }
   }
 
+  /// Undoes `cleanup()` when the list is on screen again, and picks up what
+  /// changed while a pushed page covered it.
+  func resume() {
+    guard isCleaned, let modelContext else { return }
+    isCleaned = false
+    statusSnapshotsBuilt = false
+    setModelContext(modelContext)
+    observeDownloadStates()
+    manageProgressTimer()
+    if case .loading = descriptionContent { parseDescription() }
+  }
+
   private func setupDownloadCompletionObserver() {
     // Remove existing observer if any
     if let observer = downloadCompletionObserver {
@@ -444,40 +456,18 @@ final class EpisodeListViewModel {
 
     let episodeKey = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
 
-    // Check if model already exists
-    if let existingModel = episodeModels[episodeKey] {
-      existingModel.localAudioPath = localPath
-      existingModel.downloadedDate = Date.now
-      // Get file size
-      if let attrs = try? FileManager.default.attributesOfItem(atPath: localPath),
-         let size = attrs[.size] as? Int64 {
-        existingModel.fileSize = size
-      }
-      context.saveOrLog()
-    } else {
-      // Find the episode to get its audio URL
-      guard let episode = podcastInfo.episodes.first(where: { $0.title == episodeTitle }),
-            let audioURL = episode.audioURL else { return }
+    guard
+      let model = episodeModels[episodeKey]
+        ?? podcastInfo.episodes.first(where: { $0.title == episodeTitle }).flatMap(ensureModel)
+    else { return }
 
-      // Create new model
-      let model = EpisodeDownloadModel(
-        episodeTitle: episodeTitle,
-        podcastTitle: podcastTitle,
-        audioURL: audioURL,
-        localAudioPath: localPath,
-        downloadedDate: Date.now,
-        imageURL: episode.imageURL ?? podcastInfo.imageURL,
-        pubDate: episode.pubDate
-      )
-      // Get file size
-      if let attrs = try? FileManager.default.attributesOfItem(atPath: localPath),
-         let size = attrs[.size] as? Int64 {
-        model.fileSize = size
-      }
-      context.insert(model)
-      context.saveOrLog()
-      episodeModels[episodeKey] = model
+    model.localAudioPath = localPath
+    model.downloadedDate = Date.now
+    if let attrs = try? FileManager.default.attributesOfItem(atPath: localPath),
+       let size = attrs[.size] as? Int64 {
+      model.fileSize = size
     }
+    context.saveOrLog()
   }
 
   // MARK: - HTML Description Parsing
@@ -594,7 +584,15 @@ final class EpisodeListViewModel {
   private func ensureModel(for episode: PodcastEpisodeInfo) -> EpisodeDownloadModel? {
     let key = makeEpisodeKey(episode)
     if let existing = episodeModels[key] { return existing }
-    guard let context = modelContext, let audioURL = episode.audioURL else { return nil }
+    guard let context = modelContext else { return nil }
+    // The episode page and the player create records too; a second one with the
+    // same id would hide the first one's star and position.
+    let stored = FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.id == key })
+    if let existing = try? context.fetch(stored).first {
+      episodeModels[key] = existing
+      return existing
+    }
+    guard let audioURL = episode.audioURL else { return nil }
     let model = EpisodeDownloadModel(
       episodeTitle: episode.title,
       podcastTitle: podcastInfo.title,

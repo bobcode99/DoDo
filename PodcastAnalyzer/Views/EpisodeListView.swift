@@ -254,6 +254,8 @@ struct EpisodeListView: View {
             pendingPlay = false
             playTargetEpisode(viewModel: vm)
           }
+        } else {
+          viewModel?.resume()
         }
         await viewModel?.refreshPodcast()
         await lookupApplePodcastURL(title: podcastModel.title)
@@ -319,6 +321,11 @@ struct EpisodeListView: View {
 
   private func loadBrowsePodcast() async {
     guard case .browse(let collectionId, let podcastName, _, _, let appleURL) = source else {
+      return
+    }
+    // Back from a pushed page: keep the filter and scroll position.
+    if let viewModel {
+      viewModel.resume()
       return
     }
 
