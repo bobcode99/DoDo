@@ -109,9 +109,6 @@ struct MacHomeContentView: View {
     .onAppear {
       viewModel.setModelContext(modelContext)
     }
-    .onDisappear {
-      viewModel.cleanup()
-    }
   }
 
   // MARK: - Up Next Section

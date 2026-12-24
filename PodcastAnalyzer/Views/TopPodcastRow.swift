@@ -58,6 +58,14 @@ struct TopPodcastRow: View {
 
         Spacer()
 
+        if isSubscribed {
+          Image(systemName: "checkmark")
+            .font(.subheadline)
+            .fontWeight(.semibold)
+            .foregroundStyle(.green)
+            .accessibilityLabel("Subscribed")
+        }
+
         Image(systemName: "chevron.right")
           .font(.caption)
           .foregroundStyle(.secondary)

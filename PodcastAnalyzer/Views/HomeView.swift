@@ -201,12 +201,7 @@ struct HomeScreen: View {
       Task { await viewModel.refresh() }
     }
     .onAppear {
-      // This is the key: set the context once
       viewModel.setModelContext(modelContext)
-    }
-    .onDisappear {
-      // Cleanup region observer task to prevent memory leaks
-      viewModel.cleanup()
     }
   }
 

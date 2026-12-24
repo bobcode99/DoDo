@@ -49,9 +49,6 @@ final class SettingsViewModel {
   private var transcriptModelStatusTask: Task<Void, Never>?
   private let logger = Logger(subsystem: "com.podcast.analyzer", category: "SettingsViewModel")
 
-  // Default region for top podcasts
-  var selectedRegion: String = "us"
-
   // Appearance settings
   var showEpisodeArtwork: Bool = true
 
@@ -68,7 +65,6 @@ final class SettingsViewModel {
   private enum Keys {
     static let defaultPlaybackSpeed = "defaultPlaybackSpeed"
     static let selectedTranscriptLocale = "selectedTranscriptLocale"
-    static let selectedPodcastRegion = "selectedPodcastRegion"
     static let showEpisodeArtwork = "showEpisodeArtwork"
     static let autoPlayNextEpisode = "autoPlayNextEpisode"
     static let transcriptEngine = "transcriptEngine"
@@ -108,7 +104,6 @@ final class SettingsViewModel {
   init() {
     loadDefaultPlaybackSpeed()
     loadSelectedTranscriptLocale()
-    loadSelectedRegion()
     loadShowEpisodeArtwork()
     loadAutoPlayNextEpisode()
     loadTranscriptEngine()
@@ -118,24 +113,6 @@ final class SettingsViewModel {
 
   // Tasks are cancelled via cleanup() from onDisappear; deinit removed
   // because accessing @MainActor properties from nonisolated deinit is invalid.
-
-  // MARK: - Region Settings
-
-  func setSelectedRegion(_ region: String) {
-    selectedRegion = region
-    UserDefaults.standard.set(region, forKey: Keys.selectedPodcastRegion)
-    logger.info("Selected region set to \(region)")
-    // Post notification so HomeViewModel can update
-    NotificationCenter.default.post(name: .podcastRegionChanged, object: region)
-  }
-
-  private func loadSelectedRegion() {
-    if let saved = UserDefaults.standard.string(forKey: Keys.selectedPodcastRegion) {
-      selectedRegion = saved
-    } else {
-      selectedRegion = Constants.defaultRegion
-    }
-  }
 
   // MARK: - Appearance Settings
 

@@ -97,18 +97,12 @@ final class DiscoveryRegions {
 
   // MARK: - Mutation
 
-  /// - Parameter notify: post `.podcastRegionChanged`. Off when the caller is
-  ///   already acting on the change — HomeViewModel's `selectedRegion` didSet
-  ///   persists through here, and it also *observes* that notification, so
-  ///   posting would echo its own write straight back at it.
-  func select(_ code: String, notify: Bool = true) {
+  /// Posts nothing: Home is the one caller, and acts on the change itself.
+  func select(_ code: String) {
     let code = code.lowercased()
     guard enabled.contains(code), code != selected else { return }
     selected = code
     defaults.set(code, forKey: Keys.selected)
-    if notify {
-      NotificationCenter.default.post(name: .podcastRegionChanged, object: code)
-    }
   }
 
   /// Replace the shortlist wholesale — also how reordering lands, since
