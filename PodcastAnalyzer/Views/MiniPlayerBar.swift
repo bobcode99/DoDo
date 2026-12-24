@@ -122,6 +122,9 @@ struct MiniPlayerBar: View {
       .padding(.vertical, 10)
       .glassEffect(Glass.regular)
     }
+    // The system gives the accessory a fixed height, like the tab bar beside
+    // it. Set before the sheet, so the player's own text still grows.
+    .dynamicTypeSize(...DynamicTypeSize.xLarge)
     .sheet(isPresented: $showExpandedPlayer, onDismiss: handleExpandedPlayerDismissed) {
       ExpandedPlayerView(
         onNavigateToEpisodeDetail: { episode, podcastTitle, imageURL, language, transcript in
