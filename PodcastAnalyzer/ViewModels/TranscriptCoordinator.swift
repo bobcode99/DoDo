@@ -18,14 +18,12 @@ import SwiftData
 
 private let logger = Logger(subsystem: "com.podcast.analyzer", category: "TranscriptCoordinator")
 
-/// Playback bridge — the coordinator needs the audio manager for
-/// `seekToSegment` and the local file path for generation checks.
+/// Playback bridge — the coordinator needs playback for `seekToSegment` and
+/// the local file path for generation checks.
 @MainActor
 protocol TranscriptPlaybackBridge: AnyObject {
-  var audioManager: AudioManager { get }
   var localAudioPath: String? { get }
-  var isPlayingThisEpisode: Bool { get }
-  func playAction()
+  func playAction(at startTime: TimeInterval?)
 }
 
 /// Translation bridge — called once SRT parsing finishes so any cached
@@ -118,7 +116,6 @@ final class TranscriptCoordinator {
   @ObservationIgnored private var rssTranscriptDownloadTask: Task<Void, Never>?
   @ObservationIgnored private var loadExistingTranscriptTask: Task<Void, Never>?
   @ObservationIgnored private var loadTranscriptDateTask: Task<Void, Never>?
-  @ObservationIgnored private var seekTask: Task<Void, Never>?
 
   @ObservationIgnored private var transcriptObservation: ObservationTracking.Token?
 
@@ -477,17 +474,7 @@ final class TranscriptCoordinator {
     guard let host else { return }
     let targetTime = segment.startTime
     logger.info("seekToSegment id=\(segment.id) target=\(targetTime, format: .fixed(precision: 3))s")
-    if !host.isPlayingThisEpisode {
-      host.playAction()
-      seekTask?.cancel()
-      seekTask = Task { [weak self] in
-        try? await Task.sleep(for: .seconds(0.3))
-        guard let self, !Task.isCancelled, let host = self.host else { return }
-        host.audioManager.seek(to: targetTime)
-      }
-    } else {
-      host.audioManager.seek(to: targetTime)
-    }
+    host.playAction(at: targetTime)
   }
 
   // MARK: - Sentence Grouping & Search
@@ -526,7 +513,6 @@ final class TranscriptCoordinator {
     rssTranscriptDownloadTask?.cancel(); rssTranscriptDownloadTask = nil
     loadExistingTranscriptTask?.cancel(); loadExistingTranscriptTask = nil
     loadTranscriptDateTask?.cancel(); loadTranscriptDateTask = nil
-    seekTask?.cancel(); seekTask = nil
 
     transcriptText = ""
     transcriptSegments = []

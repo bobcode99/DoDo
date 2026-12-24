@@ -667,18 +667,7 @@ extension HomeViewModel {
       duration: episode.episodeInfo.duration,
       guid: episode.episodeInfo.guid
     )
-    // Live store, not `episode.lastPlaybackPosition`: the Up Next snapshot is
-    // built once and isn't refreshed on position saves, so an episode played to
-    // near the end resumed from wherever it was when Home loaded.
-    let startTime = PlaybackStateCoordinator.savedPlaybackPosition(
-      podcastTitle: episode.podcastTitle, episodeTitle: episode.episodeInfo.title)
-    AudioManager.shared.play(
-      episode: playbackEpisode,
-      audioURL: audioURL,
-      startTime: startTime,
-      imageURL: episode.imageURL,
-      useDefaultSpeed: startTime == 0
-    )
+    AudioManager.shared.play(episode: playbackEpisode, audioURL: audioURL, imageURL: episode.imageURL)
   }
 
   /// Mark episode as played and remove from Up Next

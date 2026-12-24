@@ -172,9 +172,7 @@ struct MiniPlayerBar: View {
         audioManager.play(
           episode: episode,
           audioURL: episode.audioURL,
-          startTime: 0,
-          imageURL: episode.imageURL,
-          useDefaultSpeed: true
+          imageURL: episode.imageURL
         )
       }
     }

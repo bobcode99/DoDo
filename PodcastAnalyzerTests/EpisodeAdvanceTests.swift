@@ -181,6 +181,7 @@ struct EpisodeAdvance {
             try await finishCurrentEpisode()
 
             #expect(!manager.isPlaying)
+            #expect(manager.player?.rate == 0, "skip-outro ends with audio still running")
             #expect(manager.queue.map(\.title) == ["B"], "queue untouched for next time")
             #expect(manager.sleepTimerOption == .off, "the timer is spent")
         }

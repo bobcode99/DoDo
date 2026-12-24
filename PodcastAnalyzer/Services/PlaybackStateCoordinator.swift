@@ -3,6 +3,7 @@
 //  PodcastAnalyzer
 //
 
+import CoreData
 import Foundation
 import SwiftData
 import OSLog
@@ -16,7 +17,7 @@ class PlaybackStateCoordinator {
   private static let episodeKeyDelimiter = "\u{1F}"
 
   private var modelContext: ModelContext?
-  private var notificationTask: Task<Void, Never>?
+  private var remoteChangeTask: Task<Void, Never>?
 
   /// Pending debounced queue write. `saveQueue` rewrites every `QueueItemModel`
   /// row, and those rows live in the CloudKit-backed store, so a burst of
@@ -34,22 +35,21 @@ class PlaybackStateCoordinator {
 
   init(modelContext: ModelContext) {
     self.modelContext = modelContext
-    setupNotificationObserver()
+    observeRemoteChanges()
     Self.shared = self  // Keep singleton reference
   }
 
-  private func setupNotificationObserver() {
-    notificationTask = Task { [weak self] in
-      for await notification in NotificationCenter.default.notifications(named: .playbackPositionDidUpdate) {
-        guard let update = notification.userInfo?["update"] as? PlaybackPositionUpdate else { continue }
-        self?.savePlaybackPosition(update: update)
+  private func observeRemoteChanges() {
+    remoteChangeTask = Task { [weak self] in
+      for await _ in NotificationCenter.default.notifications(named: .NSPersistentStoreRemoteChange) {
+        self?.reloadQueueIfIdle()
       }
     }
 
     logger.info("Playback state coordinator initialized")
   }
 
-  // No deinit — singleton lives for app lifetime. Task cancelled via notification observer lifecycle.
+  // No deinit — singleton lives for app lifetime.
 
   /// Look up the saved playback position for an episode from SwiftData.
   /// Returns 0 if no saved position or if the episode is already completed.
@@ -83,6 +83,17 @@ class PlaybackStateCoordinator {
     descriptor.fetchLimit = 1
     guard let url = try? context.fetch(descriptor).first?.rssUrl, !url.isEmpty else { return nil }
     return url
+  }
+
+  /// `episode` under its feed URL. Older rows saved a downloaded file's path,
+  /// or nothing, which stops working once the download is gone.
+  func withFeedURL(_ episode: PlaybackEpisode) -> PlaybackEpisode {
+    guard episode.audioURL.isEmpty || URL(string: episode.audioURL)?.isFileURL == true,
+      let feedURL = storedEpisode(for: episode)?.audioURL
+    else { return episode }
+    var repaired = episode
+    repaired.audioURL = feedURL
+    return repaired
   }
 
   /// The feed's own copy of `episode`; nil when its show isn't stored.
@@ -154,7 +165,17 @@ class PlaybackStateCoordinator {
       try? await Task.sleep(for: Self.queueWriteDebounce)
       guard !Task.isCancelled else { return }
       self?.writeQueue(queue)
+      self?.queueWriteTask = nil
     }
+  }
+
+  /// Takes in an Up Next changed on another device. A pending local write is
+  /// newer, so it wins.
+  func reloadQueueIfIdle() {
+    let audio = AudioManager.shared
+    guard Self.shared === self, queueWriteTask == nil, audio.hasRestoredLastEpisode else { return }
+    let stored = restoreQueue()
+    if stored.map(\.id) != audio.queue.map(\.id) { audio.queue = stored }
   }
 
   /// Write any pending queue mutation immediately. Call on background/terminate
@@ -202,8 +223,10 @@ class PlaybackStateCoordinator {
 
     do {
       let items = try context.fetch(descriptor)
-      let episodes = items.map { $0.toPlaybackEpisode() }
-      logger.info("Restored \(episodes.count) queue items")
+      // Two devices can each write a row for one episode before importing.
+      var seen = Set<String>()
+      let episodes = items.map { $0.toPlaybackEpisode() }.filter { seen.insert($0.id).inserted }
+      logger.debug("Restored \(episodes.count) queue items")
       return episodes
     } catch {
       logger.error("Failed to restore queue: \(error.localizedDescription, privacy: .public)")
@@ -211,10 +234,6 @@ class PlaybackStateCoordinator {
     }
   }
 
-  /// Internal (not private) so tests can drive the persistence step directly
-  /// instead of posting `.playbackPositionDidUpdate`, which every live
-  /// coordinator in the process — including the host app's, backed by the real
-  /// store — would also act on.
   func savePlaybackPosition(update: PlaybackPositionUpdate) {
     guard let context = modelContext else { return }
 

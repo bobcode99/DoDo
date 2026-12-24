@@ -12,7 +12,7 @@ nonisolated struct PlaybackEpisode: Identifiable, Codable, Sendable, Equatable {
   let id: String
   let title: String
   let podcastTitle: String
-  let audioURL: String
+  var audioURL: String
   var imageURL: String?
   var episodeDescription: String?
   var pubDate: Date?

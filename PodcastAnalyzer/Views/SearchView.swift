@@ -255,13 +255,7 @@ struct PodcastSearchView: View {
             duration: episode.duration,
             guid: episode.guid
         )
-        AudioManager.shared.play(
-            episode: playbackEpisode,
-            audioURL: audioURL,
-            startTime: 0,
-            imageURL: episode.imageURL ?? imageURL,
-            useDefaultSpeed: true
-        )
+        AudioManager.shared.ensurePlaying(playbackEpisode)
     }
 
     private func updateLibraryFilters() {

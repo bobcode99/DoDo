@@ -89,8 +89,7 @@ struct TranscriptSnippetRow: View {
             episode: playbackEpisode,
             audioURL: audioURL,
             startTime: match.timestamp,
-            imageURL: episode.imageURL ?? imageURL,
-            useDefaultSpeed: true
+            imageURL: episode.imageURL ?? imageURL
         )
     }
 

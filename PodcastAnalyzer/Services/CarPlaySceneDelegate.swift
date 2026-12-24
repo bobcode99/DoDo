@@ -212,16 +212,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   /// `completion` runs, so it runs once audio is actually playing.
   private func play(_ episode: PlaybackEpisode, then completion: @escaping () -> Void) {
     let audio = AudioManager.shared
-    if audio.currentEpisode?.id == episode.id {
-      if audio.isPlaying { audio.pause() } else { audio.resume() }
+    if audio.currentEpisode?.id == episode.id, audio.isPlaying {
+      audio.pause()
       return completion()
     }
-    let saved = PlaybackStateCoordinator.shared?.episodeModel(for: episode)
-    let start = saved.map { $0.isCompleted ? 0 : $0.lastPlaybackPosition } ?? 0
-    audio.play(
-      episode: episode, audioURL: episode.audioURL, startTime: start,
-      imageURL: episode.imageURL, useDefaultSpeed: start == 0
-    )
+    audio.play(episode: episode, audioURL: episode.audioURL, imageURL: episode.imageURL)
     Task {
       // ponytail: 0.2s poll with a 10s ceiling; observe AudioManager if it needs to be tighter.
       var waited = 0

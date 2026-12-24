@@ -102,22 +102,6 @@ struct EpisodeStatusChecker {
     return nil
   }
 
-  /// Get the local file path if downloaded
-  var localAudioPath: String? {
-    if case .downloaded(let path) = downloadState {
-      return path
-    }
-    return nil
-  }
-
-  /// Get the playback URL (local file if downloaded, otherwise remote URL)
-  var playbackURL: String {
-    if let path = localAudioPath {
-      return URL(fileURLWithPath: path).absoluteString
-    }
-    return audioURL ?? ""
-  }
-
   // MARK: - Transcript Status
 
   /// Check if a transcript exists for this episode.
@@ -384,13 +368,6 @@ final class EpisodeStatusObserver {
 
     hasAIAnalysis = model.hasAnalysis
       || (model.qaHistoryJSON != nil && !model.qaHistoryJSON!.isEmpty)
-  }
-
-  var playbackURL: String {
-    if case .downloaded(let path) = downloadState {
-      return URL(fileURLWithPath: path).absoluteString
-    }
-    return audioURL ?? ""
   }
 
   func cleanup() {

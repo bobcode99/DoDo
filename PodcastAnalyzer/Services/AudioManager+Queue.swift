@@ -100,6 +100,7 @@ extension AudioManager {
     let wasInQueue = queue.contains(where: { $0.id == episode.id })
     queue.removeAll { $0.id == episode.id }
     guard currentEpisode?.id != episode.id else {
+      if wasInQueue { onQueueChanged() }
       logger.info("Episode is currently playing")
       return false
     }
@@ -175,30 +176,38 @@ extension AudioManager {
     autoPlayCandidates.removeAll { $0.id == episodeId }
   }
 
+  /// The first queued episode that can play now: offline, only a downloaded one.
+  static func nextPlayableIndex(
+    in queue: [PlaybackEpisode], isOffline: Bool, isDownloaded: (PlaybackEpisode) -> Bool
+  ) -> Int? {
+    queue.indices.first { !isOffline || isDownloaded(queue[$0]) }
+  }
+
   func playNextInQueue() {
     guard !queue.isEmpty else {
       logger.info("Queue is empty")
       return
     }
+    guard let index = Self.nextPlayableIndex(
+      in: queue, isOffline: isOffline, isDownloaded: { downloadedFileURL(for: $0) != nil })
+    else {
+      refuseOfflinePlayback(of: queue[0])
+      return
+    }
 
-    let nextEpisode = queue.removeFirst()
+    let nextEpisode = queue.remove(at: index)
     onQueueChanged()
-    let savedPosition = PlaybackStateCoordinator.savedPlaybackPosition(
-      podcastTitle: nextEpisode.podcastTitle,
-      episodeTitle: nextEpisode.title
-    )
-    play(
-      episode: nextEpisode,
-      audioURL: nextEpisode.audioURL,
-      startTime: savedPosition,
-      imageURL: nextEpisode.imageURL,
-      useDefaultSpeed: savedPosition == 0
-    )
-    logger.info("Playing next in queue: \(nextEpisode.title) at \(Int(savedPosition))s")
+    ensurePlaying(nextEpisode)
+    logger.info("Playing next in queue: \(nextEpisode.title)")
   }
 
   func skipToQueueItem(at index: Int) {
     guard index >= 0 && index < queue.count else { return }
+    // Nothing is dropped for an episode that can't play.
+    if isOffline, downloadedFileURL(for: queue[index]) == nil {
+      refuseOfflinePlayback(of: queue[index])
+      return
+    }
 
     let episodesToRemove = Array(queue.prefix(index))
     queue.removeFirst(index)

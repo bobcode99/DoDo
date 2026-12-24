@@ -160,9 +160,6 @@ final class EpisodeDetailViewModel {
   @ObservationIgnored
   private var parseDescriptionTask: Task<Void, Never>?
 
-  @ObservationIgnored
-  private var seekTask: Task<Void, Never>?
-
   // Podcast language for transcription. Empty string means unknown — never use "en" as a default.
   var podcastLanguage: String = ""
 
@@ -254,16 +251,6 @@ final class EpisodeDetailViewModel {
     guard episode.audioURL != nil else { return true }
     // Can play if downloaded or has URL
     return !hasLocalAudio && episode.audioURL == nil
-  }
-
-  var playbackURL: String {
-    // Prefer local file if available
-    if let localPath = localAudioPath {
-      // Use URL(fileURLWithPath:) to correctly percent-encode special chars
-      // (spaces, #, Chinese characters, etc.) that "file://" + path breaks
-      return URL(fileURLWithPath: localPath).absoluteString
-    }
-    return episode.audioURL ?? ""
   }
 
   var hasLocalAudio: Bool {
@@ -369,24 +356,16 @@ final class EpisodeDetailViewModel {
 
   // MARK: - Actions
 
-  func playAction() {
-    guard let audioURLString = episode.audioURL else { return }
-
-    // Prefer local file if available.
-    // Use URL(fileURLWithPath:) to percent-encode special chars (#, spaces,
-    // Chinese characters, etc.) — "file://" + path breaks URL(string:) in AVPlayer.
-    let playbackURL: String
-    if let localPath = localAudioPath {
-      playbackURL = URL(fileURLWithPath: localPath).absoluteString
-    } else {
-      playbackURL = audioURLString
-    }
+  /// Plays this episode. A nil `startTime` resumes where it was left, and
+  /// toggles play/pause when it's already loaded.
+  func playAction(at startTime: TimeInterval? = nil) {
+    guard let audioURL = episode.audioURL else { return }
 
     let playbackEpisode = PlaybackEpisode(
       id: episodeKey,
       title: episode.title,
       podcastTitle: podcastTitle,
-      audioURL: playbackURL,
+      audioURL: audioURL,
       imageURL: imageURLString,
       episodeDescription: episode.podcastEpisodeDescription,
       pubDate: episode.pubDate,
@@ -394,35 +373,11 @@ final class EpisodeDetailViewModel {
       guid: episode.guid
     )
 
-    // Resume from saved position, but reset to 0 if episode was marked as completed
-    // This allows users to replay completed episodes from the beginning
-    var startTime: TimeInterval = 0
-    if let model = episodeModel {
-      if model.isCompleted {
-        // Reset position for completed episodes (user wants to replay)
-        model.lastPlaybackPosition = 0
-        model.setCompleted(false)
-        try? modelContext?.save()
-        startTime = 0
-
-        // Force new player if this is the same episode (AVPlayer may be at end-of-media)
-        if audioManager.currentEpisode?.id == episodeKey {
-          audioManager.stop()
-        }
-      } else {
-        startTime = model.lastPlaybackPosition
-      }
-    }
-
-    // Use default speed from settings only for fresh plays (not resuming)
-    let useDefaultSpeed = startTime == 0
-
     audioManager.play(
       episode: playbackEpisode,
-      audioURL: playbackURL,
+      audioURL: audioURL,
       startTime: startTime,
-      imageURL: imageURLString,
-      useDefaultSpeed: useDefaultSpeed
+      imageURL: imageURLString
     )
 
     // Update last played date
@@ -436,17 +391,7 @@ final class EpisodeDetailViewModel {
 
   /// Seeks to a specific time, starting playback if needed. Used by AI timestamp badges.
   func seekToTime(_ seconds: TimeInterval) {
-    if !isPlayingThisEpisode {
-      playAction()
-      seekTask?.cancel()
-      seekTask = Task { [weak self] in
-        try? await Task.sleep(for: .seconds(0.3))
-        guard let self, !Task.isCancelled else { return }
-        self.audioManager.seek(to: seconds)
-      }
-    } else {
-      audioManager.seek(to: seconds)
-    }
+    playAction(at: seconds)
   }
 
   /// Shares the episode's Apple Podcasts link, or its audio file when there is
@@ -572,7 +517,6 @@ final class EpisodeDetailViewModel {
   private func updateLastPlayed() {
     guard let model = episodeModel else { return }
     model.lastPlayedDate = Date.now
-    model.playCount += 1
 
     // Save image URL and pub date if not already saved
     if model.imageURL == nil {
@@ -764,7 +708,6 @@ final class EpisodeDetailViewModel {
   func cleanup() {
     shareTask?.cancel(); shareTask = nil
     parseDescriptionTask?.cancel(); parseDescriptionTask = nil
-    seekTask?.cancel(); seekTask = nil
 
     transcript.cleanup()
     translation.cleanup()

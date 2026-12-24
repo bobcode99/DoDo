@@ -162,13 +162,7 @@ struct PlayEpisodeIntent {
         case .tail:
             _ = manager.addToQueue(episode)
         case nil:
-            // play(episode:) toggles pause when handed the episode that is already playing.
-            guard !(manager.currentEpisode?.id == episode.id && manager.isPlaying) else { break }
-            let start = PlaybackStateCoordinator.savedPlaybackPosition(
-                podcastTitle: episode.podcastTitle, episodeTitle: episode.title)
-            manager.play(
-                episode: episode, audioURL: episode.audioURL, startTime: start,
-                imageURL: episode.imageURL, useDefaultSpeed: start == 0)
+            manager.ensurePlaying(episode)
         }
         return .result()
     }

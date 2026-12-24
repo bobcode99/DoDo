@@ -740,42 +740,22 @@ extension EpisodeListView {
     else { return }
 
     let podcastTitle = viewModel.podcastInfo.title
-    let key = viewModel.makeEpisodeKey(episode)
-    let model = viewModel.episodeModels[key]
     let imageURL = episode.imageURL ?? viewModel.podcastInfo.imageURL
-
-    // Prefer the downloaded file, same as a row's play button does.
-    let state = downloadManager.getDownloadState(
-      episodeTitle: episode.title,
-      podcastTitle: podcastTitle
-    )
-    let playbackURL: String
-    if case .downloaded(let path) = state {
-      playbackURL = URL(fileURLWithPath: path).absoluteString
-    } else {
-      playbackURL = audioURL
-    }
-
-    // A completed episode restarts: its saved position sits at the very end,
-    // so seeking a fresh player item there would stop it immediately.
-    let startTime = (model?.isCompleted ?? false) ? 0 : (model?.lastPlaybackPosition ?? 0)
 
     AudioManager.shared.play(
       episode: PlaybackEpisode(
-        id: key,
+        id: viewModel.makeEpisodeKey(episode),
         title: episode.title,
         podcastTitle: podcastTitle,
-        audioURL: playbackURL,
+        audioURL: audioURL,
         imageURL: imageURL,
         episodeDescription: episode.podcastEpisodeDescription,
         pubDate: episode.pubDate,
         duration: episode.duration,
         guid: episode.guid
       ),
-      audioURL: playbackURL,
-      startTime: startTime,
-      imageURL: imageURL,
-      useDefaultSpeed: startTime == 0
+      audioURL: audioURL,
+      imageURL: imageURL
     )
   }
 

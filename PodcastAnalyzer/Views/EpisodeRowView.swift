@@ -149,8 +149,8 @@ struct EpisodeRowView: View {
   // snapshots the state once per row). When nil (Library views with already-downloaded
   // episodes), we fall back to a lazy one-time read via statusChecker.
   //
-  // The statusChecker is only used for non-hot-path properties (episodeKey, hasCaptions,
-  // playbackURL). It is NOT accessed during body evaluation for download state.
+  // The statusChecker is only used for non-hot-path properties (episodeKey, hasCaptions).
+  // It is NOT accessed during body evaluation for download state.
 
   private var downloadState: DownloadState {
     if let precomputed = precomputedDownloadState { return precomputed }
@@ -167,13 +167,6 @@ struct EpisodeRowView: View {
 
   private var episodeKey: String {
     EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episode.title)
-  }
-
-  private var playbackURL: String {
-    if case .downloaded(let path) = downloadState {
-      return URL(fileURLWithPath: path).absoluteString
-    }
-    return episode.audioURL ?? ""
   }
 
   /// Used only by `.onChange` to refresh `hasCaptions` when the row's
@@ -525,7 +518,7 @@ struct EpisodeRowView: View {
   }
 
   private func playAction() {
-    guard episode.audioURL != nil else { return }
+    guard let audioURL = episode.audioURL else { return }
 
     let imageURL = episode.imageURL ?? fallbackImageURL ?? ""
 
@@ -533,7 +526,7 @@ struct EpisodeRowView: View {
       id: episodeKey,
       title: episode.title,
       podcastTitle: podcastTitle,
-      audioURL: playbackURL,
+      audioURL: audioURL,
       imageURL: imageURL,
       episodeDescription: episode.podcastEpisodeDescription,
       pubDate: episode.pubDate,
@@ -541,19 +534,7 @@ struct EpisodeRowView: View {
       guid: episode.guid
     )
 
-    // Completed episodes always restart from 0 — lastPlaybackPosition on a
-    // completed episode sits near the end (set by the completion sweep), so
-    // using it raw here seeks a freshly-created AVPlayerItem to its own end.
-    let startTime = (episodeModel?.isCompleted ?? false) ? 0 : (episodeModel?.lastPlaybackPosition ?? 0)
-    let useDefaultSpeed = startTime == 0
-
-    audioManager.play(
-      episode: playbackEpisode,
-      audioURL: playbackURL,
-      startTime: startTime,
-      imageURL: imageURL,
-      useDefaultSpeed: useDefaultSpeed
-    )
+    audioManager.play(episode: playbackEpisode, audioURL: audioURL, imageURL: imageURL)
   }
 
   private func shareEpisode() {

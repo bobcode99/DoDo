@@ -193,9 +193,7 @@ final class NotificationTapDelegate: NSObject, UNUserNotificationCenterDelegate 
                     podcastTitle: podcastTitle,
                     audioURL: audioURL,
                     imageURL: imageURL.isEmpty ? nil : imageURL)
-                AudioManager.shared.play(
-                    episode: episode, audioURL: audioURL,
-                    imageURL: imageURL.isEmpty ? nil : imageURL)
+                AudioManager.shared.ensurePlaying(episode)
             }
             return
         }

@@ -183,6 +183,25 @@ struct PlaybackProgressSyncTests {
     }
 
     @MainActor
+    @Test("Of two synced rows for one episode, the newer one wins")
+    func duplicateRowsNewestWins() throws {
+        let container = try makeContainer()
+        let coordinator = PlaybackProgressSyncCoordinator()
+        coordinator.setModelContainer(container)
+        for (position, age) in [(10.0, -60.0), (90.0, 0.0)] {
+            container.mainContext.insert(PlaybackProgressModel(
+                id: "Show\u{1F}Twice", lastPlaybackPosition: position, duration: 100,
+                updatedAt: Date(timeIntervalSinceNow: age)))
+        }
+        try container.mainContext.save()
+
+        coordinator.mergeIncomingChanges()
+
+        let local = try container.mainContext.fetch(FetchDescriptor<EpisodeDownloadModel>())
+        #expect(local.map(\.lastPlaybackPosition) == [90])
+    }
+
+    @MainActor
     @Test("push() without force is throttled on the second call")
     func pushThrottledOnSecondCall() throws {
         let container = try makeContainer()

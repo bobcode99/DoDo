@@ -26,7 +26,9 @@ extension AudioManager {
     return PlaybackStateCoordinator.shared?.episodeModel(for: currentEpisode)?.progressUpdatedAt
   }
 
-  func updateWidgetPlaybackData(positionDate: Date? = nil) {
+  /// `reload` redraws the widget even though neither the episode nor the play
+  /// state changed: after a seek.
+  func updateWidgetPlaybackData(positionDate: Date? = nil, reload: Bool = false) {
     guard let episode = currentEpisode else {
       logger.debug("Widget: no current episode — clearing widget data")
       WidgetDataManager.clearPlaybackData()
@@ -52,7 +54,7 @@ extension AudioManager {
 
     WidgetDataManager.writePlaybackData(data)
     #if os(iOS)
-    PhoneWatchSession.shared.push(data)
+    PhoneWatchSession.shared.push(data, force: reload)
     #endif
     logger.debug("Widget: wrote data — episode=\"\(episode.title)\" isPlaying=\(self.isPlaying) progress=\(String(format: "%.1f%%", data.progress * 100))")
 
@@ -60,7 +62,7 @@ extension AudioManager {
     // episode or play/pause state actually changed — not on every 5-second tick
     let episodeChanged = episode.audioURL != lastWidgetAudioURL
     let playStateChanged = isPlaying != lastWidgetIsPlaying
-    if episodeChanged || playStateChanged {
+    if reload || episodeChanged || playStateChanged {
       logger.info("Widget: reloading timeline — episodeChanged=\(episodeChanged) playStateChanged=\(playStateChanged) episode=\"\(episode.title)\"")
       WidgetDataManager.cacheArtworkIfNeeded(from: episode.imageURL)
       WidgetCenter.shared.reloadTimelines(ofKind: "NowPlayingWidget")
@@ -72,5 +74,9 @@ extension AudioManager {
   func clearWidgetData() {
     WidgetDataManager.clearPlaybackData()
     WidgetCenter.shared.reloadTimelines(ofKind: "NowPlayingWidget")
+    // stop() has no episode by the time isPlaying flips, so the watch hears it here.
+    #if os(iOS)
+    PhoneWatchSession.shared.pushCurrentState()
+    #endif
   }
 }

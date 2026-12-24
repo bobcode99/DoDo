@@ -4,6 +4,8 @@ import OSLog
 
 extension AudioManager {
   func loadCaptions(episode: PlaybackEpisode) {
+    captionSegments = []
+    currentCaption = ""
     guard let srtContent = TranscriptStore.shared.loadSRT(
       episodeTitle: episode.title, podcastTitle: episode.podcastTitle
     ) else { return }

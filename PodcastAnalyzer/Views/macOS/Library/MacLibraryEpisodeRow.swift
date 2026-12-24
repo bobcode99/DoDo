@@ -64,18 +64,16 @@ struct MacLibraryEpisodeRow: View {
 // MARK: - Playback
 
 extension MacLibraryEpisodeRow {
-  /// The local file when downloaded, otherwise the feed URL. Nil without audio.
+  /// Nil without audio.
   static func playbackEpisode(
     for episode: PodcastEpisodeInfo, podcastTitle: String, imageURL: String
   ) -> PlaybackEpisode? {
-    let statusChecker = EpisodeStatusChecker(episode: episode, podcastTitle: podcastTitle)
-    let playbackURL = statusChecker.playbackURL
-    guard !playbackURL.isEmpty else { return nil }
+    guard let audioURL = episode.audioURL, !audioURL.isEmpty else { return nil }
     return PlaybackEpisode(
-      id: statusChecker.episodeKey,
+      id: EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episode.title),
       title: episode.title,
       podcastTitle: podcastTitle,
-      audioURL: playbackURL,
+      audioURL: audioURL,
       imageURL: imageURL,
       episodeDescription: episode.podcastEpisodeDescription,
       pubDate: episode.pubDate,
@@ -88,16 +86,8 @@ extension MacLibraryEpisodeRow {
     guard let playbackEpisode = playbackEpisode(
       for: episode, podcastTitle: podcastTitle, imageURL: imageURL
     ) else { return }
-    // Live store, not a row snapshot (can be stale); returns 0 for completed
-    // episodes — see EpisodeRowView.playAction().
     AudioManager.shared.play(
-      episode: playbackEpisode,
-      audioURL: playbackEpisode.audioURL,
-      startTime: PlaybackStateCoordinator.savedPlaybackPosition(
-        podcastTitle: podcastTitle, episodeTitle: episode.title),
-      imageURL: imageURL,
-      useDefaultSpeed: true
-    )
+      episode: playbackEpisode, audioURL: playbackEpisode.audioURL, imageURL: imageURL)
   }
 }
 #endif

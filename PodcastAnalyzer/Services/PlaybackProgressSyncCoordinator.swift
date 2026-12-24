@@ -55,6 +55,7 @@ final class PlaybackProgressSyncCoordinator {
   private let logger = Logger(subsystem: "com.podcast.analyzer", category: "PlaybackProgressSync")
   @ObservationIgnored private var context: ModelContext?
   @ObservationIgnored private var remoteChangeObserver: NSObjectProtocol?
+  @ObservationIgnored private var mergeTask: Task<Void, Never>?
   @ObservationIgnored private var lastPushedAt: [String: Date] = [:]
 
   /// Goes up when progress from another device lands. Home watches it: its Up
@@ -99,7 +100,8 @@ final class PlaybackProgressSyncCoordinator {
     ) else { return }
 
     let id = model.id
-    let descriptor = FetchDescriptor<PlaybackProgressModel>(predicate: #Predicate { $0.id == id })
+    let descriptor = FetchDescriptor<PlaybackProgressModel>(
+      predicate: #Predicate { $0.id == id }, sortBy: [SortDescriptor(\.updatedAt, order: .reverse)])
     do {
       let record: PlaybackProgressModel
       if let existing = try context.fetch(descriptor).first {
@@ -133,25 +135,41 @@ final class PlaybackProgressSyncCoordinator {
       forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main
     ) { [weak self] _ in
       Task { @MainActor [weak self] in
-        self?.mergeIncomingChanges()
+        self?.scheduleMerge()
       }
     }
   }
 
-  /// Runs on every remote-change notification (cheap local SQLite scan, no
-  /// network — CloudKit already delivered the data by the time this fires).
+  /// The notification also fires for this app's own saves, in bursts, so one
+  /// merge answers all that arrive within a second.
+  func scheduleMerge() {
+    guard mergeTask == nil else { return }
+    mergeTask = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(1))
+      self?.mergeTask = nil
+      self?.mergeIncomingChanges()
+    }
+  }
+
+  /// A local SQLite scan, no network — CloudKit already delivered the data by
+  /// the time the notification fires.
   /// Internal (not private) so tests can drive a merge without a live
   /// CloudKit round trip.
   func mergeIncomingChanges() {
     guard let context else { return }
     do {
-      let progressRows = try context.fetch(FetchDescriptor<PlaybackProgressModel>())
+      // Newest first: a second row for the same episode is then never newer.
+      let progressRows = try context.fetch(
+        FetchDescriptor<PlaybackProgressModel>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]))
+      let ids = progressRows.map(\.id)
+      let locals = try context.fetch(
+        FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { ids.contains($0.id) }))
+      var localByID = Dictionary(locals.map { ($0.id, $0) }) { first, _ in first }
       var applied: [PlaybackProgressModel] = []
       for row in progressRows {
         let id = row.id
-        let localDescriptor = FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.id == id })
         let localModel: EpisodeDownloadModel
-        if let existing = try context.fetch(localDescriptor).first {
+        if let existing = localByID[id] {
           localModel = existing
         } else {
           // Episode started on another device but never seen on this one —
@@ -164,6 +182,7 @@ final class PlaybackProgressSyncCoordinator {
           guard let (podcastTitle, episodeTitle) = EpisodeKeyUtils.parseKey(id) else { continue }
           let created = EpisodeDownloadModel(episodeTitle: episodeTitle, podcastTitle: podcastTitle, audioURL: "")
           context.insert(created)
+          localByID[id] = created
           localModel = created
         }
         guard PlaybackProgressMerge.isRemoteNewer(

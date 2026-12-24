@@ -16,17 +16,18 @@ extension AudioManager {
       return
     }
 
-    currentEpisode = state.episode
+    let episode = PlaybackStateCoordinator.shared?.withFeedURL(state.episode) ?? state.episode
+    currentEpisode = episode
     // The store also has progress synced from other devices.
     let saved = PlaybackStateCoordinator.savedPlaybackPosition(
       podcastTitle: state.episode.podcastTitle, episodeTitle: state.episode.title)
     currentTime = saved > 0 ? saved : state.time
     duration = state.duration
 
-    if let url = resolvePlayableURL(for: state.episode) {
+    if let url = playableURL(for: episode, requested: episode.audioURL) {
       let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: url.isFileURL])
       loadRealDuration(from: asset)
-      loadChapters(for: state.episode, from: asset)
+      loadChapters(for: episode, from: asset)
     }
 
     logger.info("Restored last episode: \(state.episode.title) at \(state.time)s / \(state.duration)s")
@@ -34,16 +35,6 @@ extension AudioManager {
     // before anything has played. This is the app-level claim only; it does
     // not take the Lock Screen from another app.
     claimNowPlaying()
-  }
-
-  private func resolvePlayableURL(for episode: PlaybackEpisode) -> URL? {
-    if case .downloaded(let localPath) = DownloadManager.shared.getDownloadState(
-      episodeTitle: episode.title, podcastTitle: episode.podcastTitle),
-      FileManager.default.fileExists(atPath: localPath)
-    {
-      return URL(fileURLWithPath: localPath)
-    }
-    return URL(string: episode.audioURL)
   }
 
   func loadRealDuration(from asset: AVURLAsset) {
@@ -94,6 +85,9 @@ extension AudioManager {
       forceSync: forceSync
     )
 
+    // Written here, not from the notification: an observer runs after the
+    // caller's turn, so pause-then-"mark as played" would undo the mark.
+    PlaybackStateCoordinator.shared?.savePlaybackPosition(update: update)
     NotificationCenter.default.post(
       name: .playbackPositionDidUpdate,
       object: nil,
