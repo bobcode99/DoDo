@@ -114,7 +114,7 @@ extension AudioManager {
       object: nil,
       userInfo: [
         "message": String(
-          localized: "Your queue is full at \(maxQueueSize) episodes. Remove something from Up Next to add more.")
+          localized: "Your queue is full at \(maxQueueSize) episodes. Remove something from the queue to add more.")
       ]
     )
   }

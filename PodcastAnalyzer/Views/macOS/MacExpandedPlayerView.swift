@@ -119,7 +119,7 @@ struct MacExpandedPlayerView: View {
     VStack(spacing: 0) {
       // Header
       HStack {
-        Text("Continue Playing")
+        Text("Queue")
           .font(.headline)
         Spacer()
         Text("\(viewModel.queue.count)")
