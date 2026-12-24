@@ -61,6 +61,13 @@ nonisolated enum Formatters {
     date.formatted(Date.FormatStyle(date: dateStyle, time: timeStyle).locale(appLocale))
   }
 
+  /// When an episode came out: how long ago for today's, else the date.
+  @MainActor
+  static func formatEpisodeDate(_ date: Date) -> String {
+    Calendar.current.isDateInToday(date)
+      ? formatRelativeDate(date, locale: appLocale) : formatDate(date)
+  }
+
   /// Format a relative date using compact units. Chinese locales use native
   /// suffixes like "1天前" and "2小時前" instead of English abbreviations.
   /// Pass `Formatters.appLocale` to follow the in-app language picker.

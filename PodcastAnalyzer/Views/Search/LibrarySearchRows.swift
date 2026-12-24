@@ -8,6 +8,7 @@
 //  pushing; see PodcastSearchView.navigate).
 //
 
+import SwiftData
 import SwiftUI
 
 struct LibraryPodcastRow: View {
@@ -37,10 +38,6 @@ struct LibraryPodcastRow: View {
                     .fontWeight(.semibold)
                     .foregroundStyle(.primary)
                     .accessibilityLabel("Subscribed")
-
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
             }
             .padding(.vertical, 4)
             .contentShape(.rect)
@@ -53,9 +50,32 @@ struct LibraryEpisodeRow: View {
     let episode: PodcastEpisodeInfo
     let podcastTitle: String
     let podcastImageURL: String
-    let podcastLanguage: String
     let onPlay: () -> Void
     let onOpen: () -> Void
+
+    /// What is saved for this episode, so the play button shows the time left.
+    @Query private var saved: [EpisodeDownloadModel]
+
+    init(
+        episode: PodcastEpisodeInfo,
+        podcastTitle: String,
+        podcastImageURL: String,
+        onPlay: @escaping () -> Void,
+        onOpen: @escaping () -> Void
+    ) {
+        self.episode = episode
+        self.podcastTitle = podcastTitle
+        self.podcastImageURL = podcastImageURL
+        self.onPlay = onPlay
+        self.onOpen = onOpen
+        let key = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episode.title)
+        _saved = Query(filter: #Predicate { $0.id == key })
+    }
+
+    private var knownDuration: TimeInterval? {
+        if let measured = saved.first?.duration, measured > 0 { return measured }
+        return episode.duration.map(TimeInterval.init)
+    }
 
     var body: some View {
         Button(action: onOpen) {
@@ -63,44 +83,25 @@ struct LibraryEpisodeRow: View {
                 CachedArtworkImage(urlString: episode.imageURL ?? podcastImageURL, size: 56, cornerRadius: 8)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 4) {
-                        if let date = episode.pubDate {
-                            Text(Formatters.formatDate(date))
-                        }
-                        if let duration = episode.duration.flatMap({ Formatters.formatDuration(TimeInterval($0)) }) {
-                            Text("·")
-                            Text(duration)
-                        }
-                    }
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    EpisodeMetadataLine(podcastTitle: podcastTitle, date: episode.pubDate)
 
                     Text(episode.title)
                         .font(.subheadline)
                         .fontWeight(.medium)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-                Spacer()
-
-                if episode.audioURL != nil {
-                    Button(action: onPlay) {
-                        Label("Play", systemImage: "play.fill")
-                            .labelStyle(.iconOnly)
-                            .font(.title3)
-                            .foregroundStyle(.white)
-                            .frame(width: 32, height: 32)
-                            .background(Color.purple)
-                            .clipShape(.circle)
-                            .frame(width: 44, height: 44)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+                LivePlaybackButton(
+                    episodeTitle: episode.title,
+                    podcastTitle: podcastTitle,
+                    duration: knownDuration,
+                    lastPlaybackPosition: saved.first?.lastPlaybackPosition ?? 0,
+                    playbackProgress: saved.first?.progress ?? 0,
+                    isCompleted: saved.first?.isCompleted ?? false,
+                    onPlay: onPlay,
+                    isDisabled: episode.audioURL == nil
+                )
             }
             .padding(.vertical, 4)
             .contentShape(.rect)

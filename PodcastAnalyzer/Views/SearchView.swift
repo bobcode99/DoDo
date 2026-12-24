@@ -242,7 +242,8 @@ struct PodcastSearchView: View {
             duration: episode.duration,
             guid: episode.guid
         )
-        AudioManager.shared.ensurePlaying(playbackEpisode)
+        // The row's button shows Pause while this episode plays.
+        AudioManager.shared.play(episode: playbackEpisode, audioURL: audioURL, imageURL: playbackEpisode.imageURL)
     }
 
     private func updateLibraryFilters() {

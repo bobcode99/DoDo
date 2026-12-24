@@ -37,7 +37,6 @@ struct LibrarySearchResultsView: View {
                                 episode: item.episode,
                                 podcastTitle: item.podcastTitle,
                                 podcastImageURL: item.podcastImageURL,
-                                podcastLanguage: item.podcastLanguage,
                                 onPlay: { onPlay(item) },
                                 onOpen: {
                                     onNavigate(EpisodeDetailRoute(
