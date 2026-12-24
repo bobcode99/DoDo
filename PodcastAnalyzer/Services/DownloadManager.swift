@@ -652,7 +652,11 @@ final class DownloadManager {
 
   // MARK: - Download Control
 
-  func downloadEpisode(episode: PodcastEpisodeInfo, podcastTitle: String, language: String = "en") {
+  /// `requestedByUser` is false for downloads the app starts by itself. One the
+  /// user asked for is theirs to keep, even after an automatic attempt failed.
+  func downloadEpisode(
+    episode: PodcastEpisodeInfo, podcastTitle: String, language: String = "en", requestedByUser: Bool = true
+  ) {
     let episodeKey = sessionDelegate.makeKey(episode: episode.title, podcast: podcastTitle)
 
     // Fast-path: skip if already in-flight or done
@@ -665,6 +669,8 @@ final class DownloadManager {
     default:
       break
     }
+
+    if requestedByUser { clearAutoDownloadMark(episodeKey: episodeKey) }
 
     guard let audioURLString = episode.audioURL,
           let url = URL(string: audioURLString)
@@ -718,6 +724,17 @@ final class DownloadManager {
       task.resume()
       logger.info("Started download: \(episode.title, privacy: .public)")
     }
+  }
+
+  private func clearAutoDownloadMark(episodeKey: String) {
+    guard let container = modelContainer else { return }
+    let context = ModelContext(container)
+    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
+      predicate: #Predicate { $0.id == episodeKey && $0.isAutoDownloaded }
+    )
+    guard let model = try? context.fetch(descriptor).first else { return }
+    model.isAutoDownloaded = false
+    context.saveOrLog()
   }
 
   func cancelDownload(episodeTitle: String, podcastTitle: String) {

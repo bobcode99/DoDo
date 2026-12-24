@@ -300,7 +300,7 @@ class TranscriptManager {
       // reports straight back through downloadStatesChanged.
       activeJobs[id] = job
       DownloadManager.shared.downloadEpisode(
-        episode: episode, podcastTitle: podcastTitle, language: language ?? "en")
+        episode: episode, podcastTitle: podcastTitle, language: language ?? "en", requestedByUser: false)
       return
     }
     queueTranscript(

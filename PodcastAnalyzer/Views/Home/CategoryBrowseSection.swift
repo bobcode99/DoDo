@@ -325,7 +325,10 @@ struct CategoryChartView: View {
     chart = DiscoveryCacheStore.loadCategoryChart(genreID: genre.id, region: region)
     newEpisodes = nil
     do {
-      chart = try await genre.fetchChart(region: region)
+      let fetched = try await genre.fetchChart(region: region)
+      // Another category may have been picked while this one loaded.
+      guard !Task.isCancelled else { return }
+      chart = fetched
     } catch {
       guard !Task.isCancelled else { return }
       if chart == nil { chart = [] }

@@ -59,7 +59,8 @@ extension AudioManager {
           duration: episode.duration,
           guid: episode.guid
         ),
-        podcastTitle: episode.podcastTitle
+        podcastTitle: episode.podcastTitle,
+        requestedByUser: false
       )
     }
   }
