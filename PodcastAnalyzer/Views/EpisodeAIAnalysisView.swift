@@ -28,27 +28,36 @@ struct EpisodeAIAnalysisView: View {
     return false
   }
 
+  private var readiness: AIAnalysisReadiness {
+    viewModel.aiReadiness(
+      hasSavedResult: viewModel.aiAnalysis.hasAIAnalysis || viewModel.aiAnalysis.isStreaming)
+  }
+
   var body: some View {
+    let readiness = readiness
     VStack(spacing: 0) {
-      // Configuration banner
-      configurationBanner
-
-      // Tab selection
-      Picker("View", selection: $uiState.selectedTab) {
-        ForEach(CloudAnalysisTab.allCases) { tab in
-          Text(tab.displayName).tag(tab)
+      if readiness == .ready {
+        Picker("View", selection: $uiState.selectedTab) {
+          ForEach(CloudAnalysisTab.allCases) { tab in
+            Text(tab.displayName).tag(tab)
+          }
         }
-      }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-      .padding(.horizontal)
-      .padding(.vertical, 8)
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .padding(.horizontal)
+        .padding(.vertical, 8)
 
-      Divider()
+        Divider()
+      }
 
       ScrollViewReader { proxy in
         ScrollView {
-          aiContentView
+          if readiness == .ready {
+            aiContentView
+          } else {
+            AIAnalysisSetupView(readiness: readiness, viewModel: viewModel, uiState: uiState)
+              .padding()
+          }
         }
         .onChange(of: viewModel.aiAnalysis.cloudAnalysisCache.questionAnswers.count) { _, _ in
           scrollChatToBottom(proxy: proxy)
@@ -65,11 +74,13 @@ struct EpisodeAIAnalysisView: View {
     .navigationBarTitleDisplayMode(.inline)
     #endif
     .toolbar {
-      ToolbarItem(placement: toolbarPlacement) {
-        Button("AI Settings", systemImage: "gear") {
-          uiState.showSettingsSheet = true
+      if readiness != .needsProvider {
+        ToolbarItem(placement: toolbarPlacement) {
+          Button("Settings", systemImage: "gear") {
+            uiState.showSettingsSheet = true
+          }
+          .labelStyle(.iconOnly)
         }
-        .labelStyle(.iconOnly)
       }
       if uiState.selectedTab == .analysis,
          viewModel.aiAnalysis.cloudAnalysisCache.analysis != nil || viewModel.aiAnalysis.isStreaming {
@@ -125,58 +136,6 @@ struct EpisodeAIAnalysisView: View {
       }
     }
     .padding()
-  }
-
-  // MARK: - Configuration Banner
-
-  @ViewBuilder
-  private var configurationBanner: some View {
-    if !settings.hasConfiguredProvider {
-      // No API key configured
-      HStack {
-        Image(systemName: "key.fill")
-          .foregroundStyle(.orange)
-          .accessibilityHidden(true)
-
-        VStack(alignment: .leading, spacing: 2) {
-          Text("API Key Required")
-            .font(.subheadline)
-            .fontWeight(.medium)
-          Text("Configure your cloud AI provider to analyze transcripts")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-
-        Spacer()
-
-        Button("Setup") {
-          uiState.showSettingsSheet = true
-        }
-        .buttonStyle(.accentProminent)
-        .controlSize(.small)
-      }
-      .padding(.horizontal, 16)
-      .padding(.vertical, 12)
-      .frame(minHeight: 60)
-      .background(Color.orange.opacity(0.1))
-    } else if !viewModel.hasTranscript {
-      // No transcript available
-      HStack {
-        Image(systemName: "doc.text")
-          .foregroundStyle(.tint)
-          .accessibilityHidden(true)
-
-        Text("Generate a transcript first to enable AI analysis")
-          .font(.caption)
-          .foregroundStyle(.secondary)
-
-        Spacer()
-      }
-      .padding(.horizontal, 16)
-      .padding(.vertical, 12)
-      .frame(minHeight: 60)
-      .background(.tint.opacity(0.1))
-    }
   }
 
   private func scrollChatToBottom(proxy: ScrollViewProxy) {

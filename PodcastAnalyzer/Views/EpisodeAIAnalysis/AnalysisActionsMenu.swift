@@ -27,7 +27,8 @@ struct AnalysisActionsMenu: View {
         Button("Regenerate", systemImage: "arrow.clockwise") {
           uiState.showRegenerateSheet = true
         }
-        .disabled(viewModel.aiAnalysis.isStreaming)
+        .disabled(
+          viewModel.aiAnalysis.isStreaming || viewModel.aiReadiness(hasSavedResult: false) != .ready)
       }
       if viewModel.hasTranscript {
         Button("Copy Prompt", systemImage: "doc.on.doc") {

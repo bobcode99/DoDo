@@ -14,84 +14,19 @@ struct QuestionAnswerTabView: View {
   @FocusState private var isQuestionFocused: Bool
   @Environment(\.openURL) private var openURL
 
-  private let settings = AISettingsManager.shared
-
-  private var canAnalyze: Bool {
-    settings.hasConfiguredProvider && viewModel.hasTranscript
-  }
-
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
-      AIAnalysisTabHeader(
-        title: "Ask Questions",
-        description: "Ask any question about the episode content"
-      )
+      let readiness = viewModel.aiReadiness(hasSavedResult: viewModel.aiAnalysis.pendingQuestion != nil)
+      if readiness == .ready {
+        AIAnalysisTabHeader(
+          title: "Ask Questions",
+          description: "Ask any question about the episode content"
+        )
 
-      // Question input with X button and Enter to send
-      HStack(spacing: 8) {
-        HStack(spacing: 0) {
-          TextField(
-            viewModel.hasTranscript
-              ? "Enter your question..."
-              : "Transcribe this episode first to ask questions",
-            text: $uiState.questionInput
-          )
-          .textFieldStyle(.plain)
-          .focused($isQuestionFocused)
-          .disabled(!viewModel.hasTranscript)
-          .onSubmit {
-            submitQuestion()
-          }
-          .padding(.horizontal, 12)
-
-          // X button to clear input
-          if !uiState.questionInput.isEmpty {
-            Button {
-              uiState.questionInput = ""
-              isQuestionFocused = false
-            } label: {
-              Label("Clear", systemImage: "xmark.circle.fill")
-                .labelStyle(.iconOnly)
-                .frame(width: 44, height: 44)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
-          }
-        }
-        .frame(minHeight: 44)
-        .background(Color.platformSystemGray6)
-        .clipShape(.rect(cornerRadius: 10))
-        .opacity(viewModel.hasTranscript ? 1 : 0.55)
-
-        if viewModel.aiAnalysis.pendingQuestion == nil {
-          Button(action: submitQuestion) {
-            Label("Ask", systemImage: "paperplane.fill")
-              .labelStyle(.iconOnly)
-              .font(.title3)
-              .frame(minWidth: 44, minHeight: 44)
-              .contentShape(.rect)
-          }
-          .disabled(
-            uiState.questionInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !canAnalyze)
-        } else {
-          Button(action: viewModel.aiAnalysis.stopCloudQuestion) {
-            Label("Stop", systemImage: "stop.circle.fill")
-              .labelStyle(.iconOnly)
-              .font(.title3)
-              .frame(minWidth: 44, minHeight: 44)
-              .contentShape(.rect)
-          }
-        }
+        questionField
+      } else {
+        AIAnalysisSetupView(readiness: readiness, viewModel: viewModel, uiState: uiState)
       }
-      .onChange(of: viewModel.aiAnalysis.returnedQuestion, initial: true) { _, question in
-        if let question, uiState.questionInput.isEmpty {
-          uiState.questionInput = question
-        }
-      }
-      #if os(iOS)
-      .submitLabel(.send)
-      #endif
 
       // Q&A error — show above history so it's immediately visible
       if case .error(let errorMsg) = viewModel.aiAnalysis.cloudQuestionState {
@@ -151,9 +86,71 @@ struct QuestionAnswerTabView: View {
     }
   }
 
+  /// Question input with a clear button; Return sends.
+  private var questionField: some View {
+    HStack(spacing: 8) {
+      HStack(spacing: 0) {
+        TextField("Enter your question...", text: $uiState.questionInput)
+          .textFieldStyle(.plain)
+          .focused($isQuestionFocused)
+          .onSubmit {
+            submitQuestion()
+          }
+          .padding(.horizontal, 12)
+
+        // X button to clear input
+        if !uiState.questionInput.isEmpty {
+          Button {
+            uiState.questionInput = ""
+            isQuestionFocused = false
+          } label: {
+            Label("Clear", systemImage: "xmark.circle.fill")
+              .labelStyle(.iconOnly)
+              .frame(width: 44, height: 44)
+              .contentShape(.rect)
+          }
+          .buttonStyle(.plain)
+          .foregroundStyle(.secondary)
+        }
+      }
+      .frame(minHeight: 44)
+      .background(Color.platformSystemGray6)
+      .clipShape(.rect(cornerRadius: 10))
+
+      if viewModel.aiAnalysis.pendingQuestion == nil {
+        Button(action: submitQuestion) {
+          Label("Ask", systemImage: "paperplane.fill")
+            .labelStyle(.iconOnly)
+            .font(.title3)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(.rect)
+        }
+        .disabled(
+          uiState.questionInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !viewModel.hasTranscript)
+      } else {
+        Button(action: viewModel.aiAnalysis.stopCloudQuestion) {
+          Label("Stop", systemImage: "stop.circle.fill")
+            .labelStyle(.iconOnly)
+            .font(.title3)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(.rect)
+        }
+      }
+    }
+    .onChange(of: viewModel.aiAnalysis.returnedQuestion, initial: true) { _, question in
+      if let question, uiState.questionInput.isEmpty {
+        uiState.questionInput = question
+      }
+    }
+    #if os(iOS)
+    .submitLabel(.send)
+    #endif
+  }
+
   private func submitQuestion() {
     let trimmed = uiState.questionInput.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !trimmed.isEmpty, canAnalyze else { return }
+    guard !trimmed.isEmpty, viewModel.hasTranscript else { return }
     viewModel.aiAnalysis.askCloudQuestion(uiState.questionInput)
     // Not accepted (one is in flight, or setup is missing): keep the text.
     guard viewModel.aiAnalysis.pendingQuestion != nil else { return }

@@ -12,13 +12,22 @@ struct AnalysisTabView: View {
   let viewModel: EpisodeDetailViewModel
   @Bindable var uiState: AIAnalysisUIState
 
-  private let settings = AISettingsManager.shared
-
-  private var canAnalyze: Bool {
-    settings.hasConfiguredProvider && viewModel.hasTranscript
+  private var readiness: AIAnalysisReadiness {
+    viewModel.aiReadiness(
+      hasSavedResult: viewModel.aiAnalysis.cloudAnalysisCache.analysis != nil
+        || viewModel.aiAnalysis.isStreaming)
   }
 
   var body: some View {
+    let readiness = readiness
+    if readiness == .ready {
+      content
+    } else {
+      AIAnalysisSetupView(readiness: readiness, viewModel: viewModel, uiState: uiState)
+    }
+  }
+
+  private var content: some View {
     VStack(alignment: .leading, spacing: 16) {
       AIAnalysisTabHeader(
         title: "Episode Analysis",
@@ -101,36 +110,13 @@ struct AnalysisTabView: View {
         .frame(maxWidth: .infinity)
         .padding()
         .accentFilled(in: .rect(cornerRadius: 12))
-        .opacity(canAnalyze ? 1 : 0.4)
       }
-      .disabled(!canAnalyze)
+      .disabled(!viewModel.hasTranscript)
 
       if viewModel.hasTranscript {
-        copyPromptLink
+        CopyAnalysisPromptButton(uiState: uiState)
       }
     }
-  }
-
-  /// Visible secondary action: opens the prompt preview sheet. Independent of
-  /// `canAnalyze` (a configured provider isn't required) — the entire purpose is
-  /// to let users paste the prompt into their own external LLM.
-  private var copyPromptLink: some View {
-    Button {
-      uiState.showPromptPreview = true
-    } label: {
-      HStack(spacing: 6) {
-        Image(systemName: uiState.promptCopied ? "checkmark.circle.fill" : "doc.on.doc")
-          .accessibilityHidden(true)
-        Text(uiState.promptCopied ? "Copied — paste into your LLM" : "Copy prompt for external LLM")
-      }
-      .font(.subheadline)
-      .foregroundStyle(uiState.promptCopied ? AnyShapeStyle(.green) : AnyShapeStyle(.tint))
-      .frame(maxWidth: .infinity)
-      .padding(.vertical, 10)
-      .background(uiState.promptCopied ? AnyShapeStyle(Color.green.opacity(0.1)) : AnyShapeStyle(.tint.opacity(0.1)))
-      .clipShape(.rect(cornerRadius: 10))
-    }
-    .buttonStyle(.plain)
   }
 
   /// The run finished but produced nothing to persist — rare now that raw

@@ -2,7 +2,7 @@
 //  EpisodeMiniHeader.swift
 //  PodcastAnalyzer
 //
-//  Compact context strip used by the macOS sub-pages (Transcript / AI) so the
+//  Compact context strip on top of the AI page and the Mac transcript page, so the
 //  reader keeps episode context while the main content scrolls underneath.
 //
 
