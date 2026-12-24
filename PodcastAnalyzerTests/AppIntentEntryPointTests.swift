@@ -42,7 +42,7 @@ struct AppIntentEntryPointTests {
             audioURL: "https://example.com/latest.mp3")
         player.isPlaying = true
 
-        var intent = PlayPodcastByNameIntent()
+        let intent = PlayPodcastByNameIntent()
         intent.podcast = try #require(AppIntentsModelStore.subscribedPodcasts().first)
         _ = try await intent.perform()
 

@@ -6,7 +6,6 @@
 //  Supports OpenAI, Claude, Gemini, Groq, Grok, LMStudio, Ollama, and Shortcuts integration
 //
 
-
 import Foundation
 import OSLog
 #if os(iOS)
