@@ -7,26 +7,26 @@ struct PlayerBottomActionsView: View {
     let onOpenQueue: () -> Void
 
     var body: some View {
-        HStack {
-            // Side groups share one width so Detail stays centered.
+        HStack(spacing: 8) {
+            // Side groups split the space Detail leaves, so it stays centered.
             AirPlayButton()
                 .frame(width: 44, height: 44)
-                .frame(width: 96, alignment: .leading)
-
-            Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             Button(action: onNavigateToEpisodeDetail) {
-                HStack(spacing: 4) {
-                    Image(systemName: "text.bubble")
-                    Text("Detail")
+                let label = Label("Detail", systemImage: "info.circle")
+                ViewThatFits(in: .horizontal) {
+                    label
+                        .labelStyle(.titleAndIcon)
+                        .font(.subheadline)
+                    label
+                        .labelStyle(.iconOnly)
+                        .font(.title3)
                 }
-                .font(.subheadline)
                 .foregroundStyle(.primary)
-                .frame(minHeight: 44)
+                .frame(minWidth: 44, minHeight: 44)
                 .contentShape(.rect)
             }
-
-            Spacer()
 
             HStack(spacing: 4) {
                 Button(action: onOpenTranscript) {
@@ -40,7 +40,7 @@ struct PlayerBottomActionsView: View {
 
                 queueButton
             }
-            .frame(width: 96, alignment: .trailing)
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .lineLimit(1)
         // The icons sit in fixed 44pt targets; past this size they overlap.
