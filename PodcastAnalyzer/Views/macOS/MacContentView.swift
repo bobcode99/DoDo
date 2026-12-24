@@ -45,8 +45,8 @@ struct MacContentView: View {
   @State private var showExpandedPlayer = false
   @State private var navigationPath = NavigationPath()
 
-  // Friendly playback-blocked alert (offline + no local copy)
-  @State private var playbackAlert: (title: LocalizedStringResource, message: String)?
+  /// Where the full player asked to go; pushed once its sheet is gone.
+  @State private var pageAfterPlayer: (any Hashable)?
 
   // Track if there's a current episode for mini player
   private var hasCurrentEpisode: Bool {
@@ -75,26 +75,28 @@ struct MacContentView: View {
           }
         }
     } detail: {
-      mainContent
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-    .navigationSplitViewStyle(.balanced)
-    // Overlay on the split view itself (outside the detail NavigationStack) so the
-    // bar stays put across every push destination — Library sub-pages, Episode
-    // Detail, etc. `.safeAreaInset` scoped inside `detail:` was getting dropped
-    // whenever a `navigationDestination` pushed a new screen onto the stack.
-    .overlay(alignment: .bottom) {
-      if hasCurrentEpisode {
-        MacMiniPlayerBar(showExpandedPlayer: $showExpandedPlayer)
-          .frame(maxWidth: 640)
-          .padding(.bottom, 16)
-          .transition(.move(edge: .bottom).combined(with: .opacity))
+      // The bar gets its own strip below the stack, so it can't cover the end of
+      // any page. Outside the stack, it stays put across every push; a
+      // `.safeAreaInset` here was dropped on pushes.
+      VStack(spacing: 0) {
+        mainContent
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+        if hasCurrentEpisode {
+          MacMiniPlayerBar(showExpandedPlayer: $showExpandedPlayer)
+            .frame(maxWidth: 640)
+            .padding(16)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
       }
     }
+    .navigationSplitViewStyle(.balanced)
     .animation(.easeInOut(duration: 0.25), value: hasCurrentEpisode)
     .frame(minWidth: 900, minHeight: 600)
-    .sheet(isPresented: $showExpandedPlayer) {
-      MacExpandedPlayerView()
+    .sheet(isPresented: $showExpandedPlayer, onDismiss: pushPageAfterPlayer) {
+      MacExpandedPlayerView { page in
+        pageAfterPlayer = page
+        showExpandedPlayer = false
+      }
     }
     .sheet(isPresented: $importManager.showImportSheet) {
       PodcastImportSheet().frame(minWidth: 400, minHeight: 300)
@@ -111,26 +113,7 @@ struct MacContentView: View {
       notificationManager.shouldExpandPlayer = false
       showExpandedPlayer = hasCurrentEpisode
     }
-    .task {
-      for await notification in NotificationCenter.default.notifications(
-        named: .audioPlaybackUnavailable)
-      {
-        if let message = notification.userInfo?["message"] as? String {
-          playbackAlert = (title: "Can't Play Episode", message: message)
-        }
-      }
-    }
-    .task {
-      for await notification in NotificationCenter.default.notifications(named: .downloadFailed) {
-        if let message = notification.userInfo?["message"] as? String {
-          playbackAlert = (title: "Download Failed", message: message)
-        }
-      }
-    }
-    .alert(playbackAlert?.title ?? "", item: $playbackAlert) { _ in
-    } message: { alert in
-      Text(alert.message)
-    }
+    .playbackAlerts()
   }
 
   // MARK: - Main Content
@@ -228,17 +211,14 @@ struct MacContentView: View {
   // MARK: - Notification Navigation
 
   private func handleNotificationNavigation(target: NotificationNavigationTarget) {
-    defer { notificationManager.clearNavigation() }
-    guard let result = notificationManager.findEpisode(
-      podcastTitle: target.podcastTitle,
-      episodeTitle: target.episodeTitle
-    ) else { return }
-    navigationPath.append(EpisodeDetailRoute(
-      episode: result.episode,
-      podcastTitle: target.podcastTitle,
-      fallbackImageURL: result.imageURL,
-      podcastLanguage: result.language
-    ))
+    navigationPath.append(notificationManager.episodeRoute(for: target))
+    notificationManager.clearNavigation()
+  }
+
+  private func pushPageAfterPlayer() {
+    guard let page = pageAfterPlayer else { return }
+    pageAfterPlayer = nil
+    navigationPath.append(page)
   }
 }
 

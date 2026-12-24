@@ -14,6 +14,7 @@ struct MacHomeContentView: View {
   @State private var syncManager = BackgroundSyncManager.shared
   @Environment(\.modelContext) private var modelContext
   @State private var showRegionPicker = false
+  @State private var showNotificationInbox = false
   @AppStorage(HiddenCategories.key) private var hiddenCategoriesRaw = ""
   @AppStorage(UpNextCardCount.storageKey) private var upNextCardCount = 10
 
@@ -79,6 +80,9 @@ struct MacHomeContentView: View {
         }
       }
       ToolbarItem(placement: .primaryAction) {
+        NotificationBellButton(showInbox: $showNotificationInbox)
+      }
+      ToolbarItem(placement: .primaryAction) {
         Button(action: { showRegionPicker = true }) {
           HStack(spacing: 4) {
             Text(viewModel.selectedRegionFlag)
@@ -90,6 +94,10 @@ struct MacHomeContentView: View {
         .accessibilityLabel("Change region")
         .help("Change region")
       }
+    }
+    .sheet(isPresented: $showNotificationInbox) {
+      NotificationInboxView()
+        .frame(minWidth: 420, minHeight: 480)
     }
     .sheet(isPresented: $showRegionPicker) {
       RegionPickerSheet(
@@ -162,7 +170,7 @@ struct MacHomeContentView: View {
               }
               .buttonStyle(.plain)
               .contextMenu {
-                upNextContextMenu(for: scored.episode)
+                UpNextRowContextMenu(episode: scored.episode, viewModel: viewModel)
               }
             }
           }
@@ -325,61 +333,6 @@ struct MacHomeContentView: View {
     }
     .frame(maxWidth: .infinity)
     .padding(.vertical, 32)
-  }
-
-  private func upNextContextMenu(for episode: LibraryEpisode) -> UpNextContextMenu {
-    let checker = EpisodeStatusChecker(episode: episode)
-    let isQueued = AudioManager.shared.queue.contains { $0.id == episode.id }
-    return UpNextContextMenu(
-      episode: episode,
-      isStarred: episode.isStarred,
-      isCompleted: episode.isCompleted,
-      downloadState: checker.downloadState,
-      podcastModel: viewModel.findPodcastModel(for: episode.podcastTitle),
-      onToggleStar: { viewModel.toggleStar(for: episode) },
-      onTogglePlayed: { viewModel.togglePlayed(for: episode) },
-      onPlayNext: {
-        guard let playbackEpisode = PlaybackEpisode(episode) else { return }
-        AudioManager.shared.playNext(playbackEpisode)
-      },
-      onAddToQueue: {
-        guard let playbackEpisode = PlaybackEpisode(episode) else { return }
-        AudioManager.shared.addToQueue(playbackEpisode)
-      },
-      onDownload: {
-        DownloadManager.shared.downloadEpisode(
-          episode: episode.episodeInfo,
-          podcastTitle: episode.podcastTitle,
-          language: episode.language
-        )
-      },
-      onCancelDownload: {
-        DownloadManager.shared.cancelDownload(
-          episodeTitle: episode.episodeInfo.title,
-          podcastTitle: episode.podcastTitle
-        )
-      },
-      onDeleteDownload: {
-        DownloadManager.shared.deleteDownload(
-          episodeTitle: episode.episodeInfo.title,
-          podcastTitle: episode.podcastTitle
-        )
-      },
-      onRetryDownload: {
-        DownloadManager.shared.downloadEpisode(
-          episode: episode.episodeInfo,
-          podcastTitle: episode.podcastTitle,
-          language: episode.language
-        )
-      },
-      onRemoveFromQueue: isQueued
-        ? {
-          guard let playbackEpisode = PlaybackEpisode(episode) else { return }
-          AudioManager.shared.removeFromQueue(playbackEpisode)
-        }
-        : nil,
-      onDismissSuggestion: { viewModel.dismissFromUpNext(episode) }
-    )
   }
 }
 

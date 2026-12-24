@@ -76,7 +76,6 @@ struct PlayerInteractionFlowTests {
         viewModel.seekToProgress(0.5)
 
         #expect(AudioManager.shared.currentTime == 900)
-        #expect(viewModel.progress == 0, "progress reads the player's own duration, still unmeasured")
     }
 
     @Test("The scrubber has a real scale before the first play")

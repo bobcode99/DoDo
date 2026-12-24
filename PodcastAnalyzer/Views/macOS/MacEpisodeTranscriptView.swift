@@ -50,6 +50,7 @@ struct MacEpisodeTranscriptView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .navigationTitle("Transcript")
         .navigationSubtitle(viewModel.title)
+        .focusedSceneValue(\.focusedEpisode, viewModel)
         .episodeDetailSheetsAndAlerts(
             viewModel: viewModel,
             showDeleteConfirmation: $showDeleteConfirmation,

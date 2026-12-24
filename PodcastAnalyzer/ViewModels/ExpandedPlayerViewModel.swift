@@ -72,11 +72,6 @@ final class ExpandedPlayerViewModel {
   var episodeDate: Date? { audioManager.currentEpisode?.pubDate }
   var episodeDescription: String? { audioManager.currentEpisode?.episodeDescription }
 
-  var progress: Double {
-    guard audioManager.duration > 0 else { return 0 }
-    return audioManager.currentTime / audioManager.duration
-  }
-
   var downloadState: DownloadState {
     guard let episode = audioManager.currentEpisode else { return .notDownloaded }
     return downloadManager.getDownloadState(
@@ -183,21 +178,6 @@ final class ExpandedPlayerViewModel {
   /// Whether duration is still loading (not yet available from player)
   var isDurationLoading: Bool {
     duration <= 0
-  }
-
-  var currentTimeString: String {
-    Formatters.formatPlaybackTime(currentTime)
-  }
-
-  var remainingTimeString: String {
-    guard duration > 0 else { return "--:--" }
-    let remaining = duration - currentTime
-    return "-" + Formatters.formatPlaybackTime(remaining)
-  }
-
-  var durationString: String {
-    guard duration > 0 else { return "--:--" }
-    return Formatters.formatPlaybackTime(duration)
   }
 
   // MARK: - Playback Actions

@@ -92,8 +92,6 @@ struct HomeScreen: View {
   @State private var showNotificationInbox = false
   @Environment(\.zoomNamespace) private var zoomNamespace
 
-  private var unreadCount: Int { NotificationInbox.shared.unreadCount }
-
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 24) {
@@ -169,21 +167,7 @@ struct HomeScreen: View {
         SyncProgressToolbarBadge()
       }
       ToolbarItem(placement: .primaryAction) {
-        Button {
-          showNotificationInbox = true
-        } label: {
-          Label("Notifications", systemImage: "bell")
-            .labelStyle(.iconOnly)
-            .overlay(alignment: .topTrailing) {
-              if unreadCount > 0 {
-                Circle()
-                  .fill(.red)
-                  .frame(width: 8, height: 8)
-                  .offset(x: 2, y: -2)
-              }
-            }
-        }
-        .accessibilityValue(unreadCount > 0 ? Text("\(unreadCount) unread") : Text(verbatim: ""))
+        NotificationBellButton(showInbox: $showNotificationInbox)
       }
       ToolbarItem(placement: .primaryAction) {
         Button(action: { showRegionPicker = true }) {

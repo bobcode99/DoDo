@@ -254,13 +254,6 @@ struct PodcastAnalyzerApp: App {
           DownloadManager.shared.sweepPlayedDownloads()
           TranscriptManager.shared.catchUpAutoTranscripts()
 
-          // macOS: embed the MCP HTTP server and set up the menubar controller.
-          // Both honor the user's Preferences toggles; neither runs unless asked.
-          #if os(macOS)
-          MCPServerManager.shared.bootstrap(modelContainer: sharedModelContainer)
-          MCPMenubarController.shared.bootstrap()
-          #endif
-
           // Force Siri to re-read AppShortcut phrases + suggested entities so
           // phrase mappings stay current after a fresh install or app update.
           // Cheap to call; no-op on Siri's side if nothing changed.

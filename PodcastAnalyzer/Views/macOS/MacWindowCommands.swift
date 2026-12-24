@@ -18,6 +18,9 @@ struct MacWindowCommands: Commands {
     // swiftlint:disable:next redundant_discardable_let
     let _ = (MacBackgroundMode.openMainWindow = openWindow)
 
+    // A second main window would act on every deep link and alert twice.
+    CommandGroup(replacing: .newItem) {}
+
     CommandGroup(before: .windowList) {
       Button("Main Window", action: MacBackgroundMode.presentMainWindow)
         .keyboardShortcut("0")

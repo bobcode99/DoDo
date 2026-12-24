@@ -19,6 +19,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
   func applicationDidFinishLaunching(_ notification: Notification) {
     MainActor.assumeIsolated {
       MacBackgroundMode.startObserving()
+      startWindowlessServices()
 
       guard shouldStayHidden(notification) else {
         MacBackgroundMode.presentMainWindow()
@@ -26,7 +27,23 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
       }
       logger.info("Login-item launch; staying in the menubar")
       MacBackgroundMode.apply()
+      // With a window, its `.task` starts this; starting it twice would cancel
+      // the sync already running.
+      BackgroundSyncManager.shared.scheduleBackgroundRefresh()
     }
+  }
+
+  /// What has to work with no window open, so none of it can wait for a scene.
+  /// `App.init` has already run and filled `AppIntentsModelStore`.
+  private func startWindowlessServices() {
+    guard !PodcastAnalyzerApp.isHostingTests else { return }
+    guard let container = AppIntentsModelStore.container else {
+      logger.fault("No model container at launch")
+      return
+    }
+    NotificationNavigationManager.shared.setModelContainer(container)
+    MCPServerManager.shared.bootstrap(modelContainer: container)
+    MCPMenubarController.shared.bootstrap()
   }
 
   /// Only a launch macOS performed for the user at login starts without a

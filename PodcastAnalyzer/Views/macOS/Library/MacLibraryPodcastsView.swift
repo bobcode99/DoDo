@@ -12,6 +12,7 @@ import SwiftUI
 struct MacLibraryPodcastsView: View {
   @State private var viewModel = LibraryViewModel(modelContext: nil)
   @Environment(\.modelContext) private var modelContext
+  @State private var errorMessage: String?
 
   @Query(
     filter: #Predicate<PodcastInfoModel> { $0.isSubscribed },
@@ -31,6 +32,7 @@ struct MacLibraryPodcastsView: View {
             MacPodcastGridCell(podcast: podcast)
           }
           .buttonStyle(.plain)
+          .podcastContextMenu(podcast: podcast, modelContext: modelContext, onError: { errorMessage = $0 })
         }
       }
       .padding(24)
@@ -43,6 +45,10 @@ struct MacLibraryPodcastsView: View {
           description: Text("Search and subscribe to podcasts to build your library")
         )
       }
+    }
+    .alert("Error", item: $errorMessage) { _ in
+    } message: { message in
+      Text(message)
     }
     .navigationTitle("Your Podcasts")
     .toolbar {

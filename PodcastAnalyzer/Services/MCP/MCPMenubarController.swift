@@ -39,6 +39,7 @@ final class MCPMenubarController {
     serverObservation = observeChanges {
       _ = MCPServerManager.shared.status
       _ = MCPServerManager.shared.enabled
+      _ = LanguageManager.shared.appLanguage
     } perform: { [weak self] in
       self?.refresh()
     }
@@ -66,7 +67,7 @@ final class MCPMenubarController {
         var isError = false
         if case .error = mgr.status { isError = true }
         button.image = DoDoMenubarIcon.image(showsBadge: isError)
-        button.image?.accessibilityDescription = isError ? "DoDo — server error" : "DoDo"
+        button.image?.accessibilityDescription = isError ? .appLocalized("DoDo — server error") : "DoDo"
         button.toolTip = tooltip(for: mgr)
       }
       item.menu = buildMenu(for: mgr)
@@ -87,12 +88,10 @@ final class MCPMenubarController {
 
     let statusLine: String
     switch mgr.status {
-    case .stopped:
-      statusLine = "MCP server: stopped"
     case .running(let url):
-      statusLine = "MCP server: \(url.host ?? "localhost"):\(url.port ?? 0)"
-    case .error(let msg):
-      statusLine = "MCP server error: \(msg)"
+      statusLine = serverLine("\(url.host ?? "localhost"):\(url.port ?? 0)")
+    case .stopped, .error:
+      statusLine = tooltip(for: mgr)
     }
     let header = NSMenuItem(title: statusLine, action: nil, keyEquivalent: "")
     header.isEnabled = false
@@ -100,7 +99,7 @@ final class MCPMenubarController {
     menu.addItem(.separator())
 
     let toggle = NSMenuItem(
-      title: mgr.enabled ? "Stop MCP server" : "Start MCP server",
+      title: .appLocalized(mgr.enabled ? "Stop MCP server" : "Start MCP server"),
       action: #selector(toggleServer),
       keyEquivalent: ""
     )
@@ -110,7 +109,7 @@ final class MCPMenubarController {
     menu.addItem(.separator())
 
     let open = NSMenuItem(
-      title: "Open Main Window",
+      title: .appLocalized("Open Main Window"),
       action: #selector(openMainWindow),
       keyEquivalent: "o"
     )
@@ -118,7 +117,7 @@ final class MCPMenubarController {
     menu.addItem(open)
 
     let quit = NSMenuItem(
-      title: "Quit PodcastAnalyzer",
+      title: .appLocalized("Quit DoDo"),
       action: #selector(quitApp),
       keyEquivalent: "q"
     )
@@ -130,10 +129,14 @@ final class MCPMenubarController {
 
   private func tooltip(for mgr: MCPServerManager) -> String {
     switch mgr.status {
-    case .stopped: return "MCP server: stopped"
-    case .running(let url): return "MCP server: \(url.absoluteString)"
-    case .error(let msg): return "MCP server error: \(msg)"
+    case .stopped: .appLocalized("MCP server: stopped")
+    case .running(let url): serverLine(url.absoluteString)
+    case .error(let msg): String(format: .appLocalized("MCP server error: %@"), msg)
     }
+  }
+
+  private func serverLine(_ address: String) -> String {
+    String(format: .appLocalized("MCP server: %@"), address)
   }
 
   // MARK: - Actions

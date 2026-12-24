@@ -465,6 +465,23 @@
         }
       }
     },
+    "DoDo — server error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DoDo — 服务器错误"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DoDo — 伺服器錯誤"
+          }
+        }
+      }
+    },
     "Dual (Original First)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -614,6 +631,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在收集資料庫…"
+          }
+        }
+      }
+    },
+    "Go to Episode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前往单集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前往單集"
           }
         }
       }
@@ -855,6 +889,74 @@
         }
       }
     },
+    "MCP server error: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP 服务器错误：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP 伺服器錯誤：%@"
+          }
+        }
+      }
+    },
+    "MCP server: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP 服务器：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP 伺服器：%@"
+          }
+        }
+      }
+    },
+    "MCP server: stopped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP 服务器：已停止"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP 伺服器：已停止"
+          }
+        }
+      }
+    },
+    "Model container not initialized" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "资料库尚未初始化"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料庫尚未初始化"
+          }
+        }
+      }
+    },
     "Network error: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -885,6 +987,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新單集"
+          }
+        }
+      }
+    },
+    "No auth token available — regenerate it in Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可用的验证令牌，请到设置重新生成"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有可用的驗證權杖，請到設定重新產生"
           }
         }
       }
@@ -1107,6 +1226,23 @@
         }
       }
     },
+    "Open Main Window" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开主窗口"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開主視窗"
+          }
+        }
+      }
+    },
     "OpenAI Whisper via WhisperKit. Higher accuracy, especially for technical content and accents. Requires model download." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1153,6 +1289,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "貼上這個節目的新 RSS 網址。單集和設定都會保留。"
+          }
+        }
+      }
+    },
+    "Quit DoDo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出 DoDo"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束 DoDo"
           }
         }
       }
@@ -1361,6 +1514,23 @@
         }
       }
     },
+    "Show Transcript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示逐字稿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示逐字稿"
+          }
+        }
+      }
+    },
     "Show translation with original text below" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1428,6 +1598,23 @@
         }
       }
     },
+    "Start MCP server" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动 MCP 服务器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "啟動 MCP 伺服器"
+          }
+        }
+      }
+    },
     "Starting import..." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1441,6 +1628,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在開始匯入⋯"
+          }
+        }
+      }
+    },
+    "Stop MCP server" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止 MCP 服务器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止 MCP 伺服器"
           }
         }
       }
@@ -17911,24 +18115,6 @@
         }
       }
     },
-    "Save" : {
-      "comment" : "A button that saves an item.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "儲存"
-          }
-        }
-      }
-    },
     "Save Analysis Result" : {
       "comment" : "Title of the intent to save analysis results.",
       "isCommentAutoGenerated" : true,
@@ -23303,24 +23489,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未播放"
-          }
-        }
-      }
-    },
-    "Unsave" : {
-      "comment" : "A button that unsaves an item.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取消保存"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取消儲存"
           }
         }
       }
