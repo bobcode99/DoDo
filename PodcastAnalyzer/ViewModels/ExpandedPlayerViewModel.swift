@@ -33,9 +33,6 @@ final class ExpandedPlayerViewModel {
   @ObservationIgnored
   private var lastObservedEpisodeId: String?
 
-  // Use Unit Separator (U+001F) as delimiter - same as DownloadManager
-  private static let episodeKeyDelimiter = "\u{1F}"
-
   // MARK: - Computed Properties (delegating to @Observable singletons)
 
   var isPlaying: Bool { audioManager.isPlaying }
@@ -102,7 +99,7 @@ final class ExpandedPlayerViewModel {
   private func loadEpisodeState() {
     guard let context = modelContext, let episode = audioManager.currentEpisode else { return }
 
-    let episodeKey = "\(episode.podcastTitle)\(Self.episodeKeyDelimiter)\(episode.title)"
+    let episodeKey = EpisodeKeyUtils.makeKey(podcastTitle: episode.podcastTitle, episodeTitle: episode.title)
 
     let descriptor = FetchDescriptor<EpisodeDownloadModel>(
       predicate: #Predicate { $0.id == episodeKey }
@@ -139,7 +136,7 @@ final class ExpandedPlayerViewModel {
   private func getOrCreateEpisodeModel() -> EpisodeDownloadModel? {
     guard let context = modelContext, let episode = audioManager.currentEpisode else { return nil }
 
-    let episodeKey = "\(episode.podcastTitle)\(Self.episodeKeyDelimiter)\(episode.title)"
+    let episodeKey = EpisodeKeyUtils.makeKey(podcastTitle: episode.podcastTitle, episodeTitle: episode.title)
 
     let descriptor = FetchDescriptor<EpisodeDownloadModel>(
       predicate: #Predicate { $0.id == episodeKey }

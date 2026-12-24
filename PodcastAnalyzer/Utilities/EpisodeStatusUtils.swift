@@ -9,38 +9,6 @@ import SwiftUI
 import Foundation
 import SwiftData
 
-// MARK: - Episode Key Utilities
-
-nonisolated enum EpisodeKeyUtils {
-  /// Unit Separator (U+001F) used as delimiter between podcast title and episode title
-  static let delimiter = "\u{1F}"
-
-  /// Create an episode key from podcast and episode titles
-  static func makeKey(podcastTitle: String, episodeTitle: String) -> String {
-    "\(podcastTitle)\(delimiter)\(episodeTitle)"
-  }
-
-  /// Parse an episode key into podcast and episode titles
-  /// Supports both new format (Unit Separator) and old format (|) for backward compatibility
-  static func parseKey(_ episodeKey: String) -> (podcastTitle: String, episodeTitle: String)? {
-    // Try new format first (Unit Separator)
-    if let delimiterIndex = episodeKey.range(of: delimiter) {
-      let podcastTitle = String(episodeKey[..<delimiterIndex.lowerBound])
-      let episodeTitle = String(episodeKey[delimiterIndex.upperBound...])
-      return (podcastTitle, episodeTitle)
-    }
-
-    // Fall back to old format (|) for backward compatibility
-    if let lastPipeIndex = episodeKey.lastIndex(of: "|") {
-      let podcastTitle = String(episodeKey[..<lastPipeIndex])
-      let episodeTitle = String(episodeKey[episodeKey.index(after: lastPipeIndex)...])
-      return (podcastTitle, episodeTitle)
-    }
-
-    return nil
-  }
-}
-
 // MARK: - Episode Status Checker
 
 /// Utility struct for checking various episode statuses

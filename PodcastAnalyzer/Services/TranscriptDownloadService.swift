@@ -62,7 +62,7 @@ public actor TranscriptDownloadService {
     episodeTitle: String,
     podcastTitle: String
   ) async throws {
-    let downloadKey = makeDownloadKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
+    let downloadKey = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
 
     // Check if already downloading
     guard !activeDownloads.contains(downloadKey) else {
@@ -147,7 +147,7 @@ public actor TranscriptDownloadService {
     }
 
     // Check if currently downloading
-    let downloadKey = makeDownloadKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
+    let downloadKey = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
     if activeDownloads.contains(downloadKey) {
       return .downloading(progress: 0.5)  // We don't have granular progress
     }
@@ -161,10 +161,6 @@ public actor TranscriptDownloadService {
   }
 
   // MARK: - Private Helpers
-
-  private func makeDownloadKey(podcastTitle: String, episodeTitle: String) -> String {
-    "\(podcastTitle)\u{1F}\(episodeTitle)"
-  }
 
   private func isVTTContent(_ content: String, mimeType: String) -> Bool {
     let typeLC = mimeType.lowercased()

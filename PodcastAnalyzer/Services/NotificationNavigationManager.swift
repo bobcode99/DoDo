@@ -234,7 +234,7 @@ final class NotificationTapDelegate: NSObject, UNUserNotificationCenterDelegate 
         if response.actionIdentifier == NewEpisodeNotification.playAction, !audioURL.isEmpty {
             await MainActor.run {
                 let episode = PlaybackEpisode(
-                    id: "\(podcastTitle)\u{1F}\(episodeTitle)",
+                    id: EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle),
                     title: episodeTitle,
                     podcastTitle: podcastTitle,
                     audioURL: audioURL,

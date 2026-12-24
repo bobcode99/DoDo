@@ -60,7 +60,7 @@ struct LivePlaybackButton: View {
 
   /// Unique key for this episode (matches episodeKey format)
   private var episodeKey: String {
-    "\(podcastTitle)\u{1F}\(episodeTitle)"
+    EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
   }
 
   /// Whether this episode is currently loaded in the audio manager

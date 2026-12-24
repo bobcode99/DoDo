@@ -139,7 +139,7 @@ extension AudioManager {
     let guid = UserDefaults.standard.string(forKey: Keys.lastEpisodeGuid)
 
     let episode = PlaybackEpisode(
-      id: "\(podcastTitle)\(Self.episodeKeyDelimiter)\(title)",
+      id: EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: title),
       title: title,
       podcastTitle: podcastTitle,
       audioURL: audioURL,

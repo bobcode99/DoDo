@@ -126,9 +126,6 @@ final class HomeViewModel {
   @ObservationIgnored private var lastMergeCount = 0
   @ObservationIgnored private var playbackObservation: ObservationTracking.Token?
 
-  // Use Unit Separator (U+001F) as delimiter
-  private static let episodeKeyDelimiter = "\u{1F}"
-
   nonisolated private static func hasLocalAudioFile(_ path: String?) -> Bool {
     guard let path, !path.isEmpty else { return false }
     return FileManager.default.fileExists(atPath: path)
@@ -262,7 +259,7 @@ final class HomeViewModel {
   private func seedUpNextWithCurrentEpisode(context: ModelContext) {
     guard !hasLoadedUpNext, upNextEpisodes.isEmpty else { return }
     guard let current = AudioManager.shared.currentEpisode else { return }
-    let key = Self.makeEpisodeKey(podcastTitle: current.podcastTitle, episodeTitle: current.title)
+    let key = EpisodeKeyUtils.makeKey(podcastTitle: current.podcastTitle, episodeTitle: current.title)
     let model = try? context.fetch(
       FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.id == key })
     ).first
@@ -407,7 +404,7 @@ extension HomeViewModel {
       let episodes = older.isEmpty ? newest : newest + podcastModel.episodes(titled: older)
 
       for episode in episodes {
-        let key = Self.makeEpisodeKey(podcastTitle: podcastTitle, episodeTitle: episode.title)
+        let key = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episode.title)
         let model = modelsByKey[key]
 
         guard model?.isCompleted != true else { continue }
@@ -495,7 +492,7 @@ extension HomeViewModel {
     // Now-playing key (pinned to position 0 below).
     let currentEpisode = AudioManager.shared.currentEpisode
     let currentKey: String? = currentEpisode.map {
-      Self.makeEpisodeKey(podcastTitle: $0.podcastTitle, episodeTitle: $0.title)
+      EpisodeKeyUtils.makeKey(podcastTitle: $0.podcastTitle, episodeTitle: $0.title)
     }
 
     // Apple-Podcasts-style flat ordering: take the engine's composite-sorted output,
@@ -572,10 +569,6 @@ extension HomeViewModel {
     }
     // Replace (not append) so the scored Up Next order is authoritative
     AudioManager.shared.updateAutoPlayCandidates(autoPlayEpisodes)
-  }
-
-  private static func makeEpisodeKey(podcastTitle: String, episodeTitle: String) -> String {
-    "\(podcastTitle)\(episodeKeyDelimiter)\(episodeTitle)"
   }
 
   // MARK: - Episode Actions

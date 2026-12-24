@@ -75,7 +75,7 @@ struct TranscriptSnippetRow: View {
         let imageURL = result.podcastImageURL
         guard let audioURL = episode.audioURL else { return }
         let playbackEpisode = PlaybackEpisode(
-            id: "\(podcastTitle)\u{1F}\(episode.title)",
+            id: EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episode.title),
             title: episode.title,
             podcastTitle: podcastTitle,
             audioURL: audioURL,

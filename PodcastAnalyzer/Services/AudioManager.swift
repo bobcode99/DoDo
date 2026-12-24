@@ -123,8 +123,6 @@ class AudioManager: NSObject {
   var durationLoadTask: Task<Void, Never>?
   let logger = Logger(subsystem: "com.podcast.analyzer", category: "AudioManager")
 
-  static let episodeKeyDelimiter = "\u{1F}"
-
   static let srtRegex: NSRegularExpression? = {
     let entryPattern =
       #"(?:^|\n)(\d+)\n(\d{2}:\d{2}:\d{2}[,\.]\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}[,\.]\d{3})\n"#

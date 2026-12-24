@@ -662,7 +662,7 @@ extension BackgroundSyncManager {
         return
       }
 
-      let id = "\(detail.podcastTitle)\u{1F}\(detail.episodeTitle)"
+      let id = EpisodeKeyUtils.makeKey(podcastTitle: detail.podcastTitle, episodeTitle: detail.episodeTitle)
       guard !audioManager.queue.contains(where: { $0.id == id }),
         audioManager.currentEpisode?.id != id
       else { continue }

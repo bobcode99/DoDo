@@ -13,9 +13,6 @@ import OSLog
 class PlaybackStateCoordinator {
   static var shared: PlaybackStateCoordinator?
 
-  // Use Unit Separator (U+001F) as delimiter - same as DownloadManager for consistency
-  private static let episodeKeyDelimiter = "\u{1F}"
-
   private var modelContext: ModelContext?
   private var remoteChangeTask: Task<Void, Never>?
 
@@ -27,11 +24,6 @@ class PlaybackStateCoordinator {
   private static let queueWriteDebounce = Duration.seconds(1)
   private let logger = Logger(
     subsystem: "com.podcast.analyzer", category: "PlaybackStateCoordinator")
-
-  // Helper to create episode ID matching episode key format
-  private func makeEpisodeId(podcastTitle: String, episodeTitle: String) -> String {
-    return "\(podcastTitle)\(Self.episodeKeyDelimiter)\(episodeTitle)"
-  }
 
   init(modelContext: ModelContext) {
     self.modelContext = modelContext
@@ -55,7 +47,7 @@ class PlaybackStateCoordinator {
   /// Returns 0 if no saved position or if the episode is already completed.
   static func savedPlaybackPosition(podcastTitle: String, episodeTitle: String) -> TimeInterval {
     guard let coordinator = shared, let context = coordinator.modelContext else { return 0 }
-    let id = coordinator.makeEpisodeId(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
+    let id = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
     let descriptor = FetchDescriptor<EpisodeDownloadModel>(
       predicate: #Predicate { $0.id == id }
     )
@@ -68,7 +60,7 @@ class PlaybackStateCoordinator {
   /// Whether an episode is marked played. False when it has no record.
   static func isCompleted(podcastTitle: String, episodeTitle: String) -> Bool {
     guard let coordinator = shared, let context = coordinator.modelContext else { return false }
-    let id = coordinator.makeEpisodeId(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
+    let id = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
     let descriptor = FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.id == id })
     return (try? context.fetch(descriptor).first)?.isCompleted ?? false
   }
@@ -237,7 +229,7 @@ class PlaybackStateCoordinator {
   func savePlaybackPosition(update: PlaybackPositionUpdate) {
     guard let context = modelContext else { return }
 
-    let id = makeEpisodeId(podcastTitle: update.podcastTitle, episodeTitle: update.episodeTitle)
+    let id = EpisodeKeyUtils.makeKey(podcastTitle: update.podcastTitle, episodeTitle: update.episodeTitle)
     let descriptor = FetchDescriptor<EpisodeDownloadModel>(
       predicate: #Predicate { $0.id == id }
     )

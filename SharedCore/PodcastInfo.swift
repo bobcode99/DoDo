@@ -143,7 +143,7 @@ extension PodcastInfo {
       guard !newRSSKeys.contains(identity.key(ep)) else { return false }
       // Keep only if the user has touched it (download, star, playback). A
       // renamed show's records are still under its old name at this point.
-      return [title, updated.title].contains { preservedKeys.contains("\($0)\u{1F}\(ep.title)") }
+      return [title, updated.title].contains { preservedKeys.contains(EpisodeKeyUtils.makeKey(podcastTitle: $0, episodeTitle: ep.title)) }
     }
 
     return PodcastInfo(

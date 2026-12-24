@@ -334,7 +334,7 @@ final class MCPDataGateway {
     engineRaw: String?,
     language: String?
   ) async throws -> MCPTranscriptJobDTO {
-    let jobKey = "\(podcastTitle)\u{1F}\(episodeTitle)"
+    let jobKey = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
 
     let manager = TranscriptManager.shared
 
@@ -425,7 +425,7 @@ final class MCPDataGateway {
   }
 
   private func fetchDownload(podcastTitle: String, episodeTitle: String) throws -> EpisodeDownloadModel? {
-    let id = "\(podcastTitle)\u{1F}\(episodeTitle)"
+    let id = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
     let descriptor = FetchDescriptor<EpisodeDownloadModel>(
       predicate: #Predicate { $0.id == id }
     )

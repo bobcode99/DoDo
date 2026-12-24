@@ -300,7 +300,7 @@ final class BackupService {
         in ctx: ModelContext,
         summary: inout ImportSummary
     ) {
-        let key = "\(be.podcastTitle)\u{1F}\(be.episodeTitle)"
+        let key = EpisodeKeyUtils.makeKey(podcastTitle: be.podcastTitle, episodeTitle: be.episodeTitle)
         let existing = try? ctx.fetch(
             FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.id == key })
         ).first
