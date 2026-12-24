@@ -104,22 +104,12 @@ struct MacLibraryEpisodeListRow: View {
       )
     }
     .contextMenu {
-      LibraryEpisodeContextMenu(
-        episode: episode,
+      EpisodeMenuActions(
+        goToShow: { podcastModel.map { PodcastBrowseRoute(podcastModel: $0) } },
         isStarred: episode.isStarred,
         isCompleted: episode.isCompleted,
         downloadState: statusChecker.downloadState,
-        podcastModel: podcastModel,
-        onPlay: {
-          MacLibraryEpisodeRow.play(
-            episode.episodeInfo, podcastTitle: episode.podcastTitle, imageURL: episode.imageURL ?? "")
-        },
-        onPlayNext: {
-          guard let playbackEpisode = MacLibraryEpisodeRow.playbackEpisode(
-            for: episode.episodeInfo, podcastTitle: episode.podcastTitle, imageURL: episode.imageURL ?? ""
-          ) else { return }
-          audioManager.playNext(playbackEpisode)
-        },
+        audioURL: episode.episodeInfo.audioURL,
         onToggleStar: onToggleStar,
         onTogglePlayed: onTogglePlayed,
         onDownload: { LibraryEpisodeActions.downloadEpisode(episode) },
@@ -131,10 +121,19 @@ struct MacLibraryEpisodeListRow: View {
         },
         onDeleteDownload: onDeleteDownload,
         onShare: {
-          if let audioURL = episode.episodeInfo.audioURL,
-             let url = URL(string: audioURL) {
-            PlatformShareSheet.share(url: url)
-          }
+          EpisodeSharing.share(
+            title: episode.episodeInfo.title,
+            guid: episode.episodeInfo.guid,
+            audioURL: episode.episodeInfo.audioURL
+          )
+        },
+        onPlayNext: {
+          guard let playbackEpisode = PlaybackEpisode(episode) else { return }
+          audioManager.playNext(playbackEpisode)
+        },
+        onAddToQueue: {
+          guard let playbackEpisode = PlaybackEpisode(episode) else { return }
+          audioManager.addToQueue(playbackEpisode)
         }
       )
     }

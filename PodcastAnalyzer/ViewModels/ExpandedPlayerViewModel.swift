@@ -25,9 +25,6 @@ final class ExpandedPlayerViewModel {
   private let downloadManager = DownloadManager.shared
 
   @ObservationIgnored
-  private let applePodcastService = ApplePodcastService()
-
-  @ObservationIgnored
   private var shareTask: Task<Void, Never>?
 
   @ObservationIgnored
@@ -256,57 +253,11 @@ final class ExpandedPlayerViewModel {
 
   func shareEpisode() {
     guard let episode = audioManager.currentEpisode else { return }
-
-    // Cancel previous share task
     shareTask?.cancel()
-
-    // Try to find Apple Podcast URL first with timeout
-    shareTask = Task {
-      do {
-        let appleUrl = try await withTimeout(seconds: 5) {
-          try await self.applePodcastService.getAppleEpisodeLink(
-            episodeTitle: episode.title,
-            episodeGuid: episode.guid
-          )
-        }
-        if !Task.isCancelled {
-          shareWithURL(appleUrl ?? episode.audioURL)
-        }
-      } catch {
-        if !Task.isCancelled {
-          // On error, fall back to audio URL
-          shareWithURL(episode.audioURL)
-        }
-      }
-    }
-  }
-
-  private func withTimeout<T: Sendable>(seconds: TimeInterval, operation: @escaping @Sendable () async throws -> T) async throws -> T {
-    try await withThrowingTaskGroup(of: T.self) { group in
-      group.addTask {
-        try await operation()
-      }
-      group.addTask {
-        try await Task.sleep(for: .seconds(seconds))
-        throw CancellationError()
-      }
-      guard let result = try await group.next() else { throw CancellationError() }
-      group.cancelAll()
-      return result
-    }
-  }
-
-  private func shareWithURL(_ urlString: String?) {
-    guard let urlString, let url = URL(string: urlString) else { return }
-    PlatformShareSheet.share(url: url)
+    shareTask = EpisodeSharing.share(title: episode.title, guid: episode.guid, audioURL: episode.audioURL)
   }
 
   // MARK: - Download Actions
-
-  var hasLocalAudio: Bool {
-    if case .downloaded = downloadState { return true }
-    return false
-  }
 
   var audioURL: String? {
     audioManager.currentEpisode?.audioURL

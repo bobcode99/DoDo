@@ -123,8 +123,6 @@ struct EpisodeRowView: View {
   /// not register the row as an audio-manager dependency.
   private var audioManager: AudioManager { .shared }
   private var transcriptManager: TranscriptManager { .shared }
-  private let applePodcastService = ApplePodcastService()
-  @State private var shareTask: Task<Void, Never>?
   @State private var cachedPlainDescription: String?
   /// Resolved status. Seeded from the parent's batched snapshots when it has
   /// them; otherwise filled in once from `.onAppear`, same fallback shape as
@@ -419,7 +417,6 @@ struct EpisodeRowView: View {
     EpisodeMenuActions(
       isStarred: isStarred,
       isCompleted: isCompleted,
-      hasLocalAudio: isDownloaded,
       downloadState: downloadState,
       audioURL: episode.audioURL,
       onToggleStar: onToggleStar,
@@ -433,7 +430,7 @@ struct EpisodeRowView: View {
       },
       onDeleteDownload: onDeleteRequested,
       onShare: {
-        shareEpisode()
+        EpisodeSharing.share(title: episode.title, guid: episode.guid, audioURL: episode.audioURL)
       },
       onPlayNext: {
         guard let playbackEpisode else { return }
@@ -476,7 +473,7 @@ struct EpisodeRowView: View {
     Button(action: onToggleStar) {
       Label(
         isStarred ? "Unstar" : "Star",
-        systemImage: isStarred ? "star.slash" : "star.fill"
+        systemImage: isStarred ? "star.fill" : "star"
       )
     }
     .tint(.yellow)
@@ -539,47 +536,6 @@ struct EpisodeRowView: View {
     )
 
     audioManager.play(episode: playbackEpisode, audioURL: audioURL, imageURL: imageURL)
-  }
-
-  private func shareEpisode() {
-    shareTask?.cancel()
-    shareTask = Task {
-      do {
-        // Use timeout with task group
-        let appleUrl = try await withThrowingTaskGroup(of: String?.self) { group -> String? in
-          group.addTask {
-            try await applePodcastService.getAppleEpisodeLink(
-              episodeTitle: episode.title,
-              episodeGuid: episode.guid
-            )
-          }
-          group.addTask {
-            try await Task.sleep(for: .seconds(5))
-            throw CancellationError()
-          }
-          // `next()` vends the element optional wrapped in its own optional
-          // (nil = the group is empty). Unwrap the outer one; the inner nil is
-          // a legitimate "no Apple link found".
-          guard let result = try await group.next() else { return nil }
-          group.cancelAll()
-          return result
-        }
-        if !Task.isCancelled {
-          shareWithURL(appleUrl ?? episode.audioURL)
-        }
-      } catch {
-        if !Task.isCancelled {
-          shareWithURL(episode.audioURL)
-        }
-      }
-    }
-  }
-
-  private func shareWithURL(_ urlString: String?) {
-    guard let urlString, let url = URL(string: urlString) else {
-      return
-    }
-    PlatformShareSheet.share(url: url)
   }
 }
 

@@ -54,7 +54,6 @@ private struct MoreActions: View {
         EpisodeMenuActions(
             isStarred: viewModel.isStarred,
             isCompleted: viewModel.isCompleted,
-            hasLocalAudio: viewModel.hasLocalAudio,
             downloadState: viewModel.downloadState,
             audioURL: viewModel.audioURL,
             onToggleStar: { viewModel.toggleStar() },
@@ -63,7 +62,8 @@ private struct MoreActions: View {
             onCancelDownload: { viewModel.cancelDownload() },
             onDeleteDownload: { showDeleteConfirmation = true },
             onShare: { viewModel.shareEpisode() },
-            onPlayNext: { viewModel.addToPlayNext() }
+            onPlayNext: { viewModel.addToPlayNext() },
+            onAddToQueue: { viewModel.addToQueue() }
         )
     }
 }

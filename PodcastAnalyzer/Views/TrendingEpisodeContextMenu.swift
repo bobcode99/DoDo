@@ -80,30 +80,36 @@ struct TrendingEpisodeContextMenu: View {
     }
   }
 
-  @ViewBuilder
   private func menu(isStarred: Bool, isCompleted: Bool, state: DownloadState) -> some View {
-    goToShowSection
-    Divider()
-    starButton(isStarred: isStarred)
-    playedButton(isCompleted: isCompleted)
-    Divider()
-    if audioURL != nil {
-      playNextButton
-      Divider()
-    }
-    downloadActions(state: state)
-    Divider()
-    copyEpisodeName
-    shareSection
+    EpisodeMenuActions(
+      goToShow: {
+        PodcastBrowseRoute(
+          podcastName: podcastTitle,
+          artworkURL: episode.podcastArtworkUrl ?? "",
+          artistName: "",
+          collectionId: episode.podcastId,
+          applePodcastURL: nil
+        )
+      },
+      isStarred: isStarred,
+      isCompleted: isCompleted,
+      downloadState: state,
+      audioURL: audioURL,
+      onToggleStar: toggleStar,
+      onTogglePlayed: togglePlayed,
+      onDownload: startDownload,
+      onCancelDownload: cancelDownload,
+      onDeleteDownload: deleteDownload,
+      onShare: shareEpisode,
+      onPlayNext: addToPlayNext,
+      onAddToQueue: {
+        guard let playbackEpisode else { return }
+        AudioManager.shared.addToQueue(playbackEpisode)
+      }
+    )
   }
 
-  // MARK: - Sections
-
-  private var goToShowSection: some View {
-    NavigationLink(value: episode.asAppleRSSPodcast) {
-      Label("Go to Show", systemImage: "square.stack")
-    }
-  }
+  // MARK: - Swipe buttons
 
   private func starButton(isStarred: Bool) -> some View {
     Button {
@@ -112,17 +118,6 @@ struct TrendingEpisodeContextMenu: View {
       Label(
         isStarred ? "Unstar" : "Star",
         systemImage: isStarred ? "star.fill" : "star"
-      )
-    }
-  }
-
-  private func playedButton(isCompleted: Bool) -> some View {
-    Button {
-      togglePlayed()
-    } label: {
-      Label(
-        isCompleted ? "Mark as Unplayed" : "Mark as Played",
-        systemImage: isCompleted ? "arrow.counterclockwise" : "checkmark.circle"
       )
     }
   }
@@ -168,31 +163,6 @@ struct TrendingEpisodeContextMenu: View {
         startDownload()
       } label: {
         Label("Retry Download", systemImage: "arrow.clockwise")
-      }
-    }
-  }
-
-  private var copyEpisodeName: some View {
-    Button {
-      PlatformClipboard.string = episodeTitle
-    } label: {
-      Label("Copy Episode Name", systemImage: "doc.on.doc")
-    }
-  }
-
-  @ViewBuilder
-  private var shareSection: some View {
-    if let urlString = episode.episode.trackViewUrl, let url = URL(string: urlString) {
-      Button {
-        PlatformShareSheet.share(url: url)
-      } label: {
-        Label("Share Episode", systemImage: "square.and.arrow.up")
-      }
-    } else if let urlString = audioURL, let url = URL(string: urlString) {
-      Button {
-        PlatformShareSheet.share(url: url)
-      } label: {
-        Label("Share Episode", systemImage: "square.and.arrow.up")
       }
     }
   }
@@ -247,9 +217,9 @@ struct TrendingEpisodeContextMenu: View {
     NotificationCenter.default.post(name: .episodeCompletionChanged, object: nil)
   }
 
-  private func addToPlayNext() {
-    guard let audioURL else { return }
-    let playbackEpisode = PlaybackEpisode(
+  private var playbackEpisode: PlaybackEpisode? {
+    guard let audioURL else { return nil }
+    return PlaybackEpisode(
       id: episodeKey,
       title: episodeTitle,
       podcastTitle: podcastTitle,
@@ -260,7 +230,16 @@ struct TrendingEpisodeContextMenu: View {
       duration: nil,
       guid: nil
     )
+  }
+
+  private func addToPlayNext() {
+    guard let playbackEpisode else { return }
     AudioManager.shared.playNext(playbackEpisode)
+  }
+
+  private func shareEpisode() {
+    guard let link = episode.episode.trackViewUrl ?? audioURL, let url = URL(string: link) else { return }
+    PlatformShareSheet.share(url: url)
   }
 
   private func startDownload() {

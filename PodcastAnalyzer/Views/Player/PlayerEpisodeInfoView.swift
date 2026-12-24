@@ -51,7 +51,6 @@ struct PlayerEpisodeInfoView: View {
                     EpisodeMenuActions(
                         isStarred: viewModel.isStarred,
                         isCompleted: viewModel.isCompleted,
-                        hasLocalAudio: viewModel.hasLocalAudio,
                         downloadState: viewModel.downloadState,
                         audioURL: viewModel.audioURL,
                         onToggleStar: viewModel.toggleStar,

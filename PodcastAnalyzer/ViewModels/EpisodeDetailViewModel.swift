@@ -338,12 +338,10 @@ final class EpisodeDetailViewModel {
 
   // MARK: - Actions
 
-  /// Plays this episode. A nil `startTime` resumes where it was left, and
-  /// toggles play/pause when it's already loaded.
-  func playAction(at startTime: TimeInterval? = nil) {
-    guard let audioURL = episode.audioURL else { return }
-
-    let playbackEpisode = PlaybackEpisode(
+  /// Nil without audio.
+  private var playbackEpisode: PlaybackEpisode? {
+    guard let audioURL = episode.audioURL else { return nil }
+    return PlaybackEpisode(
       id: episodeKey,
       title: episode.title,
       podcastTitle: podcastTitle,
@@ -354,10 +352,16 @@ final class EpisodeDetailViewModel {
       duration: episode.duration,
       guid: episode.guid
     )
+  }
+
+  /// Plays this episode. A nil `startTime` resumes where it was left, and
+  /// toggles play/pause when it's already loaded.
+  func playAction(at startTime: TimeInterval? = nil) {
+    guard let playbackEpisode else { return }
 
     audioManager.play(
       episode: playbackEpisode,
-      audioURL: audioURL,
+      audioURL: playbackEpisode.audioURL,
       startTime: startTime,
       imageURL: imageURLString
     )
@@ -382,12 +386,7 @@ final class EpisodeDetailViewModel {
     shareTask?.cancel()
     shareTask = Task { [weak self] in
       guard let self else { return }
-      let appleUrl = try? await self.withTimeout(seconds: 5) {
-        try await self.applePodcastService.getAppleEpisodeLink(
-          episodeTitle: self.episode.title,
-          episodeGuid: self.episode.guid
-        )
-      }
+      let appleUrl = await EpisodeSharing.appleLink(title: self.episode.title, guid: self.episode.guid)
       guard !Task.isCancelled else { return }
       self.shareWithURL(
         Self.timestampedLink(appleURL: appleUrl, audioURL: self.episode.audioURL, seconds: Int(seconds)))
@@ -557,52 +556,11 @@ final class EpisodeDetailViewModel {
   // MARK: - Action Methods
 
   @ObservationIgnored
-  private let applePodcastService = ApplePodcastService()
-
-  @ObservationIgnored
   private var shareTask: Task<Void, Never>?
 
   func shareEpisode() {
-    logger.debug("Share episode: \(self.episode.title)")
-
-    // Cancel previous share task
     shareTask?.cancel()
-
-    // Try to find Apple Podcast URL first with timeout
-    shareTask = Task { [weak self] in
-      guard let self else { return }
-      do {
-        let appleUrl = try await self.withTimeout(seconds: 5) {
-          try await self.applePodcastService.getAppleEpisodeLink(
-            episodeTitle: self.episode.title,
-            episodeGuid: self.episode.guid
-          )
-        }
-        if !Task.isCancelled {
-          self.shareWithURL(appleUrl ?? self.episode.audioURL)
-        }
-      } catch {
-        if !Task.isCancelled {
-          // On error, fall back to audio URL
-          self.shareWithURL(self.episode.audioURL)
-        }
-      }
-    }
-  }
-
-  private func withTimeout<T: Sendable>(seconds: TimeInterval, operation: @escaping @Sendable () async throws -> T) async throws -> T {
-    try await withThrowingTaskGroup(of: T.self) { group in
-      group.addTask {
-        try await operation()
-      }
-      group.addTask {
-        try await Task.sleep(for: .seconds(seconds))
-        throw CancellationError()
-      }
-      let result = try await group.next()!
-      group.cancelAll()
-      return result
-    }
+    shareTask = EpisodeSharing.share(title: episode.title, guid: episode.guid, audioURL: episode.audioURL)
   }
 
   private func shareWithURL(_ urlString: String?) {
@@ -657,25 +615,13 @@ final class EpisodeDetailViewModel {
   }
 
   func addToPlayNext() {
-    guard let audioURLString = episode.audioURL else {
-      logger.warning("Cannot add to play next: no audio URL")
-      return
-    }
-
-    let playbackEpisode = PlaybackEpisode(
-      id: episodeKey,
-      title: episode.title,
-      podcastTitle: podcastTitle,
-      audioURL: audioURLString,
-      imageURL: imageURLString,
-      episodeDescription: episode.podcastEpisodeDescription,
-      pubDate: episode.pubDate,
-      duration: episode.duration,
-      guid: episode.guid
-    )
-
+    guard let playbackEpisode else { return }
     audioManager.playNext(playbackEpisode)
-    logger.info("Added to play next: \(self.episode.title)")
+  }
+
+  func addToQueue() {
+    guard let playbackEpisode else { return }
+    audioManager.addToQueue(playbackEpisode)
   }
 
   // MARK: - AI (delegated to AIAnalysisCoordinator)
