@@ -169,12 +169,6 @@ final class HomeViewModel {
     )
   }
 
-  /// Whether the "Top Episodes" section should be shown (cached from UserDefaults)
-  var showTrendingEpisodes: Bool {
-    UserDefaults.standard.object(forKey: "showTrendingEpisodes") == nil ||
-    UserDefaults.standard.bool(forKey: "showTrendingEpisodes")
-  }
-
   /// Storefronts Home offers, in the user's order. Only the ticked ones — the
   /// full catalogue is 174 entries and belongs in Settings, not in a switcher.
   var availableRegions: [Storefront] {
@@ -771,17 +765,6 @@ extension HomeViewModel {
     var errorDescription: String? {
       switch self {
       case .feedNotFound: String.appLocalizedNonisolated("Couldn't find an RSS feed for this podcast.")
-      }
-    }
-  }
-
-  /// For callers with nowhere to show a failure; the log is all they get.
-  func subscribeToPodcast(_ podcast: AppleRSSPodcast) {
-    Task {
-      do {
-        try await subscribe(to: podcast)
-      } catch {
-        logger.error("Failed to subscribe: \(error.localizedDescription, privacy: .public)")
       }
     }
   }
