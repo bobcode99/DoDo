@@ -149,7 +149,7 @@ struct MacContentView: View {
           TranscriptGenerationProgressOverallView(embedNavigationStack: false)
 
         case .search:
-          MacSearchView()
+          MacSearchView { navigationPath.append($0) }
 
         case .analysis:
           AnalysisView()

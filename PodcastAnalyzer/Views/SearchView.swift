@@ -227,23 +227,9 @@ struct PodcastSearchView: View {
     }
 
     private func playEpisode(_ item: LibrarySearchEpisode) {
-        let episode = item.episode
-        let podcastTitle = item.podcastTitle
-        let imageURL = item.podcastImageURL
-        guard let audioURL = episode.audioURL else { return }
-        let playbackEpisode = PlaybackEpisode(
-            id: "\(podcastTitle)\u{1F}\(episode.title)",
-            title: episode.title,
-            podcastTitle: podcastTitle,
-            audioURL: audioURL,
-            imageURL: episode.imageURL ?? imageURL,
-            episodeDescription: episode.podcastEpisodeDescription,
-            pubDate: episode.pubDate,
-            duration: episode.duration,
-            guid: episode.guid
-        )
+        guard let episode = item.playbackEpisode else { return }
         // The row's button shows Pause while this episode plays.
-        AudioManager.shared.play(episode: playbackEpisode, audioURL: audioURL, imageURL: playbackEpisode.imageURL)
+        AudioManager.shared.play(episode: episode, audioURL: episode.audioURL, imageURL: episode.imageURL)
     }
 
     private func updateLibraryFilters() {

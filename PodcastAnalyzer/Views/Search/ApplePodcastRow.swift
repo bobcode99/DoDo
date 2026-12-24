@@ -40,13 +40,13 @@ struct ApplePodcastRow: View {
                     .font(.subheadline)
                     .fontWeight(.semibold)
                     .foregroundStyle(.green)
-                    .accessibilityLabel("Subscribed")
+                    .accessibilityLabel("Following")
             } else if isSubscribing {
                 ProgressView()
-                    .scaleEffect(0.8)
+                    .controlSize(.small)
             } else {
                 Button(action: subscribe) {
-                    Label("Subscribe", systemImage: "plus")
+                    Label("Follow", systemImage: "plus")
                         .labelStyle(.iconOnly)
                         .font(.title3)
                         .foregroundStyle(.tint)
@@ -54,6 +54,7 @@ struct ApplePodcastRow: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .help("Follow")
             }
         }
         .padding(.vertical, 4)
