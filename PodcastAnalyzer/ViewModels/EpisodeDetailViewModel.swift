@@ -449,34 +449,33 @@ final class EpisodeDetailViewModel {
     }
   }
 
-  /// Shares an Apple Podcast link with a timestamp parameter (&t=seconds).
+  /// Shares the episode's Apple Podcasts link, or its audio file when there is
+  /// none, opening at `seconds`.
   func shareTimestampedLink(seconds: TimeInterval) {
-    let totalSeconds = Int(seconds)
     shareTask?.cancel()
     shareTask = Task { [weak self] in
       guard let self else { return }
-      do {
-        let appleUrl = try await self.withTimeout(seconds: 5) {
-          try await self.applePodcastService.getAppleEpisodeLink(
-            episodeTitle: self.episode.title,
-            episodeGuid: self.episode.guid
-          )
-        }
-        guard !Task.isCancelled else { return }
-        var urlString = appleUrl ?? self.episode.audioURL
-        if totalSeconds > 0 {
-          urlString = (urlString ?? "") + "&t=\(totalSeconds)"
-        }
-        self.shareWithURL(urlString)
-      } catch {
-        guard !Task.isCancelled else { return }
-        var urlString = self.episode.audioURL ?? ""
-        if totalSeconds > 0 {
-          urlString += "&t=\(totalSeconds)"
-        }
-        self.shareWithURL(urlString)
+      let appleUrl = try? await self.withTimeout(seconds: 5) {
+        try await self.applePodcastService.getAppleEpisodeLink(
+          episodeTitle: self.episode.title,
+          episodeGuid: self.episode.guid
+        )
       }
+      guard !Task.isCancelled else { return }
+      self.shareWithURL(
+        Self.timestampedLink(appleURL: appleUrl, audioURL: self.episode.audioURL, seconds: Int(seconds)))
     }
+  }
+
+  /// Apple Podcasts reads the time from a `t` query item. Browsers read it from
+  /// the fragment of an audio file's address, which its server never sees.
+  static func timestampedLink(appleURL: String?, audioURL: String?, seconds: Int) -> String? {
+    guard seconds > 0 else { return appleURL ?? audioURL }
+    if let appleURL {
+      return URL(string: appleURL)?
+        .appending(queryItems: [URLQueryItem(name: "t", value: "\(seconds)")]).absoluteString
+    }
+    return audioURL.map { "\($0)#t=\(seconds)" }
   }
 
   func skipForward() {
