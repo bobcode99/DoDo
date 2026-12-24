@@ -14,6 +14,9 @@ struct LivePlaybackButton: View {
   /// environment (set once at the app root) rather than UserDefaults, so a
   /// long list does not pay one observer per row.
   @Environment(\.episodeRowPlayButtonSize) private var compactSize
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  /// How much the user's text size enlarges the pill.
+  @ScaledMetric(relativeTo: .caption2) private var textScale: CGFloat = 1
 
   // MARK: - Episode Identity
 
@@ -134,29 +137,38 @@ struct LivePlaybackButton: View {
 
   private var compactButton: some View {
     let scale = compactSize.scale
+    // Past this the pill no longer fits beside a row's other controls.
+    let textScale = min(textScale, 2.2)
     return Button(action: onPlay) {
       HStack(spacing: 4 * scale) {
         // Icon
-        playIcon(size: 9 * scale)
+        playIcon(size: 9 * scale * textScale)
 
-        // Progress bar (only show when partially played)
-        if showsPlaybackProgress {
+        // Progress bar (only show when partially played). At accessibility
+        // sizes the time left needs its room.
+        if showsPlaybackProgress, !dynamicTypeSize.isAccessibilitySize {
           progressBar(width: 24 * scale, height: 3 * scale)
         }
 
         // Duration text
         if let duration = durationText {
           Text(duration)
-            .font(.system(size: 10 * scale))
+            .font(.system(size: 10 * scale * textScale))
             .fontWeight(.medium)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
         }
       }
       .padding(.horizontal, 8 * scale)
       .padding(.vertical, 5 * scale)
       .accentFilled(in: .capsule)
-      .contentShape(.capsule)
+      // The pill is 22-33pt tall; this gives it a finger-sized target without
+      // making the row or card taller.
+      .padding(.vertical, 11)
+      .contentShape(.rect)
     }
     .buttonStyle(.borderless)
+    .padding(.vertical, -11)
     .disabled(isDisabled)
   }
 
