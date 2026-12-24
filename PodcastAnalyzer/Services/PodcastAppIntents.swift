@@ -9,6 +9,8 @@
 import SwiftData
 import AppIntents
 import Foundation
+import Nuke
+import SwiftUI
 
 // MARK: - Import Podcasts Intent
 
@@ -343,6 +345,8 @@ struct PlayPauseIntent: AudioPlaybackIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         SiriPlaybackController.togglePlayPause()
+        // The system redraws the card by itself, but only seconds later.
+        NowPlayingSnippetIntent.reload()
         return .result()
     }
 }
@@ -386,6 +390,46 @@ struct SkipBackwardIntent: AudioPlaybackIntent {
     func perform() async throws -> some IntentResult {
         SiriPlaybackController.skipBackward()
         return .result()
+    }
+}
+
+/// "What's playing?": answers with the episode and a card to control it from.
+struct WhatsPlayingIntent: AppIntent {
+    static let title: LocalizedStringResource = "What's Playing"
+    static let description = IntentDescription(
+        "Shows the current podcast episode with playback controls"
+    )
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetIntent {
+        guard let episode = AudioManager.shared.currentEpisode else {
+            return .result(dialog: "Nothing is playing.", snippetIntent: NowPlayingSnippetIntent())
+        }
+        return .result(
+            dialog: "\(episode.title), from \(episode.podcastTitle)",
+            snippetIntent: NowPlayingSnippetIntent())
+    }
+}
+
+/// The card behind `WhatsPlayingIntent`. The system runs it again after each
+/// button on it, so it only reads.
+struct NowPlayingSnippetIntent: SnippetIntent {
+    static let title: LocalizedStringResource = "Now Playing"
+    static let isDiscoverable = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ShowsSnippetView {
+        let player = AudioManager.shared
+        var artwork: PlatformImage?
+        if let address = player.currentEpisode?.imageURL,
+            let url = URL(string: AppleArtworkURL.canonical(address)) {
+            // The card is drawn once, so its artwork has to be loaded by then.
+            artwork = try? await ImagePipeline.shared.image(
+                for: ImageRequest(url: url, processors: [.resize(width: 80)]))
+        }
+        return .result(
+            view: NowPlayingSnippetView(
+                episode: player.currentEpisode, isPlaying: player.isPlaying, artwork: artwork))
     }
 }
 
@@ -676,6 +720,17 @@ struct PodcastAnalyzerShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Analyze Transcript",
             systemImageName: "sparkles"
+        )
+
+        AppShortcut(
+            intent: WhatsPlayingIntent(),
+            phrases: [
+                "What's playing in \(.applicationName)",
+                "What's playing on \(.applicationName)",
+                "Show the current episode in \(.applicationName)"
+            ],
+            shortTitle: "What's Playing",
+            systemImageName: "waveform"
         )
     }
 }
