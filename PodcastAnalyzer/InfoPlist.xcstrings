@@ -1,0 +1,98 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used only when you configure a local Whisper or Ollama server in Settings. The app does not connect to anything on your network unless you opt in."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅当你在“设置”中配置本地 Whisper 或 Ollama 服务器时使用。除非你主动启用，App 不会连接你网络上的任何设备。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有在你於「設定」中設定本機 Whisper 或 Ollama 伺服器時才會使用。除非你主動啟用，App 不會連線到你網路上的任何裝置。"
+          }
+        }
+      }
+    },
+    "NSSiriUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DoDo uses Siri to voice-control podcast playback — “Hey Siri, play podcast using DoDo”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DoDo 使用 Siri 让你用语音控制播客播放，例如“嘿 Siri，用 DoDo 播放播客”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DoDo 使用 Siri 讓你以語音控制 Podcast 播放，例如「嘿 Siri，用 DoDo 播放 Podcast」。"
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used to generate on-device transcripts of podcast episodes you choose to transcribe. Audio never leaves your device."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于在设备上为你选择的播客单集生成逐字稿。音频不会离开你的设备。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用於在裝置上為你選擇的 Podcast 單集產生逐字稿。音訊不會離開你的裝置。"
+          }
+        }
+      }
+    },
+    "NSUIPasteboardUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used to paste podcast RSS feed URLs and episode links from other apps."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于粘贴从其他 App 复制的播客 RSS 订阅网址和单集链接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用於貼上從其他 App 複製的 Podcast RSS 訂閱網址與單集連結。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
