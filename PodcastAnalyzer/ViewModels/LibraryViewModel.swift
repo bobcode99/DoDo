@@ -23,7 +23,6 @@ private let signpostLog = OSLog(subsystem: "com.podcast.analyzer", category: "Po
 @Observable
 // swiftlint:disable:next type_body_length
 final class LibraryViewModel {
-  var podcastInfoModelList: [PodcastInfoModel] = []
   var savedEpisodes: [LibraryEpisode] = []
   var downloadedEpisodes: [LibraryEpisode] = []
   var downloadingEpisodes: [DownloadingEpisode] = []
@@ -141,22 +140,15 @@ final class LibraryViewModel {
     }
   }
 
-  /// Podcasts ordered the way the Library grids present them — see
-  /// `PodcastRecencyOrder`. Was sorted on `lastUpdated`, which is sync time,
-  /// not release recency.
-  var podcastsSortedByLatestEpisode: [PodcastInfoModel] {
-    podcastInfoModelList.sorted {
-      PodcastRecencyOrder.isOrderedBefore(
-        $0.latestEpisodeDate, $0.title, $1.latestEpisodeDate, $1.title)
-    }
-  }
-
   @ObservationIgnored private let downloadManager = DownloadManager.shared
   private var modelContext: ModelContext?
   private let logger = Logger(subsystem: "com.podcast.analyzer", category: "LibraryViewModel")
 
   // All podcasts (subscribed + browsed) for episode lookups
   private var allPodcasts: [PodcastInfoModel] = []
+
+  /// Newest episode date of each followed show when Latest was last built.
+  @ObservationIgnored private var latestBuiltFrom: [UUID: Date]?
 
   // Flag to prevent redundant loads
   private var isAlreadyLoaded = false
@@ -492,23 +484,8 @@ final class LibraryViewModel {
     refreshTask = Task {
       await loadSavedSection()
       await loadDownloadedSection()
-      await loadLatestSection()
+      await refreshLatestEpisodes()
     }
-  }
-
-  /// Receive updated podcast list from View's @Query.
-  func setPodcasts(_ podcasts: [PodcastInfoModel]) {
-    // Skip the reload if the id-set is unchanged. Prevents cancellation +
-    // restart of the latest-episodes refresh task on every Library appearance
-    // (the @Query emits a new array on every SwiftData write).
-    if podcasts.map(\.id) == podcastInfoModelList.map(\.id) {
-      self.podcastInfoModelList = podcasts  // refresh references but no reload
-      return
-    }
-    self.podcastInfoModelList = podcasts
-    // Cancel previous refresh; latest episodes depend on the updated podcast list.
-    refreshTask?.cancel()
-    refreshTask = Task { await loadLatestSection() }
   }
 
   // MARK: - Independent Section Loaders
@@ -516,8 +493,6 @@ final class LibraryViewModel {
   /// Load podcasts section independently
   private func loadPodcastsSection() async {
     await deduplicatePodcastModels()
-    // We no longer load feeds manually here, they are injected via setPodcasts
-    // Just load the full lookup map
     await loadAllPodcasts()
   }
 
@@ -585,8 +560,6 @@ final class LibraryViewModel {
 
   /// Load latest episodes section independently
   private func loadLatestSection() async {
-    // This section depends heavily on podcastInfoModelList
-    // We now await this AFTER loadPodcastsSection completes, so no need to poll
     await loadLatestEpisodes()
   }
 
@@ -642,6 +615,24 @@ final class LibraryViewModel {
     await loadDownloadedEpisodesQuick()
   }
 
+  func refreshLatestEpisodes() async {
+    await loadAllPodcasts()
+    await loadLatestEpisodes()
+  }
+
+  /// For screens coming back into view: rebuilds Latest only when a show was
+  /// added, removed or published since the last build, because a build runs
+  /// one fetch per show.
+  func refreshLatestEpisodesIfNeeded() async {
+    await loadAllPodcasts()
+    guard Self.newestEpisodeDates(allPodcasts.filter(\.isSubscribed)) != latestBuiltFrom else { return }
+    await loadLatestEpisodes()
+  }
+
+  private static func newestEpisodeDates(_ shows: [PodcastInfoModel]) -> [UUID: Date] {
+    shows.reduce(into: [:]) { $0[$1.id] = $1.latestEpisodeDate ?? .distantPast }
+  }
+
   // MARK: - Load All Podcasts (for episode lookups)
 
   private func loadAllPodcasts() async {
@@ -663,10 +654,6 @@ final class LibraryViewModel {
       logger.error("Failed to load all podcasts: \(error.localizedDescription, privacy: .public)")
     }
   }
-
-  // MARK: - Load Podcasts
-
-  // Removed loadPodcastFeeds as it's replaced by @Query injection via setPodcasts
 
   // MARK: - Episode Collections
 
@@ -1011,6 +998,8 @@ final class LibraryViewModel {
 
   private func loadLatestEpisodes() async {
     guard let context = modelContext else { return }
+    let shows = allPodcasts.filter(\.isSubscribed)
+    latestBuiltFrom = Self.newestEpisodeDates(shows)
 
     // 1. Gather all necessary data on MainActor (where ModelContext lives)
     let descriptor = FetchDescriptor<EpisodeDownloadModel>()
@@ -1034,7 +1023,7 @@ final class LibraryViewModel {
       return
     }
 
-    let podcasts = podcastInfoModelList.map { $0.podcastInfo(with: $0.latestEpisodes(5)) }
+    let podcasts = shows.map { $0.podcastInfo(with: $0.latestEpisodes(5)) }
 
     // 2. Perform heavy processing in background
     let delimiter = Self.episodeKeyDelimiter

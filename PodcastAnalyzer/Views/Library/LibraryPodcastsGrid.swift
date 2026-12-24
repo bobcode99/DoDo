@@ -14,7 +14,6 @@ struct LibraryPodcastsGrid: View {
   let podcastModelByID: [PodcastInfoModel.ID: PodcastInfoModel]
   let modelContext: ModelContext
   let onError: (String) -> Void
-  let onUnsubscribed: () -> Void
 
   @Environment(\.libraryGridColumns) private var gridColumns
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -53,8 +52,7 @@ struct LibraryPodcastsGrid: View {
               .podcastContextMenu(
                 podcast: model,
                 modelContext: modelContext,
-                onError: onError,
-                onUnsubscribed: onUnsubscribed
+                onError: onError
               )
             }
           }

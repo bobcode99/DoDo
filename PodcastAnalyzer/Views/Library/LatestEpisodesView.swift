@@ -28,20 +28,20 @@ struct LatestEpisodesView: View {
             showArtwork: showEpisodeArtwork,
             onToggleStar: {
               LibraryEpisodeActions.toggleStar(episode, episodeModels: &episodeModels, context: modelContext, createIfMissing: true)
-              viewModel.setModelContext(modelContext)
+              Task { await viewModel.refreshLatestEpisodes() }
             },
             onDownload: { LibraryEpisodeActions.downloadEpisode(episode) },
             onDeleteRequested: { episodeToDelete = episode },
             onTogglePlayed: {
               LibraryEpisodeActions.togglePlayed(episode, episodeModels: &episodeModels, context: modelContext, createIfMissing: true)
-              viewModel.setModelContext(modelContext)
+              Task { await viewModel.refreshLatestEpisodes() }
             }
           )
           .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
         }
         .listStyle(.plain)
         .refreshable {
-          viewModel.setModelContext(modelContext)
+          await viewModel.refreshAllPodcasts()
         }
       }
     }
@@ -53,11 +53,18 @@ struct LatestEpisodesView: View {
     .onAppear {
       viewModel.setModelContext(modelContext)
       episodeModels = LibraryEpisodeActions.batchFetchEpisodeModels(from: modelContext)
+      Task { await viewModel.refreshLatestEpisodesIfNeeded() }
+    }
+    .task {
+      // LibraryView's own observer stops while this page covers it.
+      for await _ in NotificationCenter.default.notifications(named: .podcastSyncCompleted) {
+        await viewModel.refreshLatestEpisodes()
+      }
     }
     .confirmationDialog("Delete Download", item: $episodeToDelete, titleVisibility: .visible) { episode in
       Button("Delete", role: .destructive) {
         LibraryEpisodeActions.deleteDownload(episode, episodeModels: episodeModels, context: modelContext)
-        viewModel.setModelContext(modelContext)
+        Task { await viewModel.refreshLatestEpisodes() }
       }
       Button("Cancel", role: .cancel) {}
     } message: { _ in

@@ -20,6 +20,13 @@ struct MacLibraryPodcastsView: View {
     order: .reverse
   ) private var subscribedPodcasts: [PodcastInfoModel]
 
+  private var podcasts: [PodcastInfoModel] {
+    subscribedPodcasts.sorted {
+      PodcastRecencyOrder.isOrderedBefore(
+        $0.latestEpisodeDate, $0.title, $1.latestEpisodeDate, $1.title)
+    }
+  }
+
   private let columns = [
     GridItem(.adaptive(minimum: 150, maximum: 180), spacing: 16)
   ]
@@ -27,7 +34,7 @@ struct MacLibraryPodcastsView: View {
   var body: some View {
     ScrollView {
       LazyVGrid(columns: columns, spacing: 20) {
-        ForEach(viewModel.podcastsSortedByLatestEpisode) { podcast in
+        ForEach(podcasts) { podcast in
           NavigationLink(value: PodcastBrowseRoute(podcastModel: podcast)) {
             MacPodcastGridCell(podcast: podcast)
           }
@@ -38,7 +45,7 @@ struct MacLibraryPodcastsView: View {
       .padding(24)
     }
     .overlay {
-      if viewModel.podcastsSortedByLatestEpisode.isEmpty {
+      if subscribedPodcasts.isEmpty {
         ContentUnavailableView(
           "No Subscriptions",
           systemImage: "square.stack.3d.up",
@@ -62,10 +69,6 @@ struct MacLibraryPodcastsView: View {
     }
     .onAppear {
       viewModel.setModelContext(modelContext)
-      viewModel.setPodcasts(subscribedPodcasts)
-    }
-    .onChange(of: subscribedPodcasts) { _, newPodcasts in
-      viewModel.setPodcasts(newPodcasts)
     }
   }
 }

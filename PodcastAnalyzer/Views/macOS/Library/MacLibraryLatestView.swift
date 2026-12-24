@@ -14,15 +14,6 @@ struct MacLibraryLatestView: View {
   @Environment(\.modelContext) private var modelContext
   @State private var episodeModels: [String: EpisodeDownloadModel] = [:]
 
-  // Latest Episodes derives its rows from the subscribed podcasts' episode
-  // arrays. Without injecting them via @Query → setPodcasts, the view model's
-  // podcastInfoModelList stays empty and the list renders the empty state.
-  @Query(
-    filter: #Predicate<PodcastInfoModel> { $0.isSubscribed },
-    sort: \.lastUpdated,
-    order: .reverse
-  ) private var subscribedPodcasts: [PodcastInfoModel]
-
   var body: some View {
     MacLibraryEpisodeListView(
       episodes: viewModel.latestEpisodes,
@@ -33,17 +24,19 @@ struct MacLibraryLatestView: View {
       modelContext: modelContext,
       episodeModels: $episodeModels,
       onChange: {
-        viewModel.refreshData()
+        Task { await viewModel.refreshLatestEpisodes() }
       }
     )
     .navigationTitle("Latest Episodes")
     .onAppear {
       viewModel.setModelContext(modelContext)
-      viewModel.setPodcasts(subscribedPodcasts)
       episodeModels = LibraryEpisodeActions.batchFetchEpisodeModels(from: modelContext)
+      Task { await viewModel.refreshLatestEpisodesIfNeeded() }
     }
-    .onChange(of: subscribedPodcasts) { _, newPodcasts in
-      viewModel.setPodcasts(newPodcasts)
+    .task {
+      for await _ in NotificationCenter.default.notifications(named: .podcastSyncCompleted) {
+        await viewModel.refreshLatestEpisodes()
+      }
     }
   }
 }

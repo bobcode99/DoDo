@@ -76,8 +76,7 @@ struct LibraryView: View {
             sortedPodcasts: sortedPodcasts,
             podcastModelByID: podcastModelByID,
             modelContext: modelContext,
-            onError: { errorMessage = $0 },
-            onUnsubscribed: { viewModel.setModelContext(modelContext) }
+            onError: { errorMessage = $0 }
           )
           .padding(.horizontal, 16)
         }
@@ -296,7 +295,7 @@ struct LibraryView: View {
     guard currentSignature != lastProcessedSignature else { return }
     lastProcessedSignature = currentSignature
     podcastModelByID = Dictionary(uniqueKeysWithValues: podcasts.map { ($0.id, $0) })
-    viewModel.setPodcasts(podcasts)
+    Task { await viewModel.refreshLatestEpisodesIfNeeded() }
 
     // Build grid items, reusing the cached item whenever a podcast's
     // (id, lastUpdated) signature is unchanged. `PodcastGridItem(from:)` decodes

@@ -24,6 +24,17 @@ import Testing
     return row
   }
 
+  private func feed(_ episodes: [String]) -> PodcastInfo {
+    PodcastInfo(
+      title: show, description: nil,
+      episodes: episodes.enumerated().map { index, title in
+        PodcastEpisodeInfo(
+          title: title, pubDate: Date(timeIntervalSince1970: Double(episodes.count - index) * 86_400),
+          audioURL: "https://example.com/\(title).mp3", guid: title)
+      },
+      rssUrl: "https://example.com/\(show).xml", imageURL: "https://example.com/a.jpg", language: "zh-tw")
+  }
+
   @Test("A change to an episode already in the list reaches its row")
   func changedEpisodeIsReloaded() async throws {
     let row = addRow("One", starred: true)
@@ -36,5 +47,24 @@ import Testing
     try context.save()
     await viewModel.refreshSavedEpisodes()
     #expect(viewModel.savedEpisodes.map(\.isCompleted) == [true])
+  }
+
+  @Test("A new episode reaches Latest when the set of shows is unchanged")
+  func latestPicksUpANewEpisode() async throws {
+    let podcast = context.insertPodcast(feed(["One"]))
+    try context.save()
+    viewModel.setModelContext(context)
+    await viewModel.refreshLatestEpisodesIfNeeded()
+    #expect(viewModel.latestEpisodes.map(\.episodeInfo.title) == ["One"])
+
+    _ = try podcast.mergeFeed(feed(["Two", "One"]), preservedKeys: [])
+    try context.save()
+    await viewModel.refreshLatestEpisodesIfNeeded()
+    #expect(viewModel.latestEpisodes.map(\.episodeInfo.title) == ["Two", "One"])
+
+    podcast.isSubscribed = false
+    try context.save()
+    await viewModel.refreshLatestEpisodesIfNeeded()
+    #expect(viewModel.latestEpisodes.isEmpty)
   }
 }
