@@ -17,6 +17,294 @@
         }
       }
     },
+    "%@, from %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@的《%1$@》"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@的《%1$@》"
+          }
+        }
+      }
+    },
+    "A show in your library already uses this address." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "资料库里已有节目使用此链接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料庫裡已有節目使用這個網址。"
+          }
+        }
+      }
+    },
+    "Can't Update" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法更新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法更新"
+          }
+        }
+      }
+    },
+    "Can't update since %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自 %@ 起无法更新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自 %@ 起無法更新"
+          }
+        }
+      }
+    },
+    "Change" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改"
+          }
+        }
+      }
+    },
+    "Change Feed URL" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改 RSS 链接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改 RSS 網址"
+          }
+        }
+      }
+    },
+    "Change Feed URL…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改 RSS 链接…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改 RSS 網址…"
+          }
+        }
+      }
+    },
+    "Couldn't Change Feed URL" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法更改 RSS 链接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法更改 RSS 網址"
+          }
+        }
+      }
+    },
+    "No podcast feed loaded from this address." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法从此链接加载播客。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法從這個網址載入 Podcast。"
+          }
+        }
+      }
+    },
+    "Nothing is playing." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前没有播放任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前沒有播放任何內容。"
+          }
+        }
+      }
+    },
+    "Nothing Playing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有正在播放的内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有播放中的內容"
+          }
+        }
+      }
+    },
+    "Paste this show's new RSS address. Your episodes and settings stay." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴此节目的新 RSS 链接。单集和设置都会保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼上這個節目的新 RSS 網址。單集和設定都會保留。"
+          }
+        }
+      }
+    },
+    "Shows the current podcast episode with playback controls" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示当前的播客单集和播放控制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示目前的 Podcast 單集和播放控制"
+          }
+        }
+      }
+    },
+    "The publisher removed this feed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发布者已移除此 RSS 订阅源。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "發布者已移除這個 RSS 訂閱來源。"
+          }
+        }
+      }
+    },
+    "The server isn't responding." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器没有响应。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器沒有回應。"
+          }
+        }
+      }
+    },
+    "These shows have failed to update for at least 3 days. Open a show to try again or change its feed URL." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些节目已至少 3 天无法更新。打开节目即可重试或更改 RSS 链接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些節目已至少 3 天無法更新。打開節目即可重試或更改 RSS 網址。"
+          }
+        }
+      }
+    },
+    "This address no longer returns a podcast feed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此链接已不再提供播客内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個網址已不再提供 Podcast 內容。"
+          }
+        }
+      }
+    },
+    "What's Playing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在播放什么"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在播放什麼"
+          }
+        }
+      }
+    },
     "—" : {
       "comment" : "A placeholder for a missing value.",
       "isCommentAutoGenerated" : true,
@@ -13732,22 +14020,6 @@
         }
       }
     },
-    "Per-podcast settings (Always / Never / Use Global) are in each podcast's context menu. Cache limit caps total auto-downloaded episodes; 0 = unlimited." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每个播客的设置（始终／从不／使用全局）在各播客的快捷菜单中。缓存上限限制自动下载单集的总数；0 = 不限。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每個 Podcast 的設定（一律／永不／使用全域）在各 Podcast 的快捷選單中。快取上限限制自動下載單集的總數；0 = 不限。"
-          }
-        }
-      }
-    },
     "Permission required" : {
       "localizations" : {
         "zh-Hans" : {
@@ -20192,6 +20464,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "標題"
+          }
+        }
+      }
+    },
+    "To change this for one show, choose Show Settings in its context menu. The cache limit caps how many auto-downloaded episodes are kept." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要单独更改某个节目，请在其快捷菜单中选择“节目设置”。缓存上限限制保留的自动下载单集总数。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要單獨更改某個節目，請在其快捷選單中選擇「節目設定」。快取上限限制保留的自動下載單集總數。"
           }
         }
       }
