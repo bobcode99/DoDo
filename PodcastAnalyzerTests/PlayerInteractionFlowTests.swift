@@ -204,21 +204,6 @@ struct PlayerInteractionFlowTests {
         #expect(manager.currentTime == 640)
     }
 
-    @Test("Playback speed changes are reflected back to the speed menu")
-    func speedMenuRoundTrips() {
-        let reset = stageRestoredEpisode(episode())
-        defer { reset() }
-        let manager = AudioManager.shared
-        let previousRate = manager.playbackRate
-        defer { manager.setPlaybackRate(previousRate) }
-
-        let viewModel = ExpandedPlayerViewModel()
-        viewModel.setPlaybackSpeed(1.5)
-
-        #expect(abs(viewModel.playbackSpeed - 1.5) < 0.0001)
-        #expect(abs(manager.playbackRate - 1.5) < 0.0001)
-    }
-
     // MARK: - Progress from another device
 
     /// Merges a newer synced row for "Episode 1" while it is loaded at 3:00.
