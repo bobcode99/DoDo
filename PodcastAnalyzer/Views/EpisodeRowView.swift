@@ -494,7 +494,7 @@ private struct EpisodeRowPlayingIndicator: View {
         .foregroundStyle(.white)
         .padding(4)
         // The monochrome default would put the white glyph on white glass.
-        .glassEffect(.regular.tint(accent ?? .blue), in: .rect(cornerRadius: 4))
+        .glassEffect(.regular.tint(accent ?? .black), in: .rect(cornerRadius: 4))
         .padding(4)
     }
   }
