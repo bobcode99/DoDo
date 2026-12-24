@@ -12,7 +12,7 @@ import SwiftData
 /// episode records are keyed by the show's title.
 nonisolated struct ShowTitleTakenError: LocalizedError {
   var errorDescription: String? {
-    String(localized: "A different show with the same name is already in your library.")
+    String.appLocalizedNonisolated("A different show with the same name is already in your library.")
   }
 }
 

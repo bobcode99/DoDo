@@ -6,9 +6,6 @@
 //  Supports OpenAI, Claude, Gemini, Groq, Grok, LMStudio, Ollama, and Shortcuts integration
 //
 
-// swiftlint:disable file_length
-// TODO: split per-provider request building and the Shortcuts path into
-// their own files; until then this file and type exceed the size limits.
 
 import Foundation
 import OSLog
@@ -243,26 +240,21 @@ final class CloudAIService {
     ) async throws -> CloudAnalysisResult {
         let (provider, apiKey, model) = try selectedProviderConfig()
 
-        // Always sentence-based for AI analysis to minimise prompt tokens.
-        let analyzeFormat: TranscriptFormatForAI = .sentenceBased
-        let formattedTranscript = analyzeFormat.formatTranscript(transcript)
-        logger.info("Analyze using forced \(analyzeFormat.rawValue) format")
+        let (systemPrompt, userPrompt) = buildPrompt(
+            type: analysisType,
+            transcript: transcript,
+            episodeTitle: episodeTitle,
+            podcastTitle: podcastTitle,
+            podcastLanguage: podcastLanguage,
+            formatHint: formatHint,
+            speakerBlock: speakerBlock
+        )
 
         // Handle Apple PCC via Shortcuts
         if provider == .applePCC {
             // A shortcut takes one text, so send what the others get, joined.
-            let (system, user) = buildPrompt(
-                type: analysisType,
-                transcript: transcript,
-                episodeTitle: episodeTitle,
-                podcastTitle: podcastTitle,
-                podcastLanguage: podcastLanguage,
-                formatHint: formatHint,
-                speakerBlock: speakerBlock,
-                transcriptFormatOverride: analyzeFormat
-            )
             let result = try await analyzeWithShortcuts(
-                prompt: "\(system)\n\n\(user)",
+                prompt: "\(systemPrompt)\n\n\(userPrompt)",
                 analysisType: analysisType,
                 progressCallback: progressCallback
             )
@@ -279,23 +271,6 @@ final class CloudAIService {
         let languageInstruction = settings.analysisLanguage.getLanguageInstruction(
             podcastLanguage: podcastLanguage, customLanguageName: settings.customAnalysisLanguageName)
         logger.info("Streaming Analysis Request - Provider: \(provider.displayName), Type: \(analysisType.rawValue), Language setting: \(self.settings.analysisLanguage.rawValue), Instruction: \(languageInstruction.isEmpty ? "None" : languageInstruction)")
-
-        let systemPrompt = buildSystemPrompt(
-            for: analysisType,
-            podcastLanguage: podcastLanguage,
-            formatHint: formatHint,
-            speakerBlock: speakerBlock,
-            transcriptFormatOverride: analyzeFormat
-        )
-        let userPrompt = buildUserPrompt(
-            transcript: formattedTranscript,
-            episodeTitle: episodeTitle,
-            podcastTitle: podcastTitle,
-            analysisType: analysisType,
-            formatHint: formatHint,
-            speakerBlock: speakerBlock,
-            transcriptFormatOverride: analyzeFormat
-        )
 
         progressCallback?(String(format: String.appLocalized("Connecting to %@..."), provider.displayName), 0.15)
         let generating = String.appLocalized("Generating response...")

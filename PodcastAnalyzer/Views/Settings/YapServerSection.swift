@@ -134,7 +134,7 @@ struct YapServerSection: View {
                     defaultBackend: result.defaultBackend
                 )
             } catch {
-                testState = .failure((error as? YapError)?.message ?? error.localizedDescription)
+                testState = .failure(error.localizedDescription)
             }
         }
     }

@@ -60,7 +60,9 @@ nonisolated struct LMStudioClient: AIProviderClient {
         guard httpResponse.statusCode == 200 else {
             throw CloudAIError.apiError(
                 statusCode: httpResponse.statusCode,
-                message: String(format: String.appLocalizedNonisolated("%@ returned HTTP %lld from %@."), "LM Studio", httpResponse.statusCode, "/api/v1/models")
+                message: String(
+                    format: String.appLocalizedNonisolated("%@ returned HTTP %lld from %@."),
+                    "LM Studio", httpResponse.statusCode, "/api/v1/models")
             )
         }
 

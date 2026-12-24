@@ -201,7 +201,7 @@ class AudioManager: NSObject {
   /// explicit one moves there and plays.
   func play(
     episode: PlaybackEpisode, audioURL: String, startTime: TimeInterval? = nil,
-    imageURL: String? = nil, useDefaultSpeed: Bool? = nil
+    imageURL: String? = nil
   ) {
     if currentEpisode?.id == episode.id {
       if let startTime {
@@ -228,9 +228,7 @@ class AudioManager: NSObject {
       }
     }
 
-    load(
-      episode: episode, audioURL: audioURL, startTime: startTime,
-      imageURL: imageURL, useDefaultSpeed: useDefaultSpeed)
+    load(episode: episode, audioURL: audioURL, startTime: startTime, imageURL: imageURL)
   }
 
   /// For a command that only ever means "play": a playing episode is left alone.

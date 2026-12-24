@@ -354,6 +354,23 @@
         }
       }
     },
+    "Ask Question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提问"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提問"
+          }
+        }
+      }
+    },
     "Asks the server to skip thinking, so reasoning models answer directly. No effect on models without a thinking mode." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -839,6 +856,23 @@
         }
       }
     },
+    "Entities" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实体"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "實體"
+          }
+        }
+      }
+    },
     "Export ready" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -954,6 +988,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在整理結果⋯"
+          }
+        }
+      }
+    },
+    "Full Analysis" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整分析"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整分析"
           }
         }
       }
@@ -1518,6 +1569,23 @@
         }
       }
     },
+    "No episode is currently playing." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前没有正在播放的单集。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前沒有正在播放的單集。"
+          }
+        }
+      }
+    },
     "No internet connection. Reconnect and retry." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1615,6 +1683,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "逐字稿中找不到任何字幕內容。"
+          }
+        }
+      }
+    },
+    "No transcript available for this episode." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这集没有逐字稿。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這集沒有逐字稿。"
           }
         }
       }
@@ -2278,6 +2363,40 @@
         }
       }
     },
+    "Skip backward in the current episode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在当前单集中向后跳转"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在目前單集中向後跳轉"
+          }
+        }
+      }
+    },
+    "Skip forward in the current episode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在当前单集中向前跳转"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在目前單集中向前跳轉"
+          }
+        }
+      }
+    },
     "Skipping settings for “%@” — podcast not in library." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2376,6 +2495,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這看起來不是 JSON。請貼上模型的回覆，其中應包含 { … } 物件。"
+          }
+        }
+      }
+    },
+    "That podcast has no episode to play." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个节目没有可播放的单集。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個節目沒有可播放的單集。"
+          }
+        }
+      }
+    },
+    "That podcast is no longer in your library." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "资料库里已经没有这个节目。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料庫裡已經沒有這個節目。"
           }
         }
       }
@@ -2595,6 +2748,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "yap 伺服器網址無效。請檢查「設定 > 逐字稿 > Yap Server」。"
+          }
+        }
+      }
+    },
+    "There is no episode to resume yet." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前还没有可以继续播放的单集。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前還沒有可以繼續播放的單集。"
           }
         }
       }
@@ -2864,6 +3034,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yap 伺服器錯誤：%@"
+          }
+        }
+      }
+    },
+    "Your library isn't available. Open DoDo and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法访问你的资料库。请打开 DoDo 后再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法使用你的資料庫。請打開 DoDo 後再試一次。"
           }
         }
       }
@@ -20562,24 +20749,6 @@
         }
       }
     },
-    "Skip backward 15 seconds in the current episode" : {
-      "comment" : "Intent description for skipping backward 15 seconds in the current episode.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在当前节目中后退 15 秒"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在目前集數中後退 15 秒"
-          }
-        }
-      }
-    },
     "Skip Controls" : {
       "localizations" : {
         "zh-Hans" : {
@@ -20682,24 +20851,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "快轉 %lld 秒"
-          }
-        }
-      }
-    },
-    "Skip forward 15 seconds in the current episode" : {
-      "comment" : "Intent description for skipping forward 15 seconds in the current episode.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在当前节目中前进 15 秒"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在目前集數中前進 15 秒"
           }
         }
       }

@@ -112,9 +112,12 @@ final class WatchSessionManager: NSObject {
     library.saved.contains { WatchPlayableEpisode(playbackEpisode: $0).progressKey == episode.progressKey }
   }
 
+  /// Reads the clock, so a phone that stopped reporting stops counting.
+  var phoneIsPlaying: Bool { nowPlaying?.isLive() == true }
+
   var watchIsSource: Bool {
     let player = WatchAudioPlayer.shared
-    return player.episode != nil && (player.isPlaying || nowPlaying?.isPlaying != true)
+    return player.episode != nil && (player.isPlaying || !phoneIsPlaying)
   }
 
   func report(_ status: WatchStatus) {
@@ -151,15 +154,19 @@ final class WatchSessionManager: NSObject {
     // The watch face follows the phone unless the watch is playing its own
     // episode, which publishes its own state (WatchAudioPlayer).
     guard !WatchAudioPlayer.shared.isPlaying else { return }
+    let isLive = snapshot.isLive()
+    // The payload carries no playback rate, so the span assumes 1x.
     let next = WatchComplicationState(
       episodeTitle: snapshot.episodeTitle,
       podcastTitle: snapshot.podcastTitle,
       progress: snapshot.progress,
-      isPlaying: snapshot.isPlaying
+      isPlaying: isLive,
+      playingSpan: isLive
+        ? WatchComplicationState.span(
+          position: snapshot.currentTime, duration: snapshot.duration, at: snapshot.lastUpdated)
+        : nil
     )
-    let previous = WatchComplicationStore.read()
-    guard previous.episodeTitle != next.episodeTitle || previous.isPlaying != next.isPlaying
-    else { return }
+    guard next.needsReload(replacing: WatchComplicationStore.read()) else { return }
     WatchComplicationStore.write(next)
     WidgetCenter.shared.reloadTimelines(ofKind: WatchComplicationStore.widgetKind)
   }

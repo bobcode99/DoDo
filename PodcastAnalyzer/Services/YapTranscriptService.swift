@@ -16,27 +16,14 @@ enum YapError: LocalizedError {
     case serverError(String)
     case emptyTranscript
 
-    /// English, for logs. Screens show `message`.
     var errorDescription: String? {
         switch self {
         case .invalidServerURL:
-            "The yap server URL is invalid. Check Settings > Transcript > Yap Server."
+            .appLocalizedNonisolated("The yap server URL is invalid. Check Settings > Transcript > Yap Server.")
         case .serverError(let message):
-            "Yap server error: \(message)"
+            String(format: .appLocalizedNonisolated("Yap server error: %@"), message)
         case .emptyTranscript:
-            "The yap server returned an empty transcript."
-        }
-    }
-
-    /// In the app's language, which only the main actor can read.
-    @MainActor var message: String {
-        switch self {
-        case .invalidServerURL:
-            .appLocalized("The yap server URL is invalid. Check Settings > Transcript > Yap Server.")
-        case .serverError(let message):
-            String(format: .appLocalized("Yap server error: %@"), message)
-        case .emptyTranscript:
-            .appLocalized("The yap server returned an empty transcript.")
+            .appLocalizedNonisolated("The yap server returned an empty transcript.")
         }
     }
 }

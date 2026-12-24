@@ -452,6 +452,6 @@ extension TranscriptManager {
         return String(format: .appLocalized("Network error: %@"), urlError.localizedDescription)
       }
     }
-    return (error as? YapError)?.message ?? error.localizedDescription
+    return error.localizedDescription
   }
 }

@@ -461,9 +461,8 @@ final class WatchAudioPlayer {
     }
   }
 
-  /// Pushed to the watch face. Only on episode/play-state changes rather than
-  /// every tick — complication reloads are a scarce budget on watchOS, and the
-  /// progress bar at this size cannot show a second of movement anyway.
+  /// Pushed to the watch face. Not on every tick — complication reloads are a
+  /// scarce budget on watchOS, and the face advances a playing ring by itself.
   private func publishComplicationState() {
     let next =
       episode.map {
@@ -471,13 +470,15 @@ final class WatchAudioPlayer {
           episodeTitle: $0.title,
           podcastTitle: $0.podcastTitle,
           progress: progress,
-          isPlaying: isPlaying
+          isPlaying: isPlaying,
+          playingSpan: isPlaying
+            ? WatchComplicationState.span(
+              position: currentTime, duration: duration, rate: Double(rate), at: .now)
+            : nil
         )
       } ?? .empty
 
-    let previous = WatchComplicationStore.read()
-    guard previous.episodeTitle != next.episodeTitle || previous.isPlaying != next.isPlaying
-    else { return }
+    guard next.needsReload(replacing: WatchComplicationStore.read()) else { return }
 
     WatchComplicationStore.write(next)
     WidgetCenter.shared.reloadTimelines(ofKind: WatchComplicationStore.widgetKind)

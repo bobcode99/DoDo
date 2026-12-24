@@ -293,20 +293,23 @@ struct MediumWidgetView: View {
 
           Spacer(minLength: 6)
 
-          progressBar(data.progress)
+          HStack(spacing: 6) {
+            progressBar(data.progress)
 
-          HStack(spacing: 0) {
-            Text(.seconds(max(data.duration - data.currentTime, 0)),
-                 format: .units(allowed: [.hours, .minutes], width: .abbreviated))
+            Text("\(Duration.seconds(max(data.duration - data.currentTime, 0)), format: .units(allowed: [.hours, .minutes], width: .abbreviated)) left")
               .font(.caption2)
               .monospacedDigit()
               .foregroundStyle(.white.opacity(0.75))
               .lineLimit(1)
-
-            Spacer(minLength: 4)
-
-            controls(isPlaying: data.isPlaying)
+              .fixedSize()
           }
+
+          // The buttons' 44 pt targets reach past their 36 pt circles without
+          // taking more height, which the smallest widget doesn't have.
+          controls(isPlaying: data.isPlaying)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.vertical, -4)
+            .padding(.top, 2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
       }
@@ -331,13 +334,11 @@ struct MediumWidgetView: View {
             .frame(width: geo.size.width * progress)
         }
       }
-      .padding(.top, 4)
-      .padding(.bottom, 2)
       .accessibilityHidden(true)
   }
 
   private func controls(isPlaying: Bool) -> some View {
-    HStack(spacing: 2) {
+    HStack(spacing: 0) {
       Button(intent: SkipBackwardIntent()) {
         controlSymbol("gobackward", size: 15)
       }
@@ -369,7 +370,7 @@ struct MediumWidgetView: View {
     Image(systemName: name)
       .font(.system(size: size, weight: .semibold))
       .foregroundStyle(.white)
-      .frame(width: 32, height: 36)
+      .frame(width: 40, height: 44)
   }
 
   private func playPauseSymbol(_ name: String) -> some View {
@@ -378,6 +379,7 @@ struct MediumWidgetView: View {
       .foregroundStyle(.black)
       .frame(width: 36, height: 36)
       .background(.white, in: .circle)
+      .frame(width: 44, height: 44)
   }
 
   @ViewBuilder

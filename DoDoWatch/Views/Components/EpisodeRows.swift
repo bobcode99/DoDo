@@ -17,7 +17,10 @@ struct EpisodeRows: View {
     self.style = style
     self.showsArtwork = showsArtwork
     let keys = episodes.map(\.progressKey)
-    _progress = Query(filter: #Predicate<PlaybackProgressModel> { keys.contains($0.id) })
+    // Newest first: the first of any duplicate rows is the one kept below.
+    _progress = Query(
+      filter: #Predicate<PlaybackProgressModel> { keys.contains($0.id) },
+      sort: \.updatedAt, order: .reverse)
   }
 
   var body: some View {

@@ -31,15 +31,7 @@ class PodcastImportManager {
         let failedPodcasts: [String]
     }
 
-    private init() {
-        // Modern Swift 6 approach: Task-based notification observation
-        Task {
-            for await notification in NotificationCenter.default.notifications(named: .importPodcastsRequested) {
-                guard let rssURLs = notification.userInfo?["rssURLs"] as? [String] else { continue }
-                await self.importPodcasts(from: rssURLs)
-            }
-        }
-    }
+    private init() {}
 
     func setModelContext(_ context: ModelContext) {
         self.modelContext = context
@@ -47,6 +39,15 @@ class PodcastImportManager {
 
     func setModelContainer(_ container: ModelContainer) {
         self.modelContext = container.mainContext
+    }
+
+    /// Shortcuts entry point. An intent can run before any view has appeared, so
+    /// it brings the container; the import sheet shows whenever a view does.
+    /// Returns at once, as a long list outlasts an intent's time limit.
+    @discardableResult
+    func startImport(_ rssURLs: [String], into container: ModelContainer) -> Task<Void, Never> {
+        setModelContainer(container)
+        return Task { await importPodcasts(from: rssURLs) }
     }
 
     func importPodcasts(from rssURLs: [String]) async {

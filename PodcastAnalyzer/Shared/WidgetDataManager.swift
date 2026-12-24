@@ -22,19 +22,8 @@ private typealias WidgetImage = NSImage
 
 // MARK: - Widget Data Manager
 
-/// Manages reading/writing widget data via App Group UserDefaults
-nonisolated enum WidgetDataManager {
-  /// App Group identifier - must match the App Group configured in Xcode
-  static let appGroupIdentifier = "group.com.jn.PodcastAnalyzer"
-
-  /// Key for storing playback data in UserDefaults
-  private static let playbackDataKey = "widgetPlaybackData"
-
-  /// Shared UserDefaults for App Group
-  static var sharedDefaults: UserDefaults? {
-    UserDefaults(suiteName: appGroupIdentifier)
-  }
-
+/// The app's side: writing. Reading is shared with the widget, in SharedCore.
+nonisolated extension WidgetDataManager {
   /// Write playback data to shared UserDefaults (called from main app)
   static func writePlaybackData(_ data: WidgetPlaybackData) {
     guard let defaults = sharedDefaults else { return }
@@ -49,43 +38,12 @@ nonisolated enum WidgetDataManager {
     }
   }
 
-  /// Read playback data from shared UserDefaults (called from widget)
-  static func readPlaybackData() -> WidgetPlaybackData? {
-    guard let defaults = sharedDefaults,
-          let data = defaults.data(forKey: playbackDataKey) else {
-      return nil
-    }
-
-    do {
-      return try JSONDecoder().decode(WidgetPlaybackData.self, from: data)
-    } catch {
-      return nil
-    }
-  }
-
   /// Clear playback data (called when playback stops)
   static func clearPlaybackData() {
     sharedDefaults?.removeObject(forKey: playbackDataKey)
   }
 
   // MARK: - Artwork Image File (shared container)
-
-  /// URL for the shared App Group container directory
-  private static var sharedContainerURL: URL? {
-    FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier)
-  }
-
-  /// File URL for the cached widget artwork image
-  static var artworkFileURL: URL? {
-    sharedContainerURL?.appending(path: "widget_artwork.jpg")
-  }
-
-  /// The `imageURL` whose artwork the shared file currently holds. The widget
-  /// draws the file only when this matches its entry's `imageURL`. It used to
-  /// draw whatever file was there, so while a download was in flight — or
-  /// after it failed, or for an episode with no artwork — the widget paired
-  /// the new episode's title with the previous show's cover.
-  static let artworkSourceKey = "widgetArtworkSourceURL"
 
   @MainActor private static var pendingArtworkURL: String?
 

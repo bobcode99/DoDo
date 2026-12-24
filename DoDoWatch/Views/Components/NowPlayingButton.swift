@@ -6,7 +6,7 @@ struct NowPlayingButton: View {
   @State private var session = WatchSessionManager.shared
 
   private var isPlaying: Bool {
-    player.isPlaying || session.nowPlaying?.isPlaying == true
+    player.isPlaying || session.phoneIsPlaying
   }
 
   private var progress: Double {

@@ -17,7 +17,7 @@ struct PlayerScreen: View {
   @State private var systemPlayerLatched = false
 
   private var dodoIsPlaying: Bool {
-    player.isPlaying || session.nowPlaying?.isPlaying == true
+    player.isPlaying || session.phoneIsPlaying
   }
 
   var body: some View {
