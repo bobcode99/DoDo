@@ -5846,13 +5846,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已在 Apple Podcasts 中关注节目？\n安装快捷指令，然后导入您的节目。"
+            "value" : "已在 Apple Podcasts 中关注节目？\n安装快捷指令，然后导入你的节目。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已在 Apple Podcasts 追蹤節目？\n安裝捷徑，然後匯入您的節目。"
+            "value" : "已在 Apple Podcasts 追蹤節目？\n安裝捷徑，然後匯入你的節目。"
           }
         }
       }
@@ -6227,13 +6227,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Speech 无需设置即可在设备端生成逐字稿。如需更快、更高质量的逐字稿，请将 DoDo 指向您网络上的 Yap 服务器。"
+            "value" : "Apple Speech 无需设置即可在设备端生成逐字稿。如需更快、更高质量的逐字稿，请将 DoDo 指向你网络上的 Yap 服务器。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Speech 無需設定即可在裝置端產生逐字稿。如需更快、更高品質的逐字稿，請將 DoDo 指向您網路上的 Yap 伺服器。"
+            "value" : "Apple Speech 無需設定即可在裝置端產生逐字稿。如需更快、更高品質的逐字稿，請將 DoDo 指向你網路上的 Yap 伺服器。"
           }
         }
       }
@@ -6332,13 +6332,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "确定要删除此已下载的节目？您之后可以重新下载。"
+            "value" : "确定要删除此已下载的节目？你之后可以重新下载。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "確定要刪除此已下載的集數？您之後可以重新下載。"
+            "value" : "確定要刪除此已下載的集數？你之後可以重新下載。"
           }
         }
       }
@@ -6891,13 +6891,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "由提供商按 token 计费，从您自己的 API 密钥中扣款。"
+            "value" : "由提供商按 token 计费，从你自己的 API 密钥中扣款。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "由提供者按 token 計費，從您自己的 API 金鑰中扣款。"
+            "value" : "由提供者按 token 計費，從你自己的 API 金鑰中扣款。"
           }
         }
       }
@@ -7399,7 +7399,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選擇應用程式介面的語言。「系統預設」會跟隨您裝置的語言。"
+            "value" : "選擇應用程式介面的語言。「系統預設」會跟隨你裝置的語言。"
           }
         }
       }
@@ -7561,13 +7561,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "清除下载项目和逐字稿将释放存储空间，但不影响您关注的节目。"
+            "value" : "清除下载项目和逐字稿将释放存储空间，但不影响你关注的节目。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "清除下載項目和逐字稿將釋放儲存空間，但不影響您追蹤的節目。"
+            "value" : "清除下載項目和逐字稿將釋放儲存空間，但不影響你追蹤的節目。"
           }
         }
       }
@@ -7577,13 +7577,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "清除下载项目和逐字稿将释放存储空间，但不影响您关注的节目。"
+            "value" : "清除下载项目和逐字稿将释放存储空间，但不影响你关注的节目。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "清除下載項目和逐字稿將釋放儲存空間，但不影響您追蹤的節目。"
+            "value" : "清除下載項目和逐字稿將釋放儲存空間，但不影響你追蹤的節目。"
           }
         }
       }
@@ -7701,13 +7701,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "云端 AI 用于完整的逐字稿分析。您需要提供自己的 API 密钥（BYOK）。"
+            "value" : "云端 AI 用于完整的逐字稿分析。你需要提供自己的 API 密钥（BYOK）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "雲端 AI 用於完整的逐字稿分析。您需要提供自己的 API 金鑰（BYOK）。"
+            "value" : "雲端 AI 用於完整的逐字稿分析。你需要提供自己的 API 金鑰（BYOK）。"
           }
         }
       }
@@ -10199,13 +10199,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "输入您的问题…"
+            "value" : "输入你的问题…"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "輸入您的問題…"
+            "value" : "輸入你的問題…"
           }
         }
       }
@@ -10569,13 +10569,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您加入队列的节目将显示于此"
+            "value" : "你加入队列的节目将显示于此"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您加入佇列的集數將顯示於此"
+            "value" : "你加入佇列的集數將顯示於此"
           }
         }
       }
@@ -10988,13 +10988,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在您离开时获取新剧集"
+            "value" : "在你离开时获取新剧集"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在您離開時獲取新集數"
+            "value" : "在你離開時獲取新集數"
           }
         }
       }
@@ -14053,13 +14053,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您关注的节目有新单集时会显示于此。"
+            "value" : "你关注的节目有新单集时会显示于此。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您追蹤的節目有新單集時會顯示於此。"
+            "value" : "你追蹤的節目有新單集時會顯示於此。"
           }
         }
       }
@@ -15362,13 +15362,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可选——您随时可以在「设置」中配置。滑动跳过。"
+            "value" : "可选——你随时可以在「设置」中配置。滑动跳过。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可選——您隨時可以在「設定」中調整。滑動跳過。"
+            "value" : "可選——你隨時可以在「設定」中調整。滑動跳過。"
           }
         }
       }
@@ -17403,13 +17403,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在从 iCloud 恢复您关注的节目…"
+            "value" : "正在从 iCloud 恢复你关注的节目…"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在從 iCloud 還原您追蹤的節目…"
+            "value" : "正在從 iCloud 還原你追蹤的節目…"
           }
         }
       }
@@ -17756,13 +17756,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通过快捷指令应用运行。费用取决于您搭建的快捷指令。"
+            "value" : "通过快捷指令应用运行。费用取决于你搭建的快捷指令。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "透過捷徑 App 執行。費用取決於您搭建的捷徑。"
+            "value" : "透過捷徑 App 執行。費用取決於你搭建的捷徑。"
           }
         }
       }
@@ -17929,13 +17929,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索并关注播客以建立您的资料库"
+            "value" : "搜索并关注播客以建立你的资料库"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜尋並追蹤 Podcast 以建立您的資料庫"
+            "value" : "搜尋並追蹤 Podcast 以建立你的資料庫"
           }
         }
       }
@@ -18251,13 +18251,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索您关注的播客和单集"
+            "value" : "搜索你关注的播客和单集"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜尋您追蹤的 Podcast 和單集"
+            "value" : "搜尋你追蹤的 Podcast 和單集"
           }
         }
       }
@@ -18699,13 +18699,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "快捷指令会调用您配置的快捷指令来处理 AI 请求。您可以在快捷指令中使用任何 AI 提供商（Apple Intelligence、ChatGPT、Gemini 等）。"
+            "value" : "快捷指令会调用你配置的快捷指令来处理 AI 请求。你可以在快捷指令中使用任何 AI 提供商（Apple Intelligence、ChatGPT、Gemini 等）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "捷徑會呼叫您設定的捷徑來處理 AI 請求。您可以在捷徑中使用任何 AI 提供者（Apple Intelligence、ChatGPT、Gemini 等）。"
+            "value" : "捷徑會呼叫你設定的捷徑來處理 AI 請求。你可以在捷徑中使用任何 AI 提供者（Apple Intelligence、ChatGPT、Gemini 等）。"
           }
         }
       }
@@ -19837,13 +19837,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开始收听节目以在此查看您的统计数据"
+            "value" : "开始收听节目以在此查看你的统计数据"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開始收聽集數以在此查看您的統計資料"
+            "value" : "開始收聽集數以在此查看你的統計資料"
           }
         }
       }
@@ -20364,13 +20364,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点按 **获取快捷指令** 以安装到您的设备。"
+            "value" : "点按 **获取快捷指令** 以安装到你的设备。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "點按 **取得捷徑** 以安裝到您的裝置。"
+            "value" : "點按 **取得捷徑** 以安裝到你的裝置。"
           }
         }
       }
@@ -20380,13 +20380,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点按 **ApplePodcast to Dodo** 以导入您的所有节目。"
+            "value" : "点按 **ApplePodcast to Dodo** 以导入你的所有节目。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "點按 **ApplePodcast to Dodo** 以匯入您的所有節目。"
+            "value" : "點按 **ApplePodcast to Dodo** 以匯入你的所有節目。"
           }
         }
       }
@@ -20500,13 +20500,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点击以翻译至您的默认语言。可在设置中更改默认值。"
+            "value" : "点击以翻译至你的默认语言。可在设置中更改默认值。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "點選以翻譯至您的預設語言。可在設定中更改預設值。"
+            "value" : "點選以翻譯至你的預設語言。可在設定中更改預設值。"
           }
         }
       }
@@ -21026,13 +21026,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这将删除所有 AI 生成的分析数据。您可以稍后重新生成。"
+            "value" : "这将删除所有 AI 生成的分析数据。你可以稍后重新生成。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這將刪除所有 AI 生成的分析資料。您可以稍後重新產生。"
+            "value" : "這將刪除所有 AI 生成的分析資料。你可以稍後重新產生。"
           }
         }
       }
@@ -21058,13 +21058,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这将删除所有已下载的节目。您可以稍后重新下载。"
+            "value" : "这将删除所有已下载的节目。你可以稍后重新下载。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這將刪除所有已下載的集數。您可以稍後重新下載。"
+            "value" : "這將刪除所有已下載的集數。你可以稍後重新下載。"
           }
         }
       }
@@ -21074,13 +21074,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这将删除所有生成的逐字稿。您可以稍后重新生成。"
+            "value" : "这将删除所有生成的逐字稿。你可以稍后重新生成。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這將刪除所有已產生的逐字稿。您可以稍後重新產生。"
+            "value" : "這將刪除所有已產生的逐字稿。你可以稍後重新產生。"
           }
         }
       }
@@ -22933,13 +22933,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "我们建议全部开启。\n您始终掌握控制权——自行决定允许哪些权限。"
+            "value" : "我们建议全部开启。\n你始终掌握控制权——自行决定允许哪些权限。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "我們建議全部開啟。\n您始終掌握控制權——自行決定允許哪些權限。"
+            "value" : "我們建議全部開啟。\n你始終掌握控制權——自行決定允許哪些權限。"
           }
         }
       }
@@ -23015,13 +23015,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分析逐字稿时，App 会自动运行您的快捷指令，等待完成后显示结果。无需手动复制粘贴！"
+            "value" : "分析逐字稿时，App 会自动运行你的快捷指令，等待完成后显示结果。无需手动复制粘贴！"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分析逐字稿時，App 會自動執行您的捷徑，等待完成後顯示結果。無需手動複製貼上！"
+            "value" : "分析逐字稿時，App 會自動執行你的捷徑，等待完成後顯示結果。無需手動複製貼上！"
           }
         }
       }
