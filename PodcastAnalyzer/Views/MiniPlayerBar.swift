@@ -29,6 +29,7 @@ enum ExpandedPlayerNavigation: Equatable {
 }
 
 struct MiniPlayerBar: View {
+  var navigation: NotificationNavigationManager = .shared
   @Environment(\.tabNavigationCoordinator) private var coordinator
   // Access singleton directly without @State to avoid unnecessary observation overhead
   private var audioManager: AudioManager { .shared }
@@ -136,9 +137,11 @@ struct MiniPlayerBar: View {
       // drag to the sheet instead of to the player's scroll view.
       .presentationContentInteraction(.resizes)
     }
-    .onChange(of: NotificationNavigationManager.shared.shouldExpandPlayer) { _, shouldExpand in
+    // `initial`: a control or widget that launches the app asks before the bar
+    // is on screen.
+    .onChange(of: navigation.shouldExpandPlayer, initial: true) { _, shouldExpand in
       if shouldExpand {
-        NotificationNavigationManager.shared.shouldExpandPlayer = false
+        navigation.shouldExpandPlayer = false
         if audioManager.currentEpisode != nil {
           showExpandedPlayer = true
         }
