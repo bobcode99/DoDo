@@ -281,6 +281,16 @@
         }
       }
     },
+    "Show the current episode in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ${applicationName} 顯示目前這集"
+          }
+        }
+      }
+    },
     "Skip ahead in ${applicationName}": {
       "localizations": {
         "zh-Hant": {
@@ -347,6 +357,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "切換 ${applicationName} 的播放"
+          }
+        }
+      }
+    },
+    "What's playing in ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 正在播什麼"
+          }
+        }
+      }
+    },
+    "What's playing on ${applicationName}": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 現在播哪一集"
           }
         }
       }
