@@ -450,9 +450,7 @@ final class LibraryViewModel {
     // Load downloaded episodes immediately from SwiftData (fast)
     await loadDownloadedEpisodesQuick()
 
-    // Only run heavy disk sync once per session to avoid repeated 1GB memory spikes
     guard !hasSyncedDownloads else { return }
-    hasSyncedDownloads = true
 
     // Sync with disk in the background. Both methods are @MainActor but each
     // performs its own off-main disk I/O via inner Task.detached blocks, so
@@ -508,16 +506,6 @@ final class LibraryViewModel {
     // instead of relying on the subscribed snapshot to invalidate this map.
     await loadAllPodcasts()
 
-    // Only run the expensive disk scan once per session.  The scan is already triggered
-    // by loadDownloadedSection() during initial load; calling it again on every
-    // view re-appearance (tab switch) wastes significant I/O and memory.
-    // A pull-to-refresh calls refreshAllPodcasts → loadAll → loadDownloadedSection,
-    // which resets hasSyncedDownloads via loadDownloadedSection's detached task,
-    // so the scan will run again after a forced refresh.
-    guard !hasSyncedDownloads else {
-      await loadDownloadedEpisodesQuick()
-      return
-    }
     await syncDownloadedFilesWithSwiftData()
     await loadDownloadedEpisodesQuick()
   }
@@ -752,7 +740,10 @@ final class LibraryViewModel {
     defer { os_signpost(.end, log: signpostLog, name: "LibraryViewModel.syncDisk", signpostID: signpostID) }
     #endif
 
-    guard let context = modelContext else { return }
+    // Once per launch. Set before the scan suspends: a second pass running
+    // alongside would add a second row for every file it recovers.
+    guard let context = modelContext, !hasSyncedDownloads else { return }
+    hasSyncedDownloads = true
 
     // 1. Fetch every download row.
     let descriptor = FetchDescriptor<EpisodeDownloadModel>()

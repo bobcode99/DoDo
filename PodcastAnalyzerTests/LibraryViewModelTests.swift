@@ -86,4 +86,26 @@ import Testing
     manager.downloadStates[keys[1]] = .failed(error: "x")
     #expect(titles() == ["B"])
   }
+
+  @Test("An audio file no row claims comes back as one download")
+  func unmatchedFileIsRecovered() async throws {
+    context.insertPodcast(feed(["Two", "One"]), isSubscribed: false)
+    try context.save()
+    let source = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    try Data(repeating: 1, count: 32).write(to: source)
+    let file = try FileStorageManager.saveAudioFile(
+      from: source, episodeTitle: "One", podcastTitle: show, fileExtension: "mp3")
+    defer { try? FileManager.default.removeItem(at: file) }
+
+    // The first load starts a scan of its own; only one may add the row.
+    viewModel.setModelContext(context)
+    async let first: Void = viewModel.refreshDownloadedEpisodes()
+    async let second: Void = viewModel.refreshDownloadedEpisodes()
+    _ = await (first, second)
+    await viewModel.refreshDownloadedEpisodes()
+
+    let rows = try context.fetch(FetchDescriptor<EpisodeDownloadModel>())
+    #expect(rows.map(\.episodeTitle) == ["One"])
+    #expect(viewModel.downloadedEpisodes.map(\.episodeInfo.title) == ["One"])
+  }
 }
