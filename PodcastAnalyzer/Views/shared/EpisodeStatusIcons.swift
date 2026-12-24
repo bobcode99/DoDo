@@ -5,162 +5,115 @@
 //  Created by Bob on 2026/1/4.
 //
 
-import Foundation
 import SwiftUI
 
-/// Reusable view for displaying episode status icons
-/// Use isCompact: true for overlays on artwork (smaller icons with background)
+/// The strip of small status icons for an episode: on rows, on Up Next covers
+/// and on the episode page. Icons take the font around them.
+///
+/// Reads the running transcript job itself, so its progress redraws this strip
+/// and not the row it sits in.
 struct EpisodeStatusIcons: View {
+  let episodeKey: String
   let isStarred: Bool
-  let isDownloaded: Bool
+  let downloadState: DownloadState
   let hasTranscript: Bool
   let hasAIAnalysis: Bool
-  let isCompleted: Bool
-  let showCompleted: Bool
-  let isDownloading: Bool
-  let downloadProgress: Double
-  let isTranscribing: Bool
-  let isCompact: Bool
-  /// When set, the downloading ring live-polls this episode's in-flight
-  /// progress instead of relying on `downloadProgress` snapshots.
-  let episodeKey: String?
+  var isCompleted = false
+  var isTranslating = false
+  /// Backs the strip with a material so it reads on top of a cover.
+  var onArtwork = false
 
-  init(
-    isStarred: Bool = false,
-    isDownloaded: Bool = false,
-    hasTranscript: Bool = false,
-    hasAIAnalysis: Bool = false,
-    isCompleted: Bool = false,
-    showCompleted: Bool = true,
-    isDownloading: Bool = false,
-    downloadProgress: Double = 0,
-    isTranscribing: Bool = false,
-    isCompact: Bool = false,
-    episodeKey: String? = nil
-  ) {
-    self.isStarred = isStarred
-    self.isDownloaded = isDownloaded
-    self.hasTranscript = hasTranscript
-    self.hasAIAnalysis = hasAIAnalysis
-    self.isCompleted = isCompleted
-    self.showCompleted = showCompleted
-    self.isDownloading = isDownloading
-    self.downloadProgress = downloadProgress
-    self.isTranscribing = isTranscribing
-    self.isCompact = isCompact
-    self.episodeKey = episodeKey
+  @ScaledMetric(relativeTo: .caption2) private var ringSize: CGFloat = 14
+  /// `hasTranscript` is what the parent read earlier; a job that finished since
+  /// wins over it.
+  @State private var transcriptJustFinished = false
+
+  private var transcriptStatus: TranscriptJobStatus? {
+    TranscriptManager.shared.activeJobs[episodeKey]?.status
   }
 
-  private var hasAnyStatus: Bool {
-    isStarred || isDownloaded || hasTranscript || hasAIAnalysis || isDownloading || isTranscribing || (showCompleted && isCompleted)
-  }
-
-  // Icon sizes based on compact mode
-  private var iconSize: CGFloat { isCompact ? 9 : 10 }
-  private var spacing: CGFloat { isCompact ? 3 : 4 }
-  private var progressFrameSize: CGFloat { 14 }
-  private var transcriptIconSize: CGFloat { isCompact ? 7 : 8 }
-
-  var body: some View {
-    if isCompact {
-      compactBody
-    } else {
-      standardBody
+  private var transcriptProgress: Double? {
+    switch transcriptStatus {
+    case .downloadingModel(let progress), .transcribing(let progress): progress
+    case .queued, .waitingForDownload: 0
+    case .completed, .failed, nil: nil
     }
   }
 
-  private var standardBody: some View {
-    HStack(spacing: spacing) {
+  var body: some View {
+    let transcriptProgress = transcriptProgress
+    let showsTranscript = hasTranscript || transcriptJustFinished
+    let isEmpty = !isStarred && !showsDownload && transcriptProgress == nil && !showsTranscript
+      && !isTranslating && !hasAIAnalysis && !isCompleted
+
+    HStack(spacing: 4) {
       if isStarred {
-        statusIcon("star.fill", label: "Starred", color: .yellow)
+        icon("star.fill", "Starred", .yellow)
       }
 
-      // Download status: show progress if downloading, icon if downloaded
-      if isDownloading {
-        downloadProgressView
-      } else if isDownloaded {
-        statusIcon("arrow.down.circle.fill", label: "Downloaded", color: .green)
+      downloadIcon
+
+      if let transcriptProgress {
+        DownloadProgressRing(
+          progress: transcriptProgress, size: ringSize, color: .purple, symbol: "captions.bubble.fill"
+        )
+        .accessibilityLabel("Transcribing")
+      } else if showsTranscript {
+        icon("captions.bubble.fill", "Transcript", .purple)
       }
 
-      // Transcript status: show progress if transcribing, icon if has transcript
-      if isTranscribing {
-        transcriptProgressView
-      } else if hasTranscript {
-        statusIcon("captions.bubble.fill", label: "Transcript", color: .purple)
+      if isTranslating {
+        Image(systemName: "translate")
+          .foregroundStyle(.tint)
+          .symbolEffect(.pulse)
+          .accessibilityLabel("Translating in progress")
       }
 
       if hasAIAnalysis {
-        statusIcon("sparkles", label: "AI Analysis", color: .orange)
+        icon("sparkles", "AI Analysis", .orange)
       }
 
-      if showCompleted && isCompleted {
-        statusIcon("checkmark.circle.fill", label: "Played", color: .green)
+      if isCompleted {
+        icon("checkmark.circle.fill", "Played", .green)
       }
+    }
+    .padding(onArtwork && !isEmpty ? 4 : 0)
+    .background {
+      if onArtwork && !isEmpty {
+        RoundedRectangle(cornerRadius: 6).fill(.ultraThinMaterial)
+      }
+    }
+    .onChange(of: transcriptStatus) { _, status in
+      if status == .completed { transcriptJustFinished = true }
+    }
+  }
+
+  private var showsDownload: Bool {
+    switch downloadState {
+    case .downloading, .finishing, .downloaded: true
+    case .notDownloaded, .failed: false
     }
   }
 
   @ViewBuilder
-  private var compactBody: some View {
-    if hasAnyStatus {
-      HStack(spacing: spacing) {
-        if isStarred {
-          statusIcon("star.fill", label: "Starred", color: .yellow)
-        }
-
-        // Download status: show progress if downloading, checkmark if downloaded
-        if isDownloading {
-          downloadProgressView
-        } else if isDownloaded {
-          statusIcon("arrow.down.circle.fill", label: "Downloaded", color: .green)
-        }
-
-        // Transcript status: show progress if transcribing, icon if has transcript
-        if isTranscribing {
-          transcriptProgressView
-        } else if hasTranscript {
-          statusIcon("captions.bubble.fill", label: "Transcript", color: .purple)
-        }
-
-        if hasAIAnalysis {
-          statusIcon("sparkles", label: "AI Analysis", color: .orange)
-        }
-      }
-      .padding(4)
-      .background(.ultraThinMaterial)
-      .clipShape(.rect(cornerRadius: 6))
-      .padding(4)
+  private var downloadIcon: some View {
+    switch downloadState {
+    case .downloading:
+      LiveDownloadProgressRing(episodeKey: episodeKey, size: ringSize, symbol: "arrow.down")
+    case .finishing:
+      ProgressView()
+        .controlSize(.mini)
+        .accessibilityLabel("Saving")
+    case .downloaded:
+      icon("arrow.down.circle.fill", "Downloaded", .green)
+    case .notDownloaded, .failed:
+      EmptyView()
     }
   }
 
-  private func statusIcon(_ name: String, label: LocalizedStringKey, color: Color) -> some View {
+  private func icon(_ name: String, _ label: LocalizedStringKey, _ color: Color) -> some View {
     Image(systemName: name)
-      .font(.system(size: iconSize, weight: isCompact ? .bold : .regular))
       .foregroundStyle(color)
       .accessibilityLabel(label)
-  }
-
-  @ViewBuilder
-  private var downloadProgressView: some View {
-    // Live ring when the caller supplies the episode key — keeps the ring
-    // current without the caller having to observe progress ticks. Falls back
-    // to the passed-in snapshot value otherwise.
-    if let episodeKey {
-      LiveDownloadProgressRing(episodeKey: episodeKey, size: progressFrameSize, symbol: "arrow.down")
-    } else {
-      DownloadProgressRing(progress: downloadProgress, size: progressFrameSize, symbol: "arrow.down")
-    }
-  }
-
-  private var transcriptProgressView: some View {
-    HStack(spacing: 2) {
-      ProgressView()
-        .scaleEffect(0.4)
-        .frame(width: 10, height: 10)
-      Image(systemName: "text.bubble")
-        .font(.system(size: transcriptIconSize, weight: .bold))
-        .foregroundStyle(.purple)
-    }
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel("Transcribing")
   }
 }

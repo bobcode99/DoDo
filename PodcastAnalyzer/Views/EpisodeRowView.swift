@@ -13,11 +13,6 @@ import UIKit
 #endif
 
 struct EpisodeRowView: View {
-  /// Status glyphs are deliberately small, but they still have to grow with the
-  /// user's text size. `@ScaledMetric` keeps the default appearance and scales
-  /// from there; a bare `.system(size:)` did not move at all.
-  @ScaledMetric private var badgeIconSize: Double = 10
-
   /// Set once at the app root from UserDefaults, not read per row — see
   /// EpisodeRowAppearance.swift.
   @Environment(\.episodeRowPlayButtonEdge) private var playButtonEdge
@@ -122,7 +117,6 @@ struct EpisodeRowView: View {
   /// `isPlaying` / `currentEpisode` itself, so reading `.shared` here does
   /// not register the row as an audio-manager dependency.
   private var audioManager: AudioManager { .shared }
-  private var transcriptManager: TranscriptManager { .shared }
   @State private var cachedPlainDescription: String?
   /// Resolved status. Seeded from the parent's batched snapshots when it has
   /// them; otherwise filled in once from `.onAppear`, same fallback shape as
@@ -131,11 +125,6 @@ struct EpisodeRowView: View {
   /// twenty on the main thread during a Library → EpisodeList push.
   @State private var resolvedHasCaptions = false
   @State private var resolvedHasAIAnalysis = false
-
-  // OR, not `??`: the snapshot is a point-in-time read, so a transcript that
-  // finished while this row was on screen must still win over its stale `false`.
-  private var hasCaptions: Bool { resolvedHasCaptions || (precomputedHasTranscript ?? false) }
-  private var hasAIAnalysis: Bool { resolvedHasAIAnalysis || (precomputedHasAIAnalysis ?? false) }
 
   // MARK: - Download state
   //
@@ -165,13 +154,6 @@ struct EpisodeRowView: View {
 
   private var episodeKey: String {
     EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episode.title)
-  }
-
-  /// Used only by `.onChange` to refresh `hasCaptions` when the row's
-  /// transcript job finishes. The status chip itself is rendered by an
-  /// isolated subview that owns the manager subscription.
-  private var transcriptJob: TranscriptJob? {
-    transcriptManager.activeJobs[episodeKey]
   }
 
   private var isStarred: Bool { episodeModel?.isStarred ?? false }
@@ -234,13 +216,6 @@ struct EpisodeRowView: View {
       }
       if precomputedHasAIAnalysis == nil {
         resolvedHasAIAnalysis = checker.hasAIAnalysis(in: modelContext)
-      }
-    }
-    .onChange(of: transcriptJob?.status) { _, status in
-      // When the transcript job for THIS row finishes, show the icon without
-      // needing to leave and return. Wins over a stale `false` snapshot.
-      if case .completed = status {
-        resolvedHasCaptions = true
       }
     }
   }
@@ -313,58 +288,15 @@ struct EpisodeRowView: View {
         ellipsisMenu
       }
 
-      // Download progress — live ring (Apple style, no numbers). The ring
-      // polls DownloadManager.inFlightProgress itself, so it stays current
-      // even between the parent's snapshot rebuilds.
-      if case .downloading = downloadState {
-        LiveDownloadProgressRing(episodeKey: episodeKey, size: 16, symbol: "arrow.down")
-      } else if case .finishing = downloadState {
-        ProgressView()
-          .scaleEffect(0.5)
-          .frame(width: 16, height: 16)
-      }
-
-      // Status indicators
-      HStack(spacing: 4) {
-        if isStarred {
-          Image(systemName: "star.fill")
-            .font(.system(size: badgeIconSize))
-            .foregroundStyle(.yellow)
-            .accessibilityLabel("Starred")
-        }
-
-        if isDownloaded {
-          Image(systemName: "arrow.down.circle.fill")
-            .font(.system(size: badgeIconSize))
-            .foregroundStyle(.green)
-            .accessibilityLabel("Downloaded")
-        }
-
-        if hasCaptions {
-          Image(systemName: "captions.bubble.fill")
-            .font(.system(size: badgeIconSize))
-            .foregroundStyle(.purple)
-            .accessibilityLabel("Transcript")
-        } else {
-          // Transcript-manager observation is isolated in this subview so
-          // the row body doesn't re-render on every transcript progress tick.
-          EpisodeRowTranscriptIndicator(episodeKey: episodeKey)
-        }
-
-        if hasAIAnalysis {
-          Image(systemName: "sparkles")
-            .font(.system(size: badgeIconSize))
-            .foregroundStyle(.orange)
-            .accessibilityLabel("AI Analysis")
-        }
-
-        if isCompleted {
-          Image(systemName: "checkmark.circle.fill")
-            .font(.system(size: badgeIconSize))
-            .foregroundStyle(.green)
-            .accessibilityLabel("Played")
-        }
-      }
+      EpisodeStatusIcons(
+        episodeKey: episodeKey,
+        isStarred: isStarred,
+        downloadState: downloadState,
+        hasTranscript: precomputedHasTranscript ?? resolvedHasCaptions,
+        hasAIAnalysis: precomputedHasAIAnalysis ?? resolvedHasAIAnalysis,
+        isCompleted: isCompleted
+      )
+      .font(.caption2)
 
       Spacer()
 
@@ -536,58 +468,6 @@ struct EpisodeRowView: View {
     )
 
     audioManager.play(episode: playbackEpisode, audioURL: audioURL, imageURL: imageURL)
-  }
-}
-
-// MARK: - Transcript Indicator
-
-/// Small chip showing transcript generation progress for this row.
-/// Owns the `TranscriptManager.shared.activeJobs` subscription so transcript
-/// progress ticks only re-render this view, not the entire row.
-private struct EpisodeRowTranscriptIndicator: View {
-  @ScaledMetric private var progressTextSize: Double = 8
-
-  let episodeKey: String
-
-  private var transcriptManager: TranscriptManager { .shared }
-
-  private var job: TranscriptJob? {
-    transcriptManager.activeJobs[episodeKey]
-  }
-
-  var body: some View {
-    if let job {
-      switch job.status {
-      case .downloadingModel(let progress):
-        HStack(spacing: 2) {
-          ProgressView().scaleEffect(0.35)
-          Text("Model")
-            .font(.system(size: progressTextSize))
-            .foregroundStyle(.purple)
-          Text("\(Int(progress * 100))%")
-            .font(.system(size: progressTextSize))
-            .foregroundStyle(.purple)
-        }
-      case .transcribing(let progress):
-        HStack(spacing: 2) {
-          ProgressView().scaleEffect(0.35)
-          Text("\(Int(progress * 100))%")
-            .font(.system(size: progressTextSize))
-            .foregroundStyle(.purple)
-          if let parts = job.partProgress {
-            Text("\(min(parts.completed + 1, parts.total))/\(parts.total)")
-              .font(.system(size: progressTextSize))
-              .foregroundStyle(.purple.opacity(0.7))
-          }
-        }
-      case .queued, .waitingForDownload:
-        HStack(spacing: 2) {
-          ProgressView().scaleEffect(0.35)
-        }
-      case .completed, .failed:
-        EmptyView()
-      }
-    }
   }
 }
 
