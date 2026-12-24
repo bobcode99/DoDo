@@ -1,8 +1,8 @@
 //
-//  SearchTabButton.swift
+//  SearchTab.swift
 //  PodcastAnalyzer
 //
-//  Tab enum + segmented tab button for the Search screen.
+//  What the Search screen searches.
 //
 
 import SwiftUI
@@ -25,36 +25,6 @@ enum SearchTab: String, CaseIterable {
         case .applePodcasts: "Podcasts"
         case .library: "Library"
         case .transcripts: "Transcripts"
-        }
-    }
-}
-
-struct SearchTabButton: View {
-    let title: LocalizedStringKey
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            tabLabel
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    @ViewBuilder
-    private var tabLabel: some View {
-        let base = Text(title)
-            .font(.subheadline)
-            .fontWeight(isSelected ? .semibold : .regular)
-            .foregroundStyle(isSelected ? .primary : .secondary)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .contentShape(.rect)
-
-        if isSelected {
-            base.glassEffect(Glass.regular.interactive(), in: .rect(cornerRadius: 8))
-        } else {
-            base
         }
     }
 }

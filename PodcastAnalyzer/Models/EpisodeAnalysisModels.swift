@@ -62,13 +62,6 @@ enum CloudAnalysisTab: String, CaseIterable, Identifiable {
         case .askQuestion: return "Ask"
         }
     }
-
-    var icon: String {
-        switch self {
-        case .analysis: return "sparkles"
-        case .askQuestion: return "questionmark.bubble"
-        }
-    }
 }
 
 // MARK: - Cached Analysis Results

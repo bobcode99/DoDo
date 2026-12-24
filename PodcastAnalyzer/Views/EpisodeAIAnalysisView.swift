@@ -34,16 +34,15 @@ struct EpisodeAIAnalysisView: View {
       configurationBanner
 
       // Tab selection
-      ScrollView(.horizontal) {
-        HStack(spacing: 12) {
-          ForEach(CloudAnalysisTab.allCases) { tab in
-            tabButton(for: tab)
-          }
+      Picker("View", selection: $uiState.selectedTab) {
+        ForEach(CloudAnalysisTab.allCases) { tab in
+          Text(tab.displayName).tag(tab)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 4)
       }
-      .scrollIndicators(.hidden)
+      .pickerStyle(.segmented)
+      .labelsHidden()
+      .padding(.horizontal)
+      .padding(.vertical, 8)
 
       Divider()
 
@@ -178,41 +177,6 @@ struct EpisodeAIAnalysisView: View {
       .frame(minHeight: 60)
       .background(.tint.opacity(0.1))
     }
-  }
-
-  // MARK: - Tab Button
-
-  private func tabButton(for tab: CloudAnalysisTab) -> some View {
-    let isSelected = uiState.selectedTab == tab
-    return Button {
-      uiState.selectedTab = tab
-    } label: {
-      let label = HStack(spacing: 6) {
-        Image(systemName: tab.icon)
-          .imageScale(.small)
-        Text(tab.displayName)
-      }
-      .font(.subheadline)
-      .padding(.horizontal, 12)
-      .padding(.vertical, 8)
-
-      // The selected pill fills with the accent, so its label colour has to be
-      // derived from that fill rather than assumed white — the shipped default
-      // accent is white in dark mode, which made the selected tab unreadable.
-      Group {
-        if isSelected {
-          label.accentFilled(in: .rect(cornerRadius: 8))
-        } else {
-          label.foregroundStyle(.primary)
-        }
-      }
-      // Pads the hit area out to 44pt without growing the drawn pill.
-      .padding(.vertical, 4)
-      .contentShape(.rect)
-    }
-    #if os(macOS)
-    .buttonStyle(.plain)      // 🔑 THIS fixes the weird macOS behavior
-    #endif
   }
 
   private func scrollChatToBottom(proxy: ScrollViewProxy) {

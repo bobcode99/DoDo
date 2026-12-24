@@ -163,20 +163,13 @@ struct PodcastSearchView: View {
     // MARK: - Tab Selector
 
     private var tabSelector: some View {
-        HStack(spacing: 0) {
+        Picker("Search In", selection: $selectedTab) {
             ForEach(SearchTab.allCases, id: \.self) { tab in
-                SearchTabButton(
-                    title: tab.title,
-                    isSelected: selectedTab == tab
-                ) {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        selectedTab = tab
-                    }
-                }
+                Text(tab.title).tag(tab)
             }
         }
-        .padding(4)
-        .glassEffect(Glass.regular, in: .rect(cornerRadius: 10))
+        .pickerStyle(.segmented)
+        .labelsHidden()
     }
 
     // MARK: - Empty Search View
