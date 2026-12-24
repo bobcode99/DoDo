@@ -123,13 +123,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已添加 %lld 个 · %lld 个已订阅 · %lld 个失败"
+            "value" : "已添加 %lld 个 · %lld 个已关注 · %lld 个失败"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已新增 %lld 個 · %lld 個已訂閱 · %lld 個失敗"
+            "value" : "已新增 %lld 個 · %lld 個已追蹤 · %lld 個失敗"
           }
         }
       }
@@ -231,6 +231,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "存取遭拒。你的 API 金鑰可能沒有使用此模型的權限。"
+          }
+        }
+      }
+    },
+    "AI analysis reads the episode's transcript." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 分析需要这一集的逐字稿。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 分析需要這一集的逐字稿。"
+          }
+        }
+      }
+    },
+    "AI Isn't Set Up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未设置 AI"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未設定 AI"
           }
         }
       }
@@ -411,13 +445,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将订阅、播放记录、待播清单、AI 分析和设置备份为单个 JSON 文件。恢复时会并入现有数据：不会删除任何内容，设置则改用备份中的值。不包含本地音频、字幕和凭据。"
+            "value" : "将关注的节目、播放记录、待播清单、AI 分析和设置备份为单个 JSON 文件。恢复时会并入现有数据：不会删除任何内容，设置则改用备份中的值。不包含本地音频、逐字稿和凭据。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將訂閱、播放記錄、待播清單、AI 分析和設定備份為單一 JSON 檔案。還原時會加入現有資料：不會刪除任何內容，設定則改用備份中的值。不包含本機音訊、字幕和憑證。"
+            "value" : "將追蹤的節目、播放記錄、待播清單、AI 分析和設定備份為單一 JSON 檔案。還原時會加入現有資料：不會刪除任何內容，設定則改用備份中的值。不包含本機音訊、逐字稿和憑證。"
           }
         }
       }
@@ -544,13 +578,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要取消所有转录吗？"
+            "value" : "要取消所有逐字稿任务吗？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要取消所有轉錄嗎？"
+            "value" : "要取消所有逐字稿工作嗎？"
           }
         }
       }
@@ -654,6 +688,23 @@
         }
       }
     },
+    "Choose an AI provider to get summaries and ask questions about this episode." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择 AI 提供商，即可获取这一集的摘要并提问。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇 AI 供應商，就能取得這一集的摘要並提問。"
+          }
+        }
+      }
+    },
     "Connecting to %@..." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -677,13 +728,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法订阅：%@"
+            "value" : "无法关注：%@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法訂閱：%@"
+            "value" : "無法追蹤：%@"
           }
         }
       }
@@ -771,6 +822,23 @@
         }
       }
     },
+    "Detect Music keeps lines inside music and marks them ♪. Split Long Audio transcribes in parallel parts (faster on Apple Speech); turn off for one single-pass run. Names & Jargon adds words from each podcast to improve accuracy. Automatic Transcription sets which episodes are transcribed for you." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“检测音乐”会保留音乐中的内容并标记 ♪。“分割长音频”会以并行方式生成逐字稿（在 Apple Speech 上更快）；关闭后改为单次处理。“名称与术语”会加入各个播客的用词，以提高准确度。“自动生成逐字稿”决定哪些单集会自动生成逐字稿。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「偵測音樂」會保留音樂中的內容並標記 ♪。「分割長音訊」會以並行方式產生逐字稿（在 Apple Speech 上更快）；關閉後改為單次處理。「名稱與術語」會加入各個 Podcast 的用詞，以提高準確度。「自動產生逐字稿」決定哪些單集會自動產生逐字稿。"
+          }
+        }
+      }
+    },
     "DoDo — server error" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -784,6 +852,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "DoDo — 伺服器錯誤"
+          }
+        }
+      }
+    },
+    "Download completed but model not ready" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载完成，但模型尚未就绪"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載完成，但模型尚未就緒"
           }
         }
       }
@@ -890,6 +975,40 @@
         }
       }
     },
+    "Failed to convert transcript format" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法转换逐字稿格式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法轉換逐字稿格式"
+          }
+        }
+      }
+    },
+    "Failed to delete file: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法删除文件：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法刪除檔案：%@"
+          }
+        }
+      }
+    },
     "Failed to initialize Apple Speech service: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -941,19 +1060,53 @@
         }
       }
     },
+    "Failed to save file: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法存储文件：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存檔案：%@"
+          }
+        }
+      }
+    },
+    "Failed to save transcript: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法存储逐字稿：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存逐字稿：%@"
+          }
+        }
+      }
+    },
     "Failed to unsubscribe: %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取消订阅失败：%@"
+            "value" : "无法取消关注：%@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取消訂閱失敗：%@"
+            "value" : "無法取消追蹤：%@"
           }
         }
       }
@@ -1196,6 +1349,23 @@
         }
       }
     },
+    "Importing %lld podcasts. Please wait..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在导入 %lld 个播客，请稍候…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在匯入 %lld 個 Podcast，請稍候…"
+          }
+        }
+      }
+    },
     "Importing podcasts…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1209,6 +1379,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在匯入節目…"
+          }
+        }
+      }
+    },
+    "Invalid audio file duration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频文件的长度无效"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音訊檔案的長度無效"
           }
         }
       }
@@ -1281,6 +1468,23 @@
         }
       }
     },
+    "Invalid transcript content" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿内容无效"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿內容無效"
+          }
+        }
+      }
+    },
     "Job failed: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1321,13 +1525,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "继续转录"
+            "value" : "继续生成"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "繼續轉錄"
+            "value" : "繼續產生"
           }
         }
       }
@@ -1484,19 +1688,19 @@
         }
       }
     },
-    "Model not found. Please select a different model in Settings > AI Settings." : {
+    "Model not found. Please select a different model in Settings > AI Analysis." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "找不到模型。请到“设置 > AI 设置”选择其他模型。"
+            "value" : "找不到模型。请到“设置 > AI 分析”选择其他模型。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "找不到模型。請到「設定 > AI 設定」選擇其他模型。"
+            "value" : "找不到模型。請到「設定 > AI 分析」選擇其他模型。"
           }
         }
       }
@@ -1535,19 +1739,36 @@
         }
       }
     },
-    "No API key configured. Please add your API key in Settings > AI Settings." : {
+    "No API key configured. Go to Settings > AI Analysis." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未设置 API 密钥。请到“设置 > AI 设置”添加你的 API 密钥。"
+            "value" : "尚未设置 API 密钥。请前往“设置”>“AI 分析”。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未設定 API 金鑰。請到「設定 > AI 設定」加入你的 API 金鑰。"
+            "value" : "尚未設定 API 金鑰。請前往「設定」>「AI 分析」。"
+          }
+        }
+      }
+    },
+    "No API key configured. Please add your API key in Settings > AI Analysis." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未设置 API 密钥。请到“设置 > AI 分析”添加你的 API 密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未設定 API 金鑰。請到「設定 > AI 分析」加入你的 API 金鑰。"
           }
         }
       }
@@ -1609,30 +1830,30 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有可供 yap 转录的本地文件或远程网址"
+            "value" : "没有本地文件或远程网址，yap 无法生成逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有可供 yap 轉錄的本機檔案或遠端網址"
+            "value" : "沒有本機檔案或遠端網址，yap 無法產生逐字稿"
           }
         }
       }
     },
-    "No model selected for %@. Open Settings > AI Settings and pick one — the list loads from the provider once your API key is in." : {
+    "No model selected for %@. Open Settings > AI Analysis and pick one — the list loads from the provider once your API key is in." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未选择 %@ 的模型。请到“设置 > AI 设置”选择一个；输入 API 密钥后，列表会从提供商载入。"
+            "value" : "尚未选择 %@ 的模型。请到“设置 > AI 分析”选择一个；输入 API 密钥后，列表会从提供商载入。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未選擇 %@ 的模型。請到「設定 > AI 設定」選擇一個；輸入 API 金鑰後，清單會從供應商載入。"
+            "value" : "尚未選擇 %@ 的模型。請到「設定 > AI 分析」選擇一個；輸入 API 金鑰後，清單會從供應商載入。"
           }
         }
       }
@@ -1670,19 +1891,53 @@
         }
       }
     },
+    "No RSS feed URLs found in the provided text." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供的文本中找不到 RSS 订阅链接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供的文字中找不到 RSS 訂閱網址。"
+          }
+        }
+      }
+    },
+    "No segments to translate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可翻译的内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有可翻譯的內容"
+          }
+        }
+      }
+    },
     "No subtitle lines were found in the transcript." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "逐字稿中找不到任何字幕内容。"
+            "value" : "逐字稿中找不到任何内容。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "逐字稿中找不到任何字幕內容。"
+            "value" : "逐字稿中找不到任何內容。"
           }
         }
       }
@@ -1700,6 +1955,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這集沒有逐字稿。"
+          }
+        }
+      }
+    },
+    "No Transcript Yet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有逐字稿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有逐字稿"
           }
         }
       }
@@ -1838,6 +2110,40 @@
         }
       }
     },
+    "Off (%lld)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭 (%lld)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉 (%lld)"
+          }
+        }
+      }
+    },
+    "On (%lld)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启 (%lld)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 (%lld)"
+          }
+        }
+      }
+    },
     "Open DoDo to see everything that just arrived." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1902,6 +2208,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅原文"
+          }
+        }
+      }
+    },
+    "Parsing failed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解析失败：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解析失敗：%@"
           }
         }
       }
@@ -2013,13 +2336,30 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通过局域网中的 yap HTTP 服务器使用 Apple Speech 转录。无需下载模型。"
+            "value" : "通过局域网中的 yap HTTP 服务器，使用 Apple Speech 生成逐字稿。无需下载模型。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "透過區域網路上的 yap HTTP 伺服器以 Apple Speech 轉錄。不需下載模型。"
+            "value" : "透過區域網路上的 yap HTTP 伺服器，以 Apple Speech 產生逐字稿。不需下載模型。"
+          }
+        }
+      }
+    },
+    "Request blocked: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求被拦截：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請求遭到封鎖：%@"
           }
         }
       }
@@ -2160,6 +2500,23 @@
         }
       }
     },
+    "Set Up AI" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置 AI"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定 AI"
+          }
+        }
+      }
+    },
     "Shortcut didn't write its result back. Add a 'Save Analysis Result' action at the end of your shortcut, or end with 'Copy to Clipboard'." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2173,6 +2530,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "捷徑沒有寫回結果。請在捷徑結尾加入「Save Analysis Result」動作，或以「拷貝到剪貼板」結束。"
+          }
+        }
+      }
+    },
+    "Shortcut execution failed (exit code: %lld)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷指令运行失败（退出代码：%lld）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捷徑執行失敗（結束代碼：%lld）"
           }
         }
       }
@@ -2258,6 +2632,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "捷徑已取消。"
+          }
+        }
+      }
+    },
+    "Show All" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示全部"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示全部"
           }
         }
       }
@@ -2482,6 +2873,23 @@
         }
       }
     },
+    "Stream error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "流式传输错误"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流錯誤"
+          }
+        }
+      }
+    },
     "That doesn't look like JSON. Paste the model's reply — it should contain a { … } object." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2546,6 +2954,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下載的檔案是空的或不完整。此單集可能已無法取得。"
+          }
+        }
+      }
+    },
+    "The feed is not an RSS feed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此来源不是 RSS 订阅源。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個來源不是 RSS 訂閱來源。"
           }
         }
       }
@@ -2685,6 +3110,23 @@
         }
       }
     },
+    "The server answered with HTTP %lld." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器返回 HTTP %lld。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器回應 HTTP %lld。"
+          }
+        }
+      }
+    },
     "The server isn't responding." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2714,6 +3156,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "伺服器傳回的是網頁而非音訊。此單集可能已移動或移除。"
+          }
+        }
+      }
+    },
+    "The URL is malformed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "链接格式不正确。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網址格式不正確。"
           }
         }
       }
@@ -2835,6 +3294,23 @@
         }
       }
     },
+    "Transcript download is already in progress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿已在下载中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿已在下載中"
+          }
+        }
+      }
+    },
     "Transcript for “%@” (%@) imported." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2875,13 +3351,30 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "转录没有生成任何内容"
+            "value" : "逐字稿没有任何内容"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "轉錄沒有產生任何內容"
+            "value" : "逐字稿沒有任何內容"
+          }
+        }
+      }
+    },
+    "Transcription produced no content. The audio may be silent or in an unsupported format." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿没有任何内容。音频可能没有声音，或格式不受支持。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿沒有任何內容。音訊可能沒有聲音，或格式不受支援。"
           }
         }
       }
@@ -2899,6 +3392,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅譯文"
+          }
+        }
+      }
+    },
+    "Turn Off All" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部關閉"
+          }
+        }
+      }
+    },
+    "Turn off automatic transcripts for %lld podcasts?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要为 %lld 个播客关闭自动生成逐字稿吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要為 %lld 個 Podcast 關閉自動產生逐字稿嗎？"
           }
         }
       }
@@ -2971,6 +3498,40 @@
         }
       }
     },
+    "Using your custom instructions from Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在使用你在“设置”中的自定义指示"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在使用你在「設定」中的自訂指示"
+          }
+        }
+      }
+    },
+    "View" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视图"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢視"
+          }
+        }
+      }
+    },
     "What's Playing" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3010,13 +3571,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Whisper 转录没有生成任何内容"
+            "value" : "Whisper 生成的逐字稿没有任何内容"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Whisper 轉錄沒有產生任何內容"
+            "value" : "Whisper 產生的逐字稿沒有任何內容"
           }
         }
       }
@@ -3038,6 +3599,23 @@
         }
       }
     },
+    "You can analyze this episode when the transcript is ready." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿完成后即可分析这一集。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿完成後就能分析這一集。"
+          }
+        }
+      }
+    },
     "Your library isn't available. Open DoDo and try again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3055,18 +3633,19 @@
         }
       }
     },
-    "Your queue is full at %lld episodes. Remove something from Up Next to add more." : {
+    "Your queue is full at %lld episodes. Remove something from the queue to add more." : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "待播列表已满（%lld 集）。请先移除几集再添加。"
+            "value" : "队列已满（%lld 集）。请先从队列中移除几集再添加。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "待播清單已滿（%lld 集）。請先移除幾集再加入。"
+            "value" : "佇列已滿（%lld 集）。請先從佇列移除幾集再加入。"
           }
         }
       }
@@ -3592,13 +4171,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已订阅 %lld 个"
+            "value" : "已关注 %lld 个"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已訂閱 %lld 個"
+            "value" : "已追蹤 %lld 個"
           }
         }
       }
@@ -4964,22 +5543,6 @@
         }
       }
     },
-    "AI" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI"
-          }
-        }
-      }
-    },
     "AI analyses" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5033,13 +5596,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI 洞察"
+            "value" : "AI 分析"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI 洞察"
+            "value" : "AI 分析"
           }
         }
       }
@@ -5056,22 +5619,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AI 提供者"
-          }
-        }
-      }
-    },
-    "AI Settings" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI 设置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI 設定"
           }
         }
       }
@@ -5368,13 +5915,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已订阅"
+            "value" : "已关注"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已訂閱"
+            "value" : "已追蹤"
           }
         }
       }
@@ -5403,13 +5950,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已在 Apple Podcasts 中订阅？\n安装快捷指令，然后导入您的节目。"
+            "value" : "已在 Apple Podcasts 中关注节目？\n安装快捷指令，然后导入您的节目。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已在 Apple Podcasts 中訂閱？\n安裝捷徑，然後匯入您的節目。"
+            "value" : "已在 Apple Podcasts 追蹤節目？\n安裝捷徑，然後匯入您的節目。"
           }
         }
       }
@@ -5576,13 +6123,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用 AI 分析播客文字稿。在快捷指令中连接到 AI 操作。"
+            "value" : "使用 AI 分析播客逐字稿。在快捷指令中连接到 AI 操作。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用 AI 分析 Podcast 文字稿。在捷徑中連接到 AI 動作。"
+            "value" : "使用 AI 分析 Podcast 逐字稿。在捷徑中連接到 AI 動作。"
           }
         }
       }
@@ -5693,24 +6240,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "API 金鑰（選填）"
-          }
-        }
-      }
-    },
-    "API Key Required" : {
-      "comment" : "A title for a banner that indicates that an API key is required to access the cloud AI provider.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要 API 密钥"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要 API 金鑰"
           }
         }
       }
@@ -5961,13 +6490,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "确定要取消订阅「%@」？已下载的节目仍可使用。"
+            "value" : "确定要取消关注“%@”？已下载的单集仍可使用。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "確定要取消訂閱「%@」？已下載的集數仍可使用。"
+            "value" : "確定要取消追蹤「%@」？已下載的單集仍可使用。"
           }
         }
       }
@@ -5979,13 +6508,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "确定要取消订阅此播客？已下载的节目仍可使用。"
+            "value" : "确定要取消关注此播客？已下载的单集仍可使用。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "確定要取消訂閱此 Podcast？已下載的集數仍可使用。"
+            "value" : "確定要取消追蹤此 Podcast？已下載的單集仍可使用。"
           }
         }
       }
@@ -6079,7 +6608,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音频与转录长度不同（音频长 %@）— 高亮可能偏移，可能是广告所致"
+            "value" : "音频与逐字稿长度不同（音频长 %@）— 高亮可能偏移，可能是广告所致"
           }
         },
         "zh-Hant" : {
@@ -6095,7 +6624,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音频与转录长度不同（转录长 %@）— 高亮可能偏移，可能是广告所致"
+            "value" : "音频与逐字稿长度不同（逐字稿长 %@）— 高亮可能偏移，可能是广告所致"
           }
         },
         "zh-Hant" : {
@@ -6478,7 +7007,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自动产生逐字稿"
+            "value" : "自动生成逐字稿"
           }
         },
         "zh-Hant" : {
@@ -7220,13 +7749,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每 4 小时检查一次订阅的新单集。"
+            "value" : "每 4 小时检查一次你关注的节目是否有新单集。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每 4 小時檢查一次訂閱的新單集。"
+            "value" : "每 4 小時檢查一次你追蹤的節目有沒有新單集。"
           }
         }
       }
@@ -7436,13 +7965,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "清除下载项目和逐字稿将释放存储空间，但不影响您的订阅。"
+            "value" : "清除下载项目和逐字稿将释放存储空间，但不影响您关注的节目。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "清除下載項目和逐字稿將釋放儲存空間，但不影響您的訂閱。"
+            "value" : "清除下載項目和逐字稿將釋放儲存空間，但不影響您追蹤的節目。"
           }
         }
       }
@@ -7452,13 +7981,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "清除下载项目和字幕将释放存储空间，但不影响您的订阅。"
+            "value" : "清除下载项目和逐字稿将释放存储空间，但不影响您关注的节目。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "清除下載項目和字幕將釋放儲存空間，但不影響您的訂閱。"
+            "value" : "清除下載項目和逐字稿將釋放儲存空間，但不影響您追蹤的節目。"
           }
         }
       }
@@ -7758,24 +8287,6 @@
         }
       }
     },
-    "Configure your cloud AI provider to analyze transcripts" : {
-      "comment" : "A description of the benefits of configuring an API key for cloud-based AI analysis.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "配置云端 AI 提供商以分析逐字稿"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定雲端 AI 提供者以分析逐字稿"
-          }
-        }
-      }
-    },
     "Confirm" : {
       "comment" : "A button that confirms the user's selection of a podcast and begins transcription.",
       "isCommentAutoGenerated" : true,
@@ -7921,24 +8432,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "繼續"
-          }
-        }
-      }
-    },
-    "Continue Playing" : {
-      "comment" : "A label displayed above the list of episodes in the right panel.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "继续播放"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "繼續播放"
           }
         }
       }
@@ -8205,22 +8698,6 @@
         }
       }
     },
-    "Copy Episode Name" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "复制节目名称"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "複製集數名稱"
-          }
-        }
-      }
-    },
     "Copy just the transcript text, without the analysis instructions" : {
       "comment" : "A description of the \"Transcript only\" checkbox.",
       "isCommentAutoGenerated" : true,
@@ -8228,13 +8705,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅复制文字稿文本，不含分析指令"
+            "value" : "仅复制逐字稿文本，不含分析指令"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "僅複製文字稿內容，不含分析指令"
+            "value" : "僅複製逐字稿內容，不含分析指令"
           }
         }
       }
@@ -9070,22 +9547,6 @@
         }
       }
     },
-    "Detect Music keeps lines inside music and marks them ♪. Split Long Audio transcribes in parallel parts (faster on Apple Speech); turn off for one single-pass run. Transcription Context adds per-podcast names & jargon to improve accuracy. Automatic Transcription covers both what gets transcribed on download and which shows are followed." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "检测音乐会保留音乐中的内容并标记 ♪。分割长音频会以并行方式生成逐字稿（在 Apple Speech 上更快）；关闭后改为单次处理。逐字稿上下文会为每个播客添加名称与术语以提高准确度。自动产生逐字稿同时涵盖下载时生成的单集，以及已排入队列的节目。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "偵測音樂會保留音樂中的內容並標記 ♪。分割長音訊會以並行方式產生逐字稿（在 Apple Speech 上更快）；關閉後改為單次處理。逐字稿脈絡會為每個 Podcast 新增名稱與術語以提高準確度。自動產生逐字稿同時涵蓋下載時產生的單集，以及已排入佇列的節目。"
-          }
-        }
-      }
-    },
     "Device Language" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9098,24 +9559,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "裝置語言"
-          }
-        }
-      }
-    },
-    "Disable All" : {
-      "comment" : "A button that disables auto-transcription for all podcasts.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全部禁用"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全部停用"
           }
         }
       }
@@ -9382,13 +9825,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下载模型以启用 Whisper 字幕。建议在此设备上使用 %@。"
+            "value" : "下载模型后即可用 Whisper 生成逐字稿。建议在此设备上使用 %@。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下載模型以啟用 Whisper 字幕。建議在此裝置上使用 %@。"
+            "value" : "下載模型後即可用 Whisper 產生逐字稿。建議在此裝置上使用 %@。"
           }
         }
       }
@@ -9650,13 +10093,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新生成文字稿前请先下载该集音频。"
+            "value" : "重新生成逐字稿前请先下载单集音频。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新產生文字稿前請先下載該集音訊。"
+            "value" : "重新產生逐字稿前請先下載單集音訊。"
           }
         }
       }
@@ -9666,13 +10109,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下载字幕"
+            "value" : "下载逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下載字幕"
+            "value" : "下載逐字稿"
           }
         }
       }
@@ -9923,13 +10366,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下载字幕中"
+            "value" : "下载逐字稿中"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下載字幕中"
+            "value" : "下載逐字稿中"
           }
         }
       }
@@ -10469,7 +10912,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "节目分析"
+            "value" : "单集分析"
           }
         },
         "zh-Hant" : {
@@ -10894,13 +11337,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每个下载的单集都会生成逐字稿，不论来自哪个节目。设备端引擎会等到此设备充电时才转录。"
+            "value" : "每个下载的单集都会生成逐字稿，不论来自哪个节目。设备端引擎会等到此设备充电时才开始。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每個下載的單集都會產生逐字稿，不論來自哪個節目。裝置端引擎會等到此裝置充電時才轉錄。"
+            "value" : "每個下載的單集都會產生逐字稿，不論來自哪個節目。裝置端引擎會等到此裝置充電時才開始。"
           }
         }
       }
@@ -10910,13 +11353,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你订阅的节目都已在手表上。"
+            "value" : "你关注的节目都已在手表上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你訂閱的節目都已在手錶上。"
+            "value" : "你追蹤的節目都已在手錶上。"
           }
         }
       }
@@ -11129,7 +11572,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "载入转录失败"
+            "value" : "无法载入逐字稿"
           }
         },
         "zh-Hant" : {
@@ -11281,13 +11724,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在从播客源获取文字稿。"
+            "value" : "正在从播客源获取逐字稿。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在從 Podcast 來源取得文字稿。"
+            "value" : "正在從 Podcast 來源取得逐字稿。"
           }
         }
       }
@@ -11435,13 +11878,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "寻找新的播客订阅"
+            "value" : "寻找新的播客来关注"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尋找新的 Podcast 訂閱"
+            "value" : "尋找新的 Podcast 來追蹤"
           }
         }
       }
@@ -11561,22 +12004,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已追蹤"
-          }
-        }
-      }
-    },
-    "Following (%lld)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已关注 (%lld)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已追蹤 (%lld)"
           }
         }
       }
@@ -11732,24 +12159,6 @@
         }
       }
     },
-    "Generate a transcript first to enable AI analysis" : {
-      "comment" : "A message displayed when the user has not yet generated a transcript.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请先生成逐字稿以启用 AI 分析"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請先產生逐字稿以啟用 AI 分析"
-          }
-        }
-      }
-    },
     "Generate a transcript or run AI analysis on an episode and it will show up here for quick browsing and follow-up questions." : {
       "comment" : "A description of the content that will be displayed in the \"Nothing Here Yet\" view.",
       "isCommentAutoGenerated" : true,
@@ -11757,7 +12166,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "为单集生成文字稿或运行 AI 分析后，就会显示在这里，方便快速浏览和追问。"
+            "value" : "为单集生成逐字稿或运行 AI 分析后，就会显示在这里，方便快速浏览和追问。"
           }
         },
         "zh-Hant" : {
@@ -12639,13 +13048,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从导出的播客列表导入并订阅播客。传入包含 RSS 源 URL 的合并文本。"
+            "value" : "从导出的播客列表导入并关注播客。传入包含 RSS 订阅链接的合并文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從匯出的 Podcast 清單匯入並訂閱 Podcast。傳入包含 RSS 來源 URL 的合併文字。"
+            "value" : "從匯出的 Podcast 清單匯入並追蹤 Podcast。傳入包含 RSS 訂閱網址的合併文字。"
           }
         }
       }
@@ -13698,13 +14107,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音乐中的内容会保留并标记 ♪，可在逐字稿的字幕设置中隐藏。灵敏度越低越能捕捉微弱的音乐。分段逐字稿会并行处理，比单次逐字稿更快。"
+            "value" : "音乐中的内容会保留并标记 ♪，可在逐字稿的字幕设置中隐藏。灵敏度越低越能捕捉微弱的音乐。分段会同时生成各段的逐字稿，比单次处理更快。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音樂中的內容會保留並標記 ♪，可在逐字稿的字幕設定中隱藏。靈敏度越低越能捕捉微弱的音樂。分段逐字稿會平行處理，比單次處理更快。"
+            "value" : "音樂中的內容會保留並標記 ♪，可在逐字稿的字幕設定中隱藏。靈敏度越低越能捕捉微弱的音樂。分段會同時產生各段的逐字稿，比單次處理更快。"
           }
         }
       }
@@ -13876,24 +14285,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在載入單集…"
-          }
-        }
-      }
-    },
-    "Loading Library..." : {
-      "comment" : "A placeholder text that appears when the library is loading.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加载资料库中…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "載入資料庫中…"
           }
         }
       }
@@ -14799,13 +15190,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您订阅的新单集将显示于此。"
+            "value" : "您关注的节目有新单集时会显示于此。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您訂閱的新單集將顯示於此。"
+            "value" : "您追蹤的節目有新單集時會顯示於此。"
           }
         }
       }
@@ -14815,13 +15206,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "节目的 RSS 若提供逐字稿，新单集会直接使用。否则 Yap 会直接从 RSS 转录，设备端引擎则在单集下载后、设备充电时转录。"
+            "value" : "节目的 RSS 若提供逐字稿，新单集会直接使用。否则 Yap 会直接从 RSS 生成逐字稿，设备端引擎则在单集下载后、设备充电时生成。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "節目的 RSS 若提供逐字稿，新單集會直接使用。否則 Yap 會直接從 RSS 轉錄，裝置端引擎則在單集下載後、裝置充電時轉錄。"
+            "value" : "節目的 RSS 若提供逐字稿，新單集會直接使用。否則 Yap 會直接從 RSS 產生逐字稿，裝置端引擎則在單集下載後、裝置充電時產生。"
           }
         }
       }
@@ -14941,22 +15332,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還沒有分析"
-          }
-        }
-      }
-    },
-    "No API key configured. Go to Settings > AI Settings." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未设置 API 密钥。请前往“设置”>“AI 设置”。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未設定 API 金鑰。請前往「設定」>「AI 設定」。"
           }
         }
       }
@@ -15204,24 +15579,6 @@
         }
       }
     },
-    "No Podcasts Yet" : {
-      "comment" : "A label describing a view that shows when a user has no podcasts.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还没有播客"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還沒有 Podcast"
-          }
-        }
-      }
-    },
     "No Popular Shows" : {
       "comment" : "A title for a screen that shows when there are no popular shows.",
       "isCommentAutoGenerated" : true,
@@ -15258,24 +15615,6 @@
         }
       }
     },
-    "No results in your library" : {
-      "comment" : "A message displayed when there are no results in the user's library.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "资料库中无结果"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "資料庫中無結果"
-          }
-        }
-      }
-    },
     "No Saved Episodes" : {
       "comment" : "A description of the empty state when there are no saved episodes.",
       "isCommentAutoGenerated" : true,
@@ -15301,13 +15640,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有已订阅的播客"
+            "value" : "没有关注的播客"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有已訂閱的 Podcast"
+            "value" : "沒有追蹤的 Podcast"
           }
         }
       }
@@ -15319,13 +15658,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无订阅"
+            "value" : "没有关注的节目"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無訂閱"
+            "value" : "沒有追蹤的節目"
           }
         }
       }
@@ -15337,13 +15676,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "还没有订阅。"
+            "value" : "还没有关注的节目。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "還沒有訂閱。"
+            "value" : "還沒有追蹤的節目。"
           }
         }
       }
@@ -15373,13 +15712,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无文字稿"
+            "value" : "无逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無文字稿"
+            "value" : "無逐字稿"
           }
         }
       }
@@ -15389,31 +15728,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有转录。请先生成转录。"
+            "value" : "没有逐字稿。请先生成逐字稿。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有逐字稿。請先產生逐字稿。"
-          }
-        }
-      }
-    },
-    "No transcript matches found" : {
-      "comment" : "A message displayed when no transcripts match the search query.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未找到文字稿匹配"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "找不到文字稿符合項目"
           }
         }
       }
@@ -15482,22 +15803,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未設定"
-          }
-        }
-      }
-    },
-    "Not Following (%lld)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未关注 (%lld)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未追蹤 (%lld)"
           }
         }
       }
@@ -15589,13 +15894,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未订阅，但你已为它们设置了上下文。仍可在此编辑，以免词条丢失。"
+            "value" : "未关注，但你已为它们设置了上下文。仍可在此编辑，以免词条丢失。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未訂閱，但你已為它們設定了脈絡。仍可在此編輯，以免詞條遺失。"
+            "value" : "未追蹤，但你已為它們設定了脈絡。仍可在此編輯，以免詞條遺失。"
           }
         }
       }
@@ -15700,22 +16005,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "通知"
-          }
-        }
-      }
-    },
-    "Notify for Shows" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "节目通知"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "節目通知"
           }
         }
       }
@@ -16266,13 +16555,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开这一集的文字稿"
+            "value" : "打开这一集的逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟這一集的文字稿"
+            "value" : "開啟這一集的逐字稿"
           }
         }
       }
@@ -17014,13 +17303,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "播放某个已订阅播客的最新一集"
+            "value" : "播放某个已关注播客的最新一集"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "播放某個已訂閱 Podcast 的最新一集"
+            "value" : "播放某個已追蹤 Podcast 的最新一集"
           }
         }
       }
@@ -17433,13 +17722,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在每行前加上文字稿中的 [MM:SS]"
+            "value" : "在每行前加上逐字稿中的 [MM:SS]"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在每行前加上文字稿中的 [MM:SS]"
+            "value" : "在每行前加上逐字稿中的 [MM:SS]"
           }
         }
       }
@@ -18115,13 +18404,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从本地音频重新生成文字稿"
+            "value" : "从本地音频重新生成逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從本機音訊重新產生文字稿"
+            "value" : "從本機音訊重新產生逐字稿"
           }
         }
       }
@@ -18340,31 +18629,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "删除所有字幕"
+            "value" : "删除所有逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移除所有字幕"
-          }
-        }
-      }
-    },
-    "Remove Download" : {
-      "comment" : "A button that removes a downloaded episode.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除下载"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除下載"
+            "value" : "移除所有逐字稿"
           }
         }
       }
@@ -18381,24 +18652,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "從佇列中移除"
-          }
-        }
-      }
-    },
-    "Remove from Saved" : {
-      "comment" : "A button that removes a saved item.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从已保存中移除"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從已儲存中移除"
           }
         }
       }
@@ -18646,13 +18899,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在从 iCloud 恢复您的订阅…"
+            "value" : "正在从 iCloud 恢复您关注的节目…"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在從 iCloud 還原您的訂閱…"
+            "value" : "正在從 iCloud 還原您追蹤的節目…"
           }
         }
       }
@@ -19100,24 +19353,6 @@
         }
       }
     },
-    "Save Episode" : {
-      "comment" : "A button that saves an episode to the user's saved episodes.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存节目"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "儲存集數"
-          }
-        }
-      }
-    },
     "Save episodes for offline listening" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -19283,13 +19518,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索并订阅播客以建立您的资料库"
+            "value" : "搜索并关注播客以建立您的资料库"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜尋並訂閱 Podcast 以建立您的資料庫"
+            "value" : "搜尋並追蹤 Podcast 以建立您的資料庫"
           }
         }
       }
@@ -19374,13 +19609,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索单集文字稿"
+            "value" : "搜索单集逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜尋單集文字稿"
+            "value" : "搜尋單集逐字稿"
           }
         }
       }
@@ -19399,24 +19634,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜尋集數"
-          }
-        }
-      }
-    },
-    "Search for a show or paste an RSS feed URL to start building your library." : {
-      "comment" : "A description of the content of the \"No Podcasts Yet\" view.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "搜索节目或粘贴 RSS 源 URL，开始建立你的资料库。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "搜尋節目或貼上 RSS 來源 URL，開始建立你的資料庫。"
           }
         }
       }
@@ -19518,13 +19735,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索文字稿"
+            "value" : "搜索逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜尋文字稿"
+            "value" : "搜尋逐字稿"
           }
         }
       }
@@ -19536,13 +19753,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索文字稿"
+            "value" : "搜索逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜尋文字稿"
+            "value" : "搜尋逐字稿"
           }
         }
       }
@@ -19554,13 +19771,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索文字稿"
+            "value" : "搜索逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜尋文字稿"
+            "value" : "搜尋逐字稿"
           }
         }
       }
@@ -19588,13 +19805,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索文字稿"
+            "value" : "搜索逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜尋文字稿"
+            "value" : "搜尋逐字稿"
           }
         }
       }
@@ -19642,13 +19859,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索您已订阅的播客和节目"
+            "value" : "搜索您关注的播客和单集"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜尋您已訂閱的 Podcast 和集數"
+            "value" : "搜尋您追蹤的 Podcast 和單集"
           }
         }
       }
@@ -20009,24 +20226,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分享集數"
-          }
-        }
-      }
-    },
-    "Share Episode..." : {
-      "comment" : "A menu item that shares the current episode.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分享节目…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分享集數…"
           }
         }
       }
@@ -21544,38 +21743,6 @@
         }
       }
     },
-    "Stop All" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全部停止"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全部停止"
-          }
-        }
-      }
-    },
-    "Stop following %lld podcasts?" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停止关注 %lld 个播客？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停止追蹤 %lld 個 Podcast？"
-          }
-        }
-      }
-    },
     "Stop Translating" : {
       "localizations" : {
         "zh-Hans" : {
@@ -21642,22 +21809,6 @@
         }
       }
     },
-    "Streaming" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "流式传输"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "串流"
-          }
-        }
-      }
-    },
     "Subscribe" : {
       "comment" : "A button that subscribes to a podcast.",
       "isCommentAutoGenerated" : true,
@@ -21665,13 +21816,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "订阅"
+            "value" : "关注"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "訂閱"
+            "value" : "追蹤"
           }
         }
       }
@@ -21683,29 +21834,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "订阅播客以添加逐字稿词条。"
+            "value" : "关注播客后即可添加名称与术语。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "訂閱 Podcast 以新增逐字稿詞條。"
-          }
-        }
-      }
-    },
-    "Subscribe to a podcast to follow it here." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "订阅播客后即可在此关注。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "訂閱 Podcast 後即可在此追蹤。"
+            "value" : "追蹤 Podcast 後即可新增名稱與術語。"
           }
         }
       }
@@ -21736,13 +21871,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "订阅播客以查看最新节目"
+            "value" : "关注播客后即可查看最新单集"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "訂閱 Podcast 以查看最新集數"
+            "value" : "追蹤 Podcast 後即可查看最新單集"
           }
         }
       }
@@ -21752,13 +21887,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "订阅播客以在此查看新节目"
+            "value" : "关注播客后，新单集会显示在这里"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "訂閱 Podcast 以在此查看新集數"
+            "value" : "追蹤 Podcast 後，新單集會顯示在這裡"
           }
         }
       }
@@ -21770,13 +21905,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已订阅"
+            "value" : "已关注"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已訂閱"
+            "value" : "已追蹤"
           }
         }
       }
@@ -21788,13 +21923,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已订阅播客"
+            "value" : "已关注的播客"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已訂閱 Podcast"
+            "value" : "已追蹤的 Podcast"
           }
         }
       }
@@ -21806,13 +21941,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "订阅失败"
+            "value" : "无法关注"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "訂閱失敗"
+            "value" : "無法追蹤"
           }
         }
       }
@@ -22346,13 +22481,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字稿与单集简介的目标语言。开启自动翻译后，文字稿一载入就会翻译。"
+            "value" : "逐字稿与单集简介的目标语言。开启自动翻译后，逐字稿一载入就会翻译。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字稿與單集簡介的目標語言。開啟自動翻譯後，文字稿一載入就會翻譯。"
+            "value" : "逐字稿與單集簡介的目標語言。開啟自動翻譯後，逐字稿一載入就會翻譯。"
           }
         }
       }
@@ -22725,13 +22860,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此节目包含来自播客订阅的字幕。"
+            "value" : "播客源已提供这一集的逐字稿。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此集數包含來自 Podcast 訂閱的字幕。"
+            "value" : "Podcast 來源已提供這一集的逐字稿。"
           }
         }
       }
@@ -22741,13 +22876,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这一集还没有文字稿，因此下方提示词没有源文本。请先生成或获取文字稿，以得到完整的提示词。"
+            "value" : "这一集还没有逐字稿，因此下方提示词没有源文本。请先生成或获取逐字稿，以得到完整的提示词。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這一集還沒有文字稿，因此下方提示詞沒有原始文字。請先產生或取得文字稿，以得到完整的提示詞。"
+            "value" : "這一集還沒有逐字稿，因此下方提示詞沒有原始文字。請先產生或取得逐字稿，以得到完整的提示詞。"
           }
         }
       }
@@ -22827,7 +22962,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这会用 Yap 服务器根据单集远程音频生成的转录取代当前转录。"
+            "value" : "这会用 Yap 服务器根据单集远程音频生成的逐字稿替换当前逐字稿。"
           }
         },
         "zh-Hant" : {
@@ -22845,13 +22980,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这会用从已下载音频生成的文字稿替换当前文字稿，并保留准确的时间戳。"
+            "value" : "这会用从已下载音频生成的逐字稿替换当前逐字稿，并保留准确的时间戳。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這會用從已下載音訊產生的文字稿取代目前文字稿，並保留準確的時間戳記。"
+            "value" : "這會用從已下載音訊產生的逐字稿取代目前逐字稿，並保留準確的時間戳記。"
           }
         }
       }
@@ -22925,13 +23060,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这将删除所有生成的字幕。您可以稍后重新生成。"
+            "value" : "这将删除所有生成的逐字稿。您可以稍后重新生成。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這將刪除所有已產生的字幕。您可以稍後重新產生。"
+            "value" : "這將刪除所有已產生的逐字稿。您可以稍後重新產生。"
           }
         }
       }
@@ -23299,7 +23434,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下載時自動生成逐字稿"
+            "value" : "下載時自動產生逐字稿"
           }
         }
       }
@@ -23358,13 +23493,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将长文件分块并行转写 — 更快。"
+            "value" : "将长文件分段，同时生成逐字稿，速度更快。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將長檔案分塊並行轉寫 — 更快。"
+            "value" : "將長檔案分段，同時產生逐字稿，速度更快。"
           }
         }
       }
@@ -23383,24 +23518,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在伺服器上產生逐字稿"
-          }
-        }
-      }
-    },
-    "Transcribe this episode first to ask questions" : {
-      "comment" : "A description for the question input field when the transcript is not available.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先为此单集生成逐字稿才能提问"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先為此單集產生逐字稿才能提問"
           }
         }
       }
@@ -23442,13 +23559,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下载的单集会转录"
+            "value" : "下载单集后会生成逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下載的單集會轉錄"
+            "value" : "下載單集後會產生逐字稿"
           }
         }
       }
@@ -23458,13 +23575,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "逐字稿生成中"
+            "value" : "正在生成逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "逐字稿生成中"
+            "value" : "正在產生逐字稿"
           }
         }
       }
@@ -23474,13 +23591,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在转录…"
+            "value" : "正在生成逐字稿…"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在轉錄…"
+            "value" : "正在產生逐字稿…"
           }
         }
       }
@@ -23550,13 +23667,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字稿操作"
+            "value" : "逐字稿操作"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字稿動作"
+            "value" : "逐字稿動作"
           }
         }
       }
@@ -23566,13 +23683,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字幕可用"
+            "value" : "有逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字幕可用"
+            "value" : "有逐字稿"
           }
         }
       }
@@ -23601,7 +23718,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字稿仅覆盖本集的 %lld%%，时间点可能与音频对不上。"
+            "value" : "逐字稿仅覆盖本集的 %lld%%，时间点可能与音频对不上。"
           }
         },
         "zh-Hant" : {
@@ -23617,13 +23734,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "导入文字稿"
+            "value" : "导入逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "匯入文字稿"
+            "value" : "匯入逐字稿"
           }
         }
       }
@@ -23653,13 +23770,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅文字稿"
+            "value" : "仅逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "僅文字稿"
+            "value" : "僅逐字稿"
           }
         }
       }
@@ -23686,13 +23803,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字幕已就绪"
+            "value" : "逐字稿已就绪"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字幕已就緒"
+            "value" : "逐字稿已就緒"
           }
         }
       }
@@ -23702,13 +23819,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字幕设置"
+            "value" : "逐字稿设置"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字幕設定"
+            "value" : "逐字稿設定"
           }
         }
       }
@@ -23718,13 +23835,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字幕文字"
+            "value" : "逐字稿文字"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字幕文字"
+            "value" : "逐字稿文字"
           }
         }
       }
@@ -23743,24 +23860,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "逐字稿"
-          }
-        }
-      }
-    },
-    "Transcription Context" : {
-      "comment" : "A screen to manage the transcription context for a podcast.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "逐字稿上下文"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "逐字稿脈絡"
           }
         }
       }
@@ -23802,13 +23901,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字幕"
+            "value" : "逐字稿"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字幕"
+            "value" : "逐字稿"
           }
         }
       }
@@ -24431,13 +24530,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取消订阅"
+            "value" : "取消关注"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取消訂閱"
+            "value" : "取消追蹤"
           }
         }
       }
@@ -24449,13 +24548,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取消订阅播客"
+            "value" : "取消关注播客"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取消訂閱 Podcast"
+            "value" : "取消追蹤 Podcast"
           }
         }
       }
@@ -24700,22 +24799,6 @@
         }
       }
     },
-    "Using your custom instructions from AI Settings" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在使用你在 AI 设置中的自定义指示"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在使用你在 AI 設定中的自訂指示"
-          }
-        }
-      }
-    },
     "Validate the SaveAnalysisResultIntent App Intent and observe the notification flow." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -24835,24 +24918,6 @@
         }
       }
     },
-    "View Episode Description" : {
-      "comment" : "A button that opens the episode's description.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "查看节目描述"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "查看集數描述"
-          }
-        }
-      }
-    },
     "View Episodes" : {
       "comment" : "A context menu option to view episodes of a podcast.",
       "isCommentAutoGenerated" : true,
@@ -24914,7 +24979,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "查看文字稿"
+            "value" : "查看逐字稿"
           }
         },
         "zh-Hant" : {
@@ -24997,13 +25062,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "等待转录…"
+            "value" : "等待生成逐字稿…"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "等待轉錄…"
+            "value" : "等待產生逐字稿…"
           }
         }
       }
