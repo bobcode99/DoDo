@@ -25,7 +25,6 @@ private let signpostLog = OSLog(subsystem: "com.podcast.analyzer", category: "Po
 final class LibraryViewModel {
   var savedEpisodes: [LibraryEpisode] = []
   var downloadedEpisodes: [LibraryEpisode] = []
-  var downloadingEpisodes: [DownloadingEpisode] = []
   var latestEpisodes: [LibraryEpisode] = []
   var isLoading = false
   var error: String?
@@ -112,6 +111,26 @@ final class LibraryViewModel {
     }
   }
 
+  /// Downloads in flight. Follows state changes only; each row's ring polls its
+  /// own progress.
+  var downloadingEpisodes: [DownloadingEpisode] {
+    downloadManager.downloadStates.compactMap { key, state in
+      switch state {
+      case .downloading, .finishing: break
+      default: return nil
+      }
+      guard let (podcastTitle, episodeTitle) = EpisodeKeyUtils.parseKey(key) else { return nil }
+      return DownloadingEpisode(
+        id: key,
+        episodeTitle: episodeTitle,
+        podcastTitle: podcastTitle,
+        imageURL: podcastTitleMap[podcastTitle]?.imageURL,
+        state: state
+      )
+    }
+    .sorted { $0.id < $1.id }
+  }
+
   /// Podcasts that have downloaded episodes, with download counts
   var podcastsWithDownloads: [DownloadedPodcastGroup] {
     var countByTitle: [String: Int] = [:]
@@ -190,9 +209,6 @@ final class LibraryViewModel {
   /// Observes playbackPositionDidUpdate so list rows reflect current "X left"
   /// without waiting for the user to back out and re-enter the tab.
   @ObservationIgnored private var playbackPositionTask: Task<Void, Never>?
-  /// Polls inFlightProgress at 500ms intervals while downloads are active.
-  @ObservationIgnored private var progressTimer: Timer?
-  @ObservationIgnored private var downloadsObservation: ObservationTracking.Token?
 
   init(modelContext: ModelContext?) {
     self.modelContext = modelContext
@@ -201,8 +217,6 @@ final class LibraryViewModel {
         await loadAll()
       }
     }
-    observeDownloadingEpisodes()
-    manageProgressTimer()
     observeDownloadCompletions()
     observePlaybackPositionUpdates()
   }
@@ -279,113 +293,6 @@ final class LibraryViewModel {
         )
       }
     }
-  }
-
-  private func updateDownloadingEpisodes() {
-    var downloading: [DownloadingEpisode] = []
-    for (episodeKey, state) in downloadManager.downloadStates {
-      let isActive: Bool
-      switch state {
-      case .downloading, .finishing:
-        isActive = true
-      default:
-        isActive = false
-      }
-      if isActive {
-        if let (podcastTitle, episodeTitle) = parseDownloadEpisodeKey(episodeKey) {
-          let imageURL = podcastTitleMap[podcastTitle]?.imageURL
-          let progressValue: Double
-          if case .finishing = state {
-            progressValue = 1.0
-          } else {
-            progressValue = downloadManager.inFlightProgress[episodeKey] ?? 0
-          }
-          downloading.append(DownloadingEpisode(
-            id: episodeKey,
-            episodeTitle: episodeTitle,
-            podcastTitle: podcastTitle,
-            imageURL: imageURL,
-            progress: progressValue,
-            state: state
-          ))
-        }
-      }
-    }
-    let sorted = downloading.sorted { $0.progress < $1.progress }
-    // Only assign if the set of active downloads changed
-    if sorted.map(\.id) != downloadingEpisodes.map(\.id) {
-      downloadingEpisodes = sorted
-    }
-  }
-
-  private func observeDownloadingEpisodes() {
-    let downloadManager = downloadManager
-    downloadsObservation = observeChanges {
-      // Only fires on state transitions (start/finish/fail/cancel),
-      // not on progress ticks. Progress is polled by progressTimer.
-      _ = downloadManager.downloadStates
-    } perform: { [weak self] in
-      self?.updateDownloadingEpisodes()
-      self?.manageProgressTimer()
-    }
-  }
-
-  // MARK: - Progress Timer
-
-  private func manageProgressTimer() {
-    if downloadManager.hasActiveDownloads {
-      guard progressTimer == nil else { return }
-      progressTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
-        Task { @MainActor [weak self] in
-          self?.updateDownloadingProgress()
-        }
-      }
-    } else {
-      progressTimer?.invalidate()
-      progressTimer = nil
-    }
-  }
-
-  /// Poll inFlightProgress and update downloadingEpisodes with latest values.
-  private func updateDownloadingProgress() {
-    for i in downloadingEpisodes.indices {
-      let ep = downloadingEpisodes[i]
-      if let newProgress = downloadManager.inFlightProgress[ep.id],
-         abs(newProgress - ep.progress) > 0.005 {
-        downloadingEpisodes[i] = DownloadingEpisode(
-          id: ep.id,
-          episodeTitle: ep.episodeTitle,
-          podcastTitle: ep.podcastTitle,
-          imageURL: ep.imageURL,
-          progress: newProgress,
-          state: .downloading(progress: newProgress)
-        )
-      }
-    }
-    // Stop timer if no more active downloads
-    if !downloadManager.hasActiveDownloads {
-      progressTimer?.invalidate()
-      progressTimer = nil
-    }
-  }
-
-  /// Parse episode key for downloading episodes
-  private func parseDownloadEpisodeKey(_ episodeKey: String) -> (podcastTitle: String, episodeTitle: String)? {
-    // Try new format first (Unit Separator)
-    if let delimiterIndex = episodeKey.range(of: Self.episodeKeyDelimiter) {
-      let podcastTitle = String(episodeKey[..<delimiterIndex.lowerBound])
-      let episodeTitle = String(episodeKey[delimiterIndex.upperBound...])
-      return (podcastTitle, episodeTitle)
-    }
-
-    // Fall back to old format (|) for backward compatibility
-    if let lastPipeIndex = episodeKey.lastIndex(of: "|") {
-      let podcastTitle = String(episodeKey[..<lastPipeIndex])
-      let episodeTitle = String(episodeKey[episodeKey.index(after: lastPipeIndex)...])
-      return (podcastTitle, episodeTitle)
-    }
-
-    return nil
   }
 
   private func handleDownloadCompletion(episodeTitle: String, podcastTitle: String, localPath: String) {

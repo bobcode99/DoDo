@@ -67,4 +67,23 @@ import Testing
     await viewModel.refreshLatestEpisodesIfNeeded()
     #expect(viewModel.latestEpisodes.isEmpty)
   }
+
+  @Test("The downloading list follows the download states")
+  func downloadingListFollowsStates() {
+    let manager = DownloadManager.shared
+    let keys = ["B", "A", "Done"].map { EpisodeKeyUtils.makeKey(podcastTitle: show, episodeTitle: $0) }
+    defer { keys.forEach { manager.downloadStates[$0] = nil } }
+    func titles() -> [String] {
+      viewModel.downloadingEpisodes.filter { $0.podcastTitle == show }.map(\.episodeTitle)
+    }
+
+    manager.downloadStates[keys[0]] = .downloading(progress: 0)
+    manager.downloadStates[keys[1]] = .finishing
+    manager.downloadStates[keys[2]] = .downloaded(localPath: "/tmp/done.mp3")
+    #expect(titles() == ["A", "B"])
+    #expect(viewModel.downloadingEpisodes.first { $0.episodeTitle == "A" }?.state == .finishing)
+
+    manager.downloadStates[keys[1]] = .failed(error: "x")
+    #expect(titles() == ["B"])
+  }
 }
