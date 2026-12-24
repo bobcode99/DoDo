@@ -146,6 +146,40 @@ struct EpisodeListViewModelTests {
         #expect(list.filteredEpisodes.map(\.title) == ["New"])
     }
 
+    // MARK: - Filters
+
+    @Test("A deleted download leaves the Downloaded list")
+    func deletedDownloadLeavesFilter() async throws {
+        let context = try makeContext()
+        let list = makeList(makeShow(["A", "B"], in: context), context)
+        let key = list.makeEpisodeKey(list.podcastInfo.episodes[0])
+        let file = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).mp3")
+        try Data([0]).write(to: file)
+        defer {
+            DownloadManager.shared.downloadStates[key] = nil
+            try? FileManager.default.removeItem(at: file)
+        }
+        DownloadManager.shared.downloadStates[key] = .downloaded(localPath: file.path)
+        list.selectedFilter = .downloaded
+        #expect(list.filteredEpisodes.map(\.title) == ["A"])
+        #expect(await eventually { list.downloadStatesSnapshot[key] == .downloaded(localPath: file.path) })
+
+        DownloadManager.shared.downloadStates[key] = .notDownloaded
+
+        #expect(await eventually { list.filteredEpisodes.isEmpty })
+    }
+
+    @Test("Custom is offered only when the show has a rule")
+    func customFilterNeedsRule() throws {
+        let context = try makeContext()
+        let show = makeShow(["A"], in: context)
+        let list = makeList(show, context)
+        #expect(!list.availableFilters.contains(.custom))
+
+        show.episodeFilterMinDuration = 600
+        #expect(list.availableFilters.contains(.custom))
+    }
+
     private func eventually(_ condition: () -> Bool) async -> Bool {
         for _ in 0..<100 {
             if condition() { return true }

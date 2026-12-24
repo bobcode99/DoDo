@@ -530,6 +530,9 @@ extension EpisodeListView {
   @ViewBuilder
   private func episodeRows(viewModel: EpisodeListViewModel?) -> some View {
     if let viewModel {
+      if viewModel.filteredEpisodes.isEmpty {
+        noEpisodes(viewModel: viewModel)
+      }
       ForEach(viewModel.filteredEpisodes) { episode in
         let key = viewModel.makeEpisodeKey(episode)
         EpisodeRowView(
@@ -567,6 +570,20 @@ extension EpisodeListView {
     }
   }
 
+  private func noEpisodes(viewModel: EpisodeListViewModel) -> some View {
+    ContentUnavailableView {
+      Label("No Episodes", systemImage: viewModel.selectedFilter.icon)
+    } actions: {
+      if viewModel.selectedFilter != .all {
+        Button("Show All") {
+          withAnimation(.easeInOut(duration: 0.2)) { viewModel.selectedFilter = .all }
+        }
+      }
+    }
+    .listRowSeparator(.hidden)
+    .listRowBackground(Color.clear)
+  }
+
   @ViewBuilder
   private func sheetContent(_ sheet: EpisodeListSheet) -> some View {
     switch sheet {
@@ -574,11 +591,12 @@ extension EpisodeListView {
       PodcastSettingsView(podcast: model) {
         // Promote the user's freshly-saved filter into a visible result —
         // switch the chip row to .custom so the list updates immediately.
+        // Saving an emptied filter goes back to every episode.
         // Always assigning (even when already .custom) is intentional:
         // didSet fires unconditionally, so the filter re-evaluates against
         // the new include/exclude/min-duration values.
         withAnimation(.easeInOut(duration: 0.2)) {
-          viewModel?.selectedFilter = .custom
+          viewModel?.selectedFilter = viewModel?.hasCustomFilter == true ? .custom : .all
         }
       }
     case .transcribeBackfill(let model):
@@ -846,7 +864,7 @@ extension EpisodeListView {
     VStack(alignment: .leading, spacing: 8) {
       ScrollView(.horizontal) {
         HStack(spacing: 7) {
-          ForEach(EpisodeFilter.allCases, id: \.self) { filter in
+          ForEach(viewModel.availableFilters, id: \.self) { filter in
             FilterChip(
               title: filter.title,
               icon: filter.icon,

@@ -39,6 +39,17 @@ final class EpisodeListViewModel {
       recomputeFilteredEpisodes()
     }
   }
+  /// The chips to offer. "Custom" only once the show has a rule, set in Show
+  /// Settings; without one it would list everything.
+  var availableFilters: [EpisodeFilter] {
+    EpisodeFilter.allCases.filter { $0 != .custom || hasCustomFilter || selectedFilter == .custom }
+  }
+
+  var hasCustomFilter: Bool {
+    !podcastModel.episodeFilterInclude.isEmpty || !podcastModel.episodeFilterExclude.isEmpty
+      || podcastModel.episodeFilterMinDuration > 0
+  }
+
   /// Stored on the show, so the order sticks between visits.
   var sortOldestFirst: Bool = false {
     didSet {
@@ -344,6 +355,7 @@ final class EpisodeListViewModel {
     }
     if snapshot != downloadStatesSnapshot {
       downloadStatesSnapshot = snapshot
+      if selectedFilter == .downloaded { recomputeFilteredEpisodes() }
     }
   }
 
