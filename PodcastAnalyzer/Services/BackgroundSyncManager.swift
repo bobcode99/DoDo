@@ -22,9 +22,6 @@ extension Notification.Name {
   /// userInfo contains: "newEpisodeCount" (Int), "updatedPodcastTitles" ([String])
   static let podcastSyncCompleted = Notification.Name("podcastSyncCompleted")
 
-  /// Posted when a podcast is updated (from any source)
-  static let podcastDataChanged = Notification.Name("podcastDataChanged")
-
   /// Posted when an episode's completion state changes (played/unplayed)
   static let episodeCompletionChanged = Notification.Name("episodeCompletionChanged")
 }

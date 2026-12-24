@@ -35,6 +35,15 @@ struct BackupPodcast: Codable, Sendable {
     var episodeFilterExclude: String
     var episodeFilterMinDuration: Int
     var detectedCadence: String?
+    var playbackSpeedOverride: Float?
+    var skipIntroSeconds: Int?
+    var skipOutroSeconds: Int?
+    var autoAddToQueueSetting: String?
+    var notifyNewEpisodes: Bool?
+    var episodesOldestFirst: Bool?
+    var hostNames: [String]?
+    var transcriptionTerms: [String]?
+    var watchEpisodeCount: Int?
 }
 
 struct BackupEpisode: Codable, Sendable {
@@ -72,6 +81,7 @@ struct BackupAIAnalysis: Codable, Sendable {
     var episodeTitle: String
     var podcastTitle: String
     var analysisJSON: String?
+    var rawResponse: String?
     var qaHistoryJSON: String?
     var provider: String?
     var model: String?
@@ -168,6 +178,21 @@ enum BackupSettingsSafelist {
         "episodeCacheLimit",
         // Language preference
         "appLanguage",
+        // Downloads, appearance and layout
+        "autoDeletePlayedEnabled",
+        "appTheme",
+        "appAccentColor",
+        "libraryShowSort",
+        "libraryGridColumns",
+        "episodeRowPlayButtonEdge",
+        "episodeRowPlayButtonSize",
+        "topEpisodesCount",
+        "topShowsCount",
+        "topCategoryCount",
+        "hiddenCategoryIDs",
+        "upNextCardCount",
+        "upNextCardSize",
+        "jumpToPlayingCorner",
     ]
 
     /// Second layer of defense: any key whose name contains one of these

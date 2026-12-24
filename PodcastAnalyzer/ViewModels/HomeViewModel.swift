@@ -670,36 +670,6 @@ extension HomeViewModel {
     AudioManager.shared.play(episode: playbackEpisode, audioURL: audioURL, imageURL: episode.imageURL)
   }
 
-  /// Mark episode as played and remove from Up Next
-  func markAsPlayed(_ episode: LibraryEpisode) {
-    guard let context = modelContext else { return }
-
-    let key = Self.makeEpisodeKey(podcastTitle: episode.podcastTitle, episodeTitle: episode.episodeInfo.title)
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
-      predicate: #Predicate { $0.id == key }
-    )
-
-    if let model = try? context.fetch(descriptor).first {
-      model.setCompleted(true)
-      model.lastPlaybackPosition = 0
-      context.saveOrLog()
-    } else {
-      // Create new model if doesn't exist
-      let model = EpisodeDownloadModel(
-        episodeTitle: episode.episodeInfo.title,
-        podcastTitle: episode.podcastTitle,
-        audioURL: episode.episodeInfo.audioURL ?? "",
-        isCompleted: true,
-        imageURL: episode.imageURL,
-        pubDate: episode.episodeInfo.pubDate
-      )
-      context.insert(model)
-      context.saveOrLog()
-    }
-    // Post notification — the completion observer will reload Up Next
-    NotificationCenter.default.post(name: .episodeCompletionChanged, object: nil)
-  }
-
   /// Hide an episode from Up Next without marking it played (Apple Podcasts "Remove" semantics).
   /// Replaying the episode resurfaces it because `lastPlayedDate` overtakes `upNextDismissedAt`.
   func dismissFromUpNext(_ episode: LibraryEpisode) {

@@ -10,6 +10,7 @@ import SwiftUI
 
 struct AppleSearchResultsView: View {
     let isLoading: Bool
+    let errorMessage: String?
     let podcasts: [Podcast]
     let episodes: [ApplePodcastService.TrendingEpisode]
     let isSubscribed: (Podcast) -> Bool
@@ -26,6 +27,12 @@ struct AppleSearchResultsView: View {
                 ProgressView("Searching...")
                 Spacer()
             }
+        } else if let errorMessage, podcasts.isEmpty && episodes.isEmpty {
+            ContentUnavailableView(
+                "Search Failed",
+                systemImage: "wifi.slash",
+                description: Text(errorMessage)
+            )
         } else if podcasts.isEmpty && episodes.isEmpty {
             // The data source is named here and nowhere else: before a
             // search it is trivia, but the moment a show is missing it is

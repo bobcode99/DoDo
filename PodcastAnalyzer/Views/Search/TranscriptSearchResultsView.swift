@@ -11,6 +11,8 @@ struct TranscriptSearchResultsView: View {
     @Bindable var viewModel: TranscriptSearchViewModel
     let podcastTitles: [String]
     let isQueryEmpty: Bool
+    /// The query has changed and its search has not run yet.
+    let isPending: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,7 +34,7 @@ struct TranscriptSearchResultsView: View {
                     "Search episode transcripts",
                     systemImage: "text.magnifyingglass"
                 )
-            } else if viewModel.isSearching {
+            } else if viewModel.isSearching || (isPending && viewModel.results.isEmpty) {
                 Spacer()
                 ProgressView()
                 Spacer()

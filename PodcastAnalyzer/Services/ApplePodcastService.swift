@@ -9,6 +9,12 @@ class ApplePodcastService: Sendable {
 
     private let baseURL = "https://itunes.apple.com"
     private let rssBaseURL = Constants.appleRSSBaseURL
+    private let session: URLSession
+
+    /// `session` serves search and lookup only; tests replace it.
+    init(session: URLSession = .shared) {
+        self.session = session
+    }
 
     // MARK: - Top Podcasts from Apple RSS Marketing API
 
@@ -118,15 +124,22 @@ class ApplePodcastService: Sendable {
 
     /// Looks up a podcast's RSS feed URL from its collection ID
     func lookupPodcast(collectionId: String) async throws -> Podcast? {
-        let urlString = "\(baseURL)/lookup?id=\(collectionId)&entity=podcast"
-
-        guard let url = URL(string: urlString) else {
-            throw URLError(.badURL)
-        }
-
-        let (data, _) = try await URLSession.shared.data(from: url)
+        let data = try await lookup("id=\(collectionId)&entity=podcast")
         let response = try JSONDecoder().decode(SearchResponse.self, from: data)
         return response.results.first
+    }
+
+    /// A lookup reads the US store unless told otherwise, and finds nothing for
+    /// a show listed only elsewhere, so an empty answer is asked again there.
+    private func lookup(_ query: String) async throws -> Data {
+        guard let url = URL(string: "\(baseURL)/lookup?\(query)"),
+              let regional = URL(string: "\(baseURL)/lookup?\(query)&country=\(DiscoveryRegions.shared.selected)")
+        else { throw URLError(.badURL) }
+
+        let (data, _) = try await session.data(from: url)
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        guard json?["resultCount"] as? Int == 0 else { return data }
+        return try await session.data(from: regional).0
     }
 
     /// Finds the Apple Podcasts episode link by matching the episode GUID
@@ -140,10 +153,7 @@ class ApplePodcastService: Sendable {
         episodeGuid: String?,
         country: String = "tw"
     ) async throws -> String? {
-        let encoded = episodeTitle.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-        let urlString = "https://itunes.apple.com/search?term=\(encoded)&entity=podcastEpisode&limit=15&country=\(country)"
-
-        guard let url = URL(string: urlString) else {
+        guard let url = Self.searchURL(term: episodeTitle, entity: "podcastEpisode", limit: 15, country: country) else {
             throw URLError(.badURL)
         }
 
@@ -200,7 +210,7 @@ class ApplePodcastService: Sendable {
         let chart = try JSONDecoder().decode(AppleRSSFeedResponse.self, from: try await chartData(from: url)).feed.results
         var seen = Set<Int>()
         let showIDs = chart.compactMap { Self.showID(fromEpisodeURL: $0.url) }.filter { seen.insert($0).inserted }
-        let recent = try await fetchRecentEpisodes(forShows: showIDs, perShow: 20)
+        let recent = try await fetchRecentEpisodes(forShows: showIDs, perShow: 20, region: region)
         let byID = Dictionary(recent.compactMap { episode in episode.trackId.map { (String($0), episode) } }) { first, _ in first }
         return chart.compactMap { byID[$0.id].map(TrendingEpisode.init(searchResult:)) }
     }
@@ -246,8 +256,9 @@ class ApplePodcastService: Sendable {
 
     /// The newest episodes of `shows`, newest first. Stands in for a
     /// category's episode chart, which Apple doesn't publish.
-    func fetchNewEpisodes(of shows: [AppleRSSPodcast], perShow: Int = 2) async throws -> [TrendingEpisode] {
-        let episodes = try await fetchRecentEpisodes(forShows: shows.compactMap { Int($0.id) }, perShow: perShow)
+    func fetchNewEpisodes(of shows: [AppleRSSPodcast], region: String, perShow: Int = 2) async throws -> [TrendingEpisode] {
+        let episodes = try await fetchRecentEpisodes(
+            forShows: shows.compactMap { Int($0.id) }, perShow: perShow, region: region)
         // ISO 8601 strings in one format sort as dates.
         return episodes.map(TrendingEpisode.init(searchResult:))
             .sorted { ($0.episode.releaseDate ?? "") > ($1.episode.releaseDate ?? "") }
@@ -280,10 +291,10 @@ class ApplePodcastService: Sendable {
     }
 
     /// One Lookup for several shows at once; `perShow` applies to each show.
-    private func fetchRecentEpisodes(forShows ids: [Int], perShow: Int) async throws -> [Episode] {
+    private func fetchRecentEpisodes(forShows ids: [Int], perShow: Int, region: String) async throws -> [Episode] {
         guard !ids.isEmpty else { return [] }
         let list = ids.map(String.init).joined(separator: ",")
-        guard let url = URL(string: "\(baseURL)/lookup?id=\(list)&entity=podcastEpisode&limit=\(perShow)") else {
+        guard let url = URL(string: "\(baseURL)/lookup?id=\(list)&entity=podcastEpisode&limit=\(perShow)&country=\(region)") else {
             throw URLError(.badURL)
         }
         let (data, _) = try await URLSession.shared.data(from: url)
@@ -297,17 +308,28 @@ class ApplePodcastService: Sendable {
             }
     }
 
-    // Search podcasts
-    func searchPodcasts(term: String, limit: Int = 20) async throws -> [Podcast] {
-        let encoded = term.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-        let urlString =
-            "\(baseURL)/search?media=podcast&entity=podcast&term=\(encoded)&limit=\(limit)"
+    /// The iTunes Search API URL. `country` picks the store; it defaults to US.
+    static func searchURL(term: String, entity: String, limit: Int, country: String?) -> URL? {
+        var components = URLComponents(string: "https://itunes.apple.com/search")
+        components?.queryItems = [
+            URLQueryItem(name: "media", value: "podcast"),
+            URLQueryItem(name: "entity", value: entity),
+            URLQueryItem(name: "term", value: term),
+            URLQueryItem(name: "limit", value: String(limit)),
+        ] + (country.map { [URLQueryItem(name: "country", value: $0)] } ?? [])
+        // `URLComponents` leaves "+" alone, and the server reads it as a space.
+        let query = components?.percentEncodedQuery?.replacing("+", with: "%2B")
+        components?.percentEncodedQuery = query
+        return components?.url
+    }
 
-        guard let url = URL(string: urlString) else {
+    // Search podcasts
+    func searchPodcasts(term: String, limit: Int = 20, country: String? = nil) async throws -> [Podcast] {
+        guard let url = Self.searchURL(term: term, entity: "podcast", limit: limit, country: country) else {
             throw URLError(.badURL)
         }
 
-        let (data, _) = try await URLSession.shared.data(from: url)
+        let (data, _) = try await session.data(from: url)
         let response = try JSONDecoder().decode(SearchResponse.self, from: data)
         return response.results
     }
@@ -315,29 +337,19 @@ class ApplePodcastService: Sendable {
     /// Searches episodes across the whole directory, subscribed or not. Each
     /// result carries its show's id, name and artwork, so it can be shown and
     /// played without first fetching the show.
-    func searchEpisodes(term: String, limit: Int = 10) async throws -> [Episode] {
-        let encoded = term.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-        let urlString =
-            "\(baseURL)/search?media=podcast&entity=podcastEpisode&term=\(encoded)&limit=\(limit)"
-
-        guard let url = URL(string: urlString) else {
+    func searchEpisodes(term: String, limit: Int = 10, country: String? = nil) async throws -> [Episode] {
+        guard let url = Self.searchURL(term: term, entity: "podcastEpisode", limit: limit, country: country) else {
             throw URLError(.badURL)
         }
 
-        let (data, _) = try await URLSession.shared.data(from: url)
+        let (data, _) = try await session.data(from: url)
         let response = try JSONDecoder().decode(EpisodeSearchResponse.self, from: data)
         return response.results
     }
 
     // Fetch episodes from Apple (fixed to handle only podcast return without error)
     func fetchEpisodes(for collectionId: Int, limit: Int = 200) async throws -> [Episode] {
-        let urlString = "\(baseURL)/lookup?id=\(collectionId)&entity=podcastEpisode&limit=\(limit)"
-
-        guard let url = URL(string: urlString) else {
-            throw URLError(.badURL)
-        }
-
-        let (data, _) = try await URLSession.shared.data(from: url)
+        let data = try await lookup("id=\(collectionId)&entity=podcastEpisode&limit=\(limit)")
 
         // Parse as dict first (like ObjectMapper in Java to avoid direct decode errors)
         let json = try JSONSerialization.jsonObject(with: data, options: []) as? [String: Any]
@@ -352,18 +364,6 @@ class ApplePodcastService: Sendable {
             episodes.append(episode)
         }
         return episodes
-    }
-
-    // Fetch episodes from RSS feed (alternative since Apple doesn't return them)
-    func fetchEpisodesFromRSS(feedUrl: String, limit: Int = 200) async throws -> [Episode] {
-        guard let url = URL(string: feedUrl) else {
-            throw URLError(.badURL)
-        }
-
-        let (data, _) = try await URLSession.shared.data(from: url)
-        let parser = RSSParser(data: data)
-        let episodes = try parser.parse()
-        return Array(episodes.prefix(limit))
     }
 }
 

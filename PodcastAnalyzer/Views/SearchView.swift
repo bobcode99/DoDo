@@ -25,6 +25,9 @@ struct PodcastSearchView: View {
     @State private var filteredPodcasts: [PodcastInfoModel] = []
     @State private var filteredEpisodes: [LibrarySearchEpisode] = []
     @State private var transcriptSearchVM = TranscriptSearchViewModel()
+    // The queries the library and transcript results are for.
+    @State private var filteredQuery = ""
+    @State private var transcriptQuery = ""
     @State private var debounceTask: Task<Void, Never>?
     @State private var subscribeError: String?
 
@@ -45,20 +48,28 @@ struct PodcastSearchView: View {
                 TranscriptSearchResultsView(
                     viewModel: transcriptSearchVM,
                     podcastTitles: podcastTitles,
-                    isQueryEmpty: searchText.isEmpty
+                    isQueryEmpty: searchText.isEmpty,
+                    isPending: transcriptQuery != searchText
                 )
             default:
                 if searchText.isEmpty {
                     emptySearchView
                 } else if selectedTab == .applePodcasts {
                     AppleSearchResultsView(
-                        isLoading: viewModel.isLoading,
+                        // Older results stay up while the next search waits.
+                        isLoading: viewModel.isLoading
+                            || (viewModel.searchedText != searchText
+                                && viewModel.podcasts.isEmpty && viewModel.episodes.isEmpty),
+                        errorMessage: viewModel.errorMessage,
                         podcasts: viewModel.podcasts,
                         episodes: viewModel.episodes,
                         isSubscribed: isSubscribed,
                         onSubscribe: subscribeToPodcast,
                         onNavigate: navigate
                     )
+                } else if filteredQuery != searchText && filteredPodcasts.isEmpty && filteredEpisodes.isEmpty {
+                    ProgressView()
+                        .frame(maxHeight: .infinity)
                 } else {
                     LibrarySearchResultsView(
                         podcasts: filteredPodcasts,
@@ -94,6 +105,7 @@ struct PodcastSearchView: View {
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
             await transcriptSearchVM.performSearch(query: searchText, podcasts: subscribedPodcasts)
+            if !Task.isCancelled { transcriptQuery = searchText }
         }
         .onChange(of: searchText) { _, newValue in
             viewModel.searchText = newValue
@@ -235,6 +247,7 @@ struct PodcastSearchView: View {
 
     private func updateLibraryFilters() {
         let query = searchText
+        filteredQuery = query
         guard !query.isEmpty else {
             filteredPodcasts = []
             filteredEpisodes = []

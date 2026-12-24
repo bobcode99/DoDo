@@ -143,7 +143,7 @@ class PodcastInfoModel {
   ///
   /// didSet pushes to iCloud (SubscriptionSyncCoordinator) here rather than
   /// at each call site: subscribe/unsubscribe is toggled directly on this
-  /// property from ~8 places (PodcastSubscriptionViewModel, HomeViewModel,
+  /// property from ~8 places (HomeViewModel,
   /// SearchView, EpisodeListView, PodcastContextMenu). Centralizing means
   /// Mutate through `setSubscribed(_:)`, never directly: SwiftData quietly
   /// ignores property observers on managed @Model instances, so a `didSet`

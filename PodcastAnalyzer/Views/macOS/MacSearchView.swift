@@ -107,12 +107,19 @@ struct MacSearchView: View {
 
   private var applePodcastsResultsView: some View {
     Group {
-      if viewModel.isLoading {
+      if viewModel.isLoading
+        || (viewModel.searchedText != searchText && viewModel.podcasts.isEmpty && viewModel.episodes.isEmpty) {
         VStack {
           Spacer()
           ProgressView("Searching...")
           Spacer()
         }
+      } else if let errorMessage = viewModel.errorMessage, viewModel.podcasts.isEmpty && viewModel.episodes.isEmpty {
+        ContentUnavailableView(
+          "Search Failed",
+          systemImage: "wifi.slash",
+          description: Text(errorMessage)
+        )
       } else if viewModel.podcasts.isEmpty && viewModel.episodes.isEmpty {
         // Named here and nowhere else — see the iOS view. Before a search the
         // directory is trivia; the moment a show is missing it is both the

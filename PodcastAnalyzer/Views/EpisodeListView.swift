@@ -355,8 +355,7 @@ struct EpisodeListView: View {
         throw URLError(.badServerResponse)
       }
 
-      // Fetch RSS with caching
-      let info = try await RSSCacheService.shared.fetchPodcast(from: feedUrl)
+      let info = try await PodcastRssService().fetchPodcast(from: feedUrl)
 
       // Persist to SwiftData with isSubscribed = false (browsed podcast)
       let model = modelContext.insertPodcast(info, isSubscribed: false)

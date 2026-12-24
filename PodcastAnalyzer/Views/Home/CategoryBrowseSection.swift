@@ -270,6 +270,8 @@ struct CategoryChartView: View {
   /// nil while loading; empty once a load failed with nothing saved.
   @State private var chart: [AppleRSSPodcast]?
   @State private var newEpisodes: [ApplePodcastService.TrendingEpisode]?
+  /// What `chart` and `newEpisodes` hold, once both have loaded.
+  @State private var loadedKey: String?
 
   private var shows: [AppleRSSPodcast]? {
     genre == nil ? viewModel.topPodcasts : chart
@@ -322,6 +324,10 @@ struct CategoryChartView: View {
   private func load() async {
     guard let genre else { return }
     let region = viewModel.selectedRegion
+    let key = "\(genre.id)|\(region)"
+    // `.task` runs again on every return; reloading would lose the scroll position.
+    guard loadedKey != key else { return }
+    loadedKey = nil
     // The saved chart shows at once and stays if the network fails.
     chart = DiscoveryCacheStore.loadCategoryChart(genreID: genre.id, region: region)
     newEpisodes = nil
@@ -338,8 +344,10 @@ struct CategoryChartView: View {
       newEpisodes = []
       return
     }
-    let fetched = try? await ApplePodcastService().fetchNewEpisodes(of: Array(top.prefix(15)))
-    if !Task.isCancelled { newEpisodes = fetched ?? [] }
+    let fetched = try? await ApplePodcastService().fetchNewEpisodes(of: Array(top.prefix(15)), region: region)
+    guard !Task.isCancelled else { return }
+    newEpisodes = fetched ?? []
+    if fetched != nil { loadedKey = key }
   }
 
   // MARK: Top Shows

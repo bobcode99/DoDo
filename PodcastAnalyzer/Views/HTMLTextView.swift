@@ -60,6 +60,7 @@ struct HTMLTextView: View {
         result.addAttribute(.font, value: NSFont.systemFont(ofSize: NSFont.systemFontSize), range: fullRange)
         #else
         result.addAttribute(.foregroundColor, value: UIColor.label, range: fullRange)
+        Self.addMissingFonts(to: result)
         #endif
 
         let paragraphStyle = NSMutableParagraphStyle()
@@ -73,6 +74,18 @@ struct HTMLTextView: View {
 
         return result
     }
+
+    #if os(iOS)
+    /// A run with no font, as in a translation, would draw at TextKit's 12 pt.
+    /// The parser's own fonts are left alone: they already come from
+    /// UIFontMetrics, and scaling a scaled font throws.
+    static func addMissingFonts(to string: NSMutableAttributedString) {
+        string.enumerateAttribute(.font, in: NSRange(location: 0, length: string.length)) { value, range, _ in
+            guard value == nil else { return }
+            string.addAttribute(.font, value: UIFont.preferredFont(forTextStyle: .body), range: range)
+        }
+    }
+    #endif
 
     private func convertToSwiftAttributedString() -> AttributedString? {
         #if os(macOS)
@@ -128,6 +141,7 @@ private struct SelectableAttributedTextView: UIViewRepresentable {
         // intrinsicContentSize — the host ScrollView does the scrolling.
         textView.isScrollEnabled = false
         textView.backgroundColor = .clear
+        textView.adjustsFontForContentSizeCategory = true
         textView.textContainerInset = .zero
         textView.textContainer.lineFragmentPadding = 0
         textView.linkTextAttributes = [.foregroundColor: UIColor.systemBlue]

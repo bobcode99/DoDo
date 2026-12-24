@@ -298,8 +298,7 @@ struct PodcastAnalyzerApp: App {
           ) { _ in
             Task { @MainActor in
               ImageCacheUtility.clearAllCache()
-              await RSSCacheService.shared.clearAllCache()
-              logger.warning("Low memory warning: cleared image and RSS caches")
+              logger.warning("Low memory warning: cleared image cache")
             }
           }
           #endif

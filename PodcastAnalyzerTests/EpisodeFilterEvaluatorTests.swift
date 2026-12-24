@@ -133,6 +133,11 @@ struct EpisodeFilterEvaluatorTests {
                 == ["bonus", "trailer", "q&a"])
     }
 
+    @Test("Full-width and ideographic commas separate terms too")
+    func parsesCJKCommas() {
+        #expect(EpisodeFilterEvaluator.parseTerms("訪談，科技、新聞") == ["訪談", "科技", "新聞"])
+    }
+
     @Test("Surrounding quotes are stripped so a phrase stays one term")
     func parsesQuotedPhrases() {
         #expect(EpisodeFilterEvaluator.parseTerms(#"one, "multi word", three"#)

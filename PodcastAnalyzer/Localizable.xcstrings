@@ -116,6 +116,74 @@
         }
       }
     },
+    "Applying podcast settings…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在应用节目设置…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在套用節目設定…"
+          }
+        }
+      }
+    },
+    "Applying settings…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在应用设置…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在套用設定…"
+          }
+        }
+      }
+    },
+    "Backs up subscriptions, playback history, Up Next, AI analyses, and settings as a single JSON file. Restoring adds to what is already here: nothing is deleted, and settings take the values in the backup. Local audio, captions, and credentials are not included." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将订阅、播放记录、待播清单、AI 分析和设置备份为单个 JSON 文件。恢复时会并入现有数据：不会删除任何内容，设置则改用备份中的值。不包含本地音频、字幕和凭据。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將訂閱、播放記錄、待播清單、AI 分析和設定備份為單一 JSON 檔案。還原時會加入現有資料：不會刪除任何內容，設定則改用備份中的值。不包含本機音訊、字幕和憑證。"
+          }
+        }
+      }
+    },
+    "Backup service is not connected to the database." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "备份服务未连接到数据库。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "備份服務未連接到資料庫。"
+          }
+        }
+      }
+    },
     "Can't reach the internet right now. Download \"%@\" while you're on Wi-Fi to listen offline." : {
       "localizations" : {
         "zh-Hans" : {
@@ -212,6 +280,23 @@
         }
       }
     },
+    "Could not subscribe to: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法订阅：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法訂閱：%@"
+          }
+        }
+      }
+    },
     "Couldn't Change Feed URL" : {
       "localizations" : {
         "zh-Hans" : {
@@ -278,6 +363,40 @@
         }
       }
     },
+    "Encoding…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在编码…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在編碼…"
+          }
+        }
+      }
+    },
+    "Export ready" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出完成"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出完成"
+          }
+        }
+      }
+    },
     "Failed to refresh: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -312,6 +431,23 @@
         }
       }
     },
+    "Gathering library…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在收集资料库…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在收集資料庫…"
+          }
+        }
+      }
+    },
     "Import complete!" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -342,6 +478,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在匯入第 %lld 個，共 %lld 個⋯"
+          }
+        }
+      }
+    },
+    "Importing podcasts…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在导入节目…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在匯入節目…"
           }
         }
       }
@@ -477,6 +630,125 @@
         }
       }
     },
+    "Reading file…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取文件…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在讀取檔案…"
+          }
+        }
+      }
+    },
+    "Restore complete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复完成"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還原完成"
+          }
+        }
+      }
+    },
+    "Restoring AI analyses…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在恢复 AI 分析…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在還原 AI 分析…"
+          }
+        }
+      }
+    },
+    "Restoring episodes…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在恢复单集…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在還原單集…"
+          }
+        }
+      }
+    },
+    "Restoring queue…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在恢复待播清单…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在還原待播清單…"
+          }
+        }
+      }
+    },
+    "Save failed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存失败：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存失敗：%@"
+          }
+        }
+      }
+    },
+    "Search Failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索失败"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋失敗"
+          }
+        }
+      }
+    },
     "Shows the current podcast episode with playback controls" : {
       "localizations" : {
         "zh-Hans" : {
@@ -489,6 +761,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示目前的 Podcast 單集和播放控制"
+          }
+        }
+      }
+    },
+    "Skipping settings for “%@” — podcast not in library." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过“%@”的设置：资料库中没有这个节目。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "略過「%@」的設定：資料庫中沒有這個節目。"
           }
         }
       }
@@ -539,6 +828,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "發布者已移除這個 RSS 訂閱來源。"
+          }
+        }
+      }
+    },
+    "The selected file is not a valid PodcastAnalyzer backup." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选的文件不是有效的 PodcastAnalyzer 备份。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所選的檔案不是有效的 PodcastAnalyzer 備份。"
           }
         }
       }
@@ -604,6 +910,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個網址已不再提供 Podcast 內容。"
+          }
+        }
+      }
+    },
+    "This backup was made by a newer app version (v%lld)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此备份由较新版本的 App 制作（v%lld）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此備份由較新版本的 App 製作（v%lld）。"
           }
         }
       }
@@ -4257,22 +4580,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "背景同步"
-          }
-        }
-      }
-    },
-    "Backs up subscriptions, full playback history, queue, AI analyses, and settings as a single JSON file. Restore on a new device with smart merge — your existing data is never deleted. Local audio, captions, and credentials are not included." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将订阅、完整播放历史、队列、AI 分析和设置备份为单个 JSON 文件。在新设备上通过智能合并恢复——绝不会删除你现有的数据。不包含本地音频、字幕和凭据。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將訂閱、完整播放記錄、佇列、AI 分析和設定備份為單一 JSON 檔案。在新裝置上透過智慧合併還原——絕不會刪除你現有的資料。不包含本機音訊、字幕和憑證。"
           }
         }
       }
@@ -8827,24 +9134,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "載入逐字稿失敗"
-          }
-        }
-      }
-    },
-    "Failed to subscribe" : {
-      "comment" : "A label displayed when subscribing to a podcast fails.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "订阅失败"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "訂閱失敗"
           }
         }
       }
@@ -19576,24 +19865,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已訂閱 Podcast"
-          }
-        }
-      }
-    },
-    "Subscribing..." : {
-      "comment" : "A label that appears when a podcast is being subscribed to.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "订阅中…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "訂閱中…"
           }
         }
       }
