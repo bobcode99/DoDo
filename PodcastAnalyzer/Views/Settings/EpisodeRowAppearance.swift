@@ -55,7 +55,7 @@ enum EpisodeRowPlayButtonSize: String, CaseIterable, Identifiable {
 }
 
 extension EnvironmentValues {
-  @Entry var episodeRowPlayButtonEdge: EpisodeRowPlayButtonEdge = .trailing
+  @Entry var episodeRowPlayButtonEdge: EpisodeRowPlayButtonEdge = .leading
   @Entry var episodeRowPlayButtonSize: EpisodeRowPlayButtonSize = .medium
 }
 
@@ -68,13 +68,13 @@ enum EpisodeRowAppearanceDefaults {
 
 private struct EpisodeRowAppearanceModifier: ViewModifier {
   @AppStorage(EpisodeRowAppearanceDefaults.edgeKey)
-  private var edge = EpisodeRowPlayButtonEdge.trailing.rawValue
+  private var edge = EpisodeRowPlayButtonEdge.leading.rawValue
   @AppStorage(EpisodeRowAppearanceDefaults.sizeKey)
   private var size = EpisodeRowPlayButtonSize.medium.rawValue
 
   func body(content: Content) -> some View {
     content
-      .environment(\.episodeRowPlayButtonEdge, EpisodeRowPlayButtonEdge(rawValue: edge) ?? .trailing)
+      .environment(\.episodeRowPlayButtonEdge, EpisodeRowPlayButtonEdge(rawValue: edge) ?? .leading)
       .environment(\.episodeRowPlayButtonSize, EpisodeRowPlayButtonSize(rawValue: size) ?? .medium)
   }
 }

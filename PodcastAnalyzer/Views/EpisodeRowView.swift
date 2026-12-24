@@ -16,6 +16,7 @@ struct EpisodeRowView: View {
   /// Set once at the app root from UserDefaults, not read per row — see
   /// EpisodeRowAppearance.swift.
   @Environment(\.episodeRowPlayButtonEdge) private var playButtonEdge
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   let episode: PodcastEpisodeInfo
   let podcastTitle: String
@@ -24,6 +25,9 @@ struct EpisodeRowView: View {
   let downloadManager: DownloadManager
   let episodeModel: EpisodeDownloadModel?
   var showArtwork: Bool = true
+  /// The list holds episodes of several shows, so the row names its show and
+  /// its menu leads there.
+  let mixesShows: Bool
   let onToggleStar: () -> Void
   let onDownload: () -> Void
   let onDeleteRequested: () -> Void
@@ -73,6 +77,7 @@ struct EpisodeRowView: View {
     self.precomputedHasTranscript = precomputedHasTranscript
     self.precomputedHasAIAnalysis = precomputedHasAIAnalysis
     self.showArtwork = showArtwork
+    self.mixesShows = false
     self.onToggleStar = onToggleStar
     self.onDownload = onDownload
     self.onDeleteRequested = onDeleteRequested
@@ -86,6 +91,7 @@ struct EpisodeRowView: View {
     downloadManager: DownloadManager = DownloadManager.shared,
     episodeModel: EpisodeDownloadModel? = nil,
     showArtwork: Bool = true,
+    mixesShows: Bool = true,
     onToggleStar: @escaping () -> Void,
     onDownload: @escaping () -> Void,
     onDeleteRequested: @escaping () -> Void,
@@ -104,6 +110,7 @@ struct EpisodeRowView: View {
     self.precomputedHasTranscript = nil
     self.precomputedHasAIAnalysis = nil
     self.showArtwork = showArtwork
+    self.mixesShows = mixesShows
     self.onToggleStar = onToggleStar
     self.onDownload = onDownload
     self.onDeleteRequested = onDeleteRequested
@@ -117,7 +124,6 @@ struct EpisodeRowView: View {
   /// `isPlaying` / `currentEpisode` itself, so reading `.shared` here does
   /// not register the row as an audio-manager dependency.
   private var audioManager: AudioManager { .shared }
-  @State private var cachedPlainDescription: String?
   /// Resolved status. Seeded from the parent's batched snapshots when it has
   /// them; otherwise filled in once from `.onAppear`, same fallback shape as
   /// `precomputedDownloadState`. Both underlying checks are SwiftData fetches,
@@ -164,19 +170,24 @@ struct EpisodeRowView: View {
     episode.imageURL ?? fallbackImageURL ?? ""
   }
 
-  private var plainDescription: String? {
-    BackgroundSyncManager.plainSummary(episode.podcastEpisodeDescription)
+  private static let artworkSize: CGFloat = 64
+  private static let artworkSpacing: CGFloat = 12
+
+  /// Lines the controls up with the title, except where large text needs the
+  /// whole width.
+  private var controlsIndent: CGFloat {
+    showArtwork && !dynamicTypeSize.isAccessibilitySize ? Self.artworkSize + Self.artworkSpacing : 0
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: 0) {
       NavigationLink(value: EpisodeDetailRoute(
         episode: episode,
         podcastTitle: podcastTitle,
         fallbackImageURL: fallbackImageURL,
         podcastLanguage: podcastLanguage
       )) {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: .top, spacing: Self.artworkSpacing) {
           if showArtwork {
             episodeThumbnail
           }
@@ -185,10 +196,16 @@ struct EpisodeRowView: View {
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
+      .navigationLinkIndicatorVisibility(.hidden)
 
-      bottomStatusBar
+      controls
+        .padding(.leading, controlsIndent)
+        .padding(.top, dynamicTypeSize.isAccessibilitySize ? 6 : 0)
     }
-    .padding(.vertical, 8)
+    // The controls are 44pt tall around smaller glyphs, which is already most
+    // of the space the bottom needs, until large text fills them.
+    .padding(.top, 10)
+    .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? 10 : 2)
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       trailingSwipeActions
     }
@@ -199,9 +216,6 @@ struct EpisodeRowView: View {
       contextMenuContent
     }
     .onAppear {
-      if cachedPlainDescription == nil {
-        cachedPlainDescription = plainDescription
-      }
       // Only when the parent had no batched snapshot to give us — both of
       // these are SwiftData fetches, so a list of one podcast's episodes
       // resolves them once up front instead of twice per appearing row.
@@ -224,7 +238,7 @@ struct EpisodeRowView: View {
   private var episodeThumbnail: some View {
     ZStack(alignment: .bottomTrailing) {
       // Using CachedAsyncImage for better performance
-      CachedArtworkImage(urlString: episodeImageURL, size: 90, cornerRadius: 8)
+      CachedArtworkImage(urlString: episodeImageURL, size: Self.artworkSize, cornerRadius: 8)
 
       // Audio-manager observation is isolated inside this subview so the
       // whole row doesn't re-render on every isPlaying / currentTime tick.
@@ -235,50 +249,24 @@ struct EpisodeRowView: View {
     }
   }
 
-  /// Format episode date - relative for today, otherwise abbreviated
-  private func formatEpisodeDate(_ date: Date) -> String {
-    if Calendar.current.isDateInToday(date) {
-      // A bare RelativeDateTimeFormatter follows the *device* language, so this
-      // stayed Chinese after switching the app to English.
-      return Formatters.formatRelativeDate(date, locale: Formatters.appLocale)
-    } else {
-      return Formatters.formatDate(date)
-    }
-  }
-
   // Every line is reserved whether or not it has content, so all rows are the
-  // same height: titles run 1-3 lines, descriptions and dates are often missing
-  // entirely, and `cachedPlainDescription` only arrives in `.onAppear` — without
-  // a reserved budget each of those resized the row. `reservesSpace` rather than
-  // a fixed frame so the budget still scales with Dynamic Type.
-  @ViewBuilder
+  // same height. `reservesSpace` rather than a fixed frame so the budget still
+  // scales with Dynamic Type.
   private var episodeInfo: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      // Date row
-      Text(episode.pubDate.map(formatEpisodeDate) ?? "")
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .lineLimit(1, reservesSpace: true)
+    VStack(alignment: .leading, spacing: 4) {
+      EpisodeMetadataLine(podcastTitle: mixesShows ? podcastTitle : nil, date: episode.pubDate)
 
-      // Title
       Text(episode.title)
         .font(.subheadline)
         .fontWeight(.semibold)
         .lineLimit(2, reservesSpace: true)
         .foregroundStyle(.primary)
-
-      // Description
-      Text(cachedPlainDescription ?? "")
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .lineLimit(2, reservesSpace: true)
-        .accessibilityHidden(true)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   @ViewBuilder
-  private var bottomStatusBar: some View {
+  private var controls: some View {
     // The two controls swap ends. Both branches are leaves, so a flip costs one
     // teardown when the user changes the setting — nothing during scroll.
     HStack(spacing: 6) {
@@ -337,7 +325,8 @@ struct EpisodeRowView: View {
         .foregroundStyle(.secondary)
         // 44x44 is Apple's minimum touch target; the glyph stays visually the
         // same size, the hit area around it grows to meet it.
-        .frame(width: 44, height: 44)
+        // At the row's edge, not centred in the target, so it lines up.
+        .frame(width: 44, height: 44, alignment: playButtonEdge == .leading ? .trailing : .leading)
         .contentShape(.rect)
     }
     .accessibilityLabel("Episode options")
@@ -347,6 +336,7 @@ struct EpisodeRowView: View {
   @ViewBuilder
   private var contextMenuContent: some View {
     EpisodeMenuActions(
+      goToShow: mixesShows ? { showRoute } : nil,
       isStarred: isStarred,
       isCompleted: isCompleted,
       downloadState: downloadState,
@@ -374,6 +364,14 @@ struct EpisodeRowView: View {
       },
       onRemoveFromUpNext: onRemoveFromUpNext
     )
+  }
+
+  private var showRoute: PodcastBrowseRoute? {
+    let title = podcastTitle
+    let shows = (try? modelContext.fetch(
+      FetchDescriptor<PodcastInfoModel>(predicate: #Predicate { $0.title == title }))) ?? []
+    // A show once opened from search can be stored next to the followed one.
+    return (shows.first(where: \.isSubscribed) ?? shows.first).map { PodcastBrowseRoute(podcastModel: $0) }
   }
 
   /// Queue shape of this row. `nil` when the episode has no audio URL, which

@@ -602,7 +602,7 @@ struct AppearanceSettingsScreen: View {
   let viewModel: SettingsViewModel
 
   @AppStorage(EpisodeRowAppearanceDefaults.edgeKey)
-  private var playButtonEdge = EpisodeRowPlayButtonEdge.trailing.rawValue
+  private var playButtonEdge = EpisodeRowPlayButtonEdge.leading.rawValue
   @AppStorage(EpisodeRowAppearanceDefaults.sizeKey)
   private var playButtonSize = EpisodeRowPlayButtonSize.medium.rawValue
 

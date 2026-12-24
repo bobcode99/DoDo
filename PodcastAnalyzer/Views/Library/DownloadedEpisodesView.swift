@@ -46,6 +46,7 @@ struct DownloadedEpisodesView: View {
                   libraryEpisode: episode,
                   episodeModel: episodeModels[episode.id],
                   showArtwork: showEpisodeArtwork,
+                  mixesShows: podcastTitleFilter == nil,
                   onToggleStar: {
                     LibraryEpisodeActions.toggleStar(episode, episodeModels: &episodeModels, context: modelContext)
                     refreshTask?.cancel()
