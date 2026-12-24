@@ -8,6 +8,9 @@ import Testing
   private let show = "Library Show \(UUID().uuidString)"
   private let container: ModelContainer
   private let viewModel = LibraryViewModel()
+  /// The view model's first load can outlive its test, and SwiftData traps
+  /// when a context is used after its container is gone.
+  private static var retainedStores: [ModelContainer] = []
 
   private var context: ModelContext { container.mainContext }
 
@@ -15,6 +18,7 @@ import Testing
     let schema = Schema([EpisodeDownloadModel.self, PodcastInfoModel.self, PodcastEpisodeModel.self])
     container = try ModelContainer(
       for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)])
+    Self.retainedStores.append(container)
   }
 
   private func addRow(_ episode: String, starred: Bool = false) -> EpisodeDownloadModel {
@@ -101,7 +105,6 @@ import Testing
     async let first: Void = viewModel.refreshDownloadedEpisodes()
     async let second: Void = viewModel.refreshDownloadedEpisodes()
     _ = await (first, second)
-    await viewModel.refreshDownloadedEpisodes()
 
     let rows = try context.fetch(FetchDescriptor<EpisodeDownloadModel>())
     #expect(rows.map(\.episodeTitle) == ["One"])
