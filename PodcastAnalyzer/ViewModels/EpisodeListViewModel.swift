@@ -629,8 +629,7 @@ final class EpisodeListViewModel {
 
   func toggleStar(for episode: PodcastEpisodeInfo) {
     guard let model = ensureModel(for: episode) else { return }
-    model.isStarred.toggle()
-    modelContext?.saveOrLog()
+    LibraryEpisodeActions.setStarred(!model.isStarred, on: model)
   }
 
   func downloadEpisode(_ episode: PodcastEpisodeInfo) {
@@ -650,12 +649,7 @@ final class EpisodeListViewModel {
 
   func togglePlayed(for episode: PodcastEpisodeInfo) {
     guard let model = ensureModel(for: episode) else { return }
-    if !model.isCompleted {
-      AudioManager.shared.pauseIfCurrent(episodeId: model.id)
-    }
-    model.setCompleted(!model.isCompleted)
-    model.lastPlaybackPosition = 0
-    modelContext?.saveOrLog()
+    LibraryEpisodeActions.setPlayed(!model.isCompleted, on: model)
   }
 
   // MARK: - Cleanup

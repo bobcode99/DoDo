@@ -6,7 +6,7 @@
 //  HomeView. Reaches parity with EpisodeDetailView's ellipsis menu — star,
 //  played, play-next, download/cancel/delete, share — even for episodes
 //  the user hasn't subscribed to (the matching EpisodeDownloadModel is
-//  created on demand, mirroring HomeViewModel.toggleStar's behavior).
+//  created on demand).
 //
 
 import SwiftData
@@ -169,52 +169,20 @@ struct TrendingEpisodeContextMenu: View {
 
   // MARK: - Actions
 
+  private var storedModel: EpisodeDownloadModel {
+    LibraryEpisodeActions.storedModel(
+      title: episodeTitle, podcastTitle: podcastTitle, audioURL: audioURL,
+      imageURL: imageURL, pubDate: releaseDate, in: modelContext)
+  }
+
   private func toggleStar() {
-    let key = episodeKey
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
-      predicate: #Predicate { $0.id == key }
-    )
-    if let model = try? modelContext.fetch(descriptor).first {
-      model.isStarred.toggle()
-    } else {
-      let model = EpisodeDownloadModel(
-        episodeTitle: episodeTitle,
-        podcastTitle: podcastTitle,
-        audioURL: audioURL ?? "",
-        isStarred: true,
-        imageURL: imageURL,
-        pubDate: releaseDate
-      )
-      modelContext.insert(model)
-    }
-    modelContext.saveOrLog()
+    let model = storedModel
+    LibraryEpisodeActions.setStarred(!model.isStarred, on: model)
   }
 
   private func togglePlayed() {
-    let key = episodeKey
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
-      predicate: #Predicate { $0.id == key }
-    )
-    if let model = try? modelContext.fetch(descriptor).first {
-      if !model.isCompleted {
-        AudioManager.shared.pauseIfCurrent(episodeId: key)
-      }
-      model.setCompleted(!model.isCompleted)
-      // Match every other Mark as Played: a played episode restarts next time.
-      model.lastPlaybackPosition = 0
-    } else {
-      let model = EpisodeDownloadModel(
-        episodeTitle: episodeTitle,
-        podcastTitle: podcastTitle,
-        audioURL: audioURL ?? "",
-        isCompleted: true,
-        imageURL: imageURL,
-        pubDate: releaseDate
-      )
-      modelContext.insert(model)
-    }
-    modelContext.saveOrLog()
-    NotificationCenter.default.post(name: .episodeCompletionChanged, object: nil)
+    let model = storedModel
+    LibraryEpisodeActions.setPlayed(!model.isCompleted, on: model)
   }
 
   private var playbackEpisode: PlaybackEpisode? {

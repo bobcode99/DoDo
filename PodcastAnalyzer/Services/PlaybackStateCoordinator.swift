@@ -271,30 +271,17 @@ class PlaybackStateCoordinator {
         model.duration = update.duration
       }
 
-      // Reset completed status when replaying (position is before 90% of duration)
-      // This allows users to re-listen and get fresh progress tracking
-      if model.isCompleted && update.duration > 0 {
-        let progressRatio = update.position / update.duration
-        if progressRatio < 0.9 {
+      // Within 30 seconds of the end counts as played. Checked before the
+      // replay reset: in a short episode those last seconds start before 90%,
+      // and resetting first would finish it again on every save.
+      if update.duration > 0 {
+        if (update.duration - update.position) < 30 {
+          if !model.isCompleted { model.playCount += 1 }
+          model.setCompleted(true)
+        } else if model.isCompleted && update.position / update.duration < 0.9 {
           model.setCompleted(false)
-          logger.info(
-            "Reset completed status for: \(update.episodeTitle) (replay detected at \(Int(progressRatio * 100))%)"
-          )
+          logger.info("Reset completed status for: \(update.episodeTitle) (replay detected)")
         }
-      }
-
-      // Mark as completed if within 30 seconds of end
-      let wasCompleted = model.isCompleted
-      if update.duration > 0 && (update.duration - update.position) < 30 {
-        model.setCompleted(true)
-      }
-
-      // Notify when completion state changes so UI (e.g. Up Next) can refresh
-      if model.isCompleted != wasCompleted {
-        if model.isCompleted {
-          model.playCount += 1
-        }
-        NotificationCenter.default.post(name: .episodeCompletionChanged, object: nil)
       }
 
       try context.save()

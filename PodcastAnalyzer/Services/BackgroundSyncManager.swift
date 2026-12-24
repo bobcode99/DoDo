@@ -24,6 +24,9 @@ extension Notification.Name {
 
   /// Posted when an episode's completion state changes (played/unplayed)
   static let episodeCompletionChanged = Notification.Name("episodeCompletionChanged")
+
+  /// Posted when an episode is starred or unstarred
+  static let episodeStarChanged = Notification.Name("episodeStarChanged")
 }
 
 /// What a new episode needs to be downloaded, queued and announced.

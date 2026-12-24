@@ -218,8 +218,7 @@ final class ExpandedPlayerViewModel {
 
     // Persist to SwiftData
     guard let model = getOrCreateEpisodeModel() else { return }
-    model.isStarred = isStarred
-    modelContext?.saveOrLog()
+    LibraryEpisodeActions.setStarred(isStarred, on: model)
   }
 
   func togglePlayed() {
@@ -227,18 +226,7 @@ final class ExpandedPlayerViewModel {
 
     // Persist to SwiftData
     guard let model = getOrCreateEpisodeModel() else { return }
-    // Marking the episode you're listening to as played stops it — and the
-    // pause has to land before the flag is set, or the position it writes
-    // reads as a replay and clears the flag again.
-    if isCompleted {
-      AudioManager.shared.pauseIfCurrent(episodeId: model.id)
-    }
-    model.setCompleted(isCompleted)
-    // Reset in both directions: played means "start over next time", unplayed
-    // means "I haven't heard this". Previously only the unplayed branch reset,
-    // so marking played here left the old position behind.
-    model.lastPlaybackPosition = 0
-    modelContext?.saveOrLog()
+    LibraryEpisodeActions.setPlayed(isCompleted, on: model)
   }
 
   // MARK: - Sleep Timer

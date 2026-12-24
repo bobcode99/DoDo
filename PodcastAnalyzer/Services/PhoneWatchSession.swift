@@ -220,19 +220,10 @@ final class PhoneWatchSession: NSObject {
 
   private func setSaved(_ episode: PlaybackEpisode, _ saved: Bool) {
     guard let context else { return }
-    let key = WatchLibraryBuilder.key(episode)
-    if let model = try? context.fetch(
-      FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.id == key })
-    ).first {
-      model.isStarred = saved
-    } else if saved {
-      context.insert(
-        EpisodeDownloadModel(
-          episodeTitle: episode.title, podcastTitle: episode.podcastTitle,
-          audioURL: episode.audioURL, isStarred: true, imageURL: episode.imageURL,
-          pubDate: episode.pubDate))
-    }
-    context.saveOrLog()
+    let model = LibraryEpisodeActions.storedModel(
+      title: episode.title, podcastTitle: episode.podcastTitle, audioURL: episode.audioURL,
+      imageURL: episode.imageURL, pubDate: episode.pubDate, in: context)
+    LibraryEpisodeActions.setStarred(saved, on: model)
   }
 
   private func applyWatchStatus(_ status: WatchStatus) {

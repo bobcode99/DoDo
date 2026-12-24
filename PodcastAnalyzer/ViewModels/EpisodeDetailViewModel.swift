@@ -582,13 +582,7 @@ final class EpisodeDetailViewModel {
       logger.warning("Cannot toggle star: no episode model available")
       return
     }
-    model.isStarred.toggle()
-
-    do {
-      try modelContext?.save()
-    } catch {
-      logger.error("Failed to save star state: \(error.localizedDescription, privacy: .public)")
-    }
+    LibraryEpisodeActions.setStarred(!model.isStarred, on: model)
   }
 
   func togglePlayed() {
@@ -601,17 +595,7 @@ final class EpisodeDetailViewModel {
       logger.warning("Cannot toggle played: no episode model available")
       return
     }
-    if !model.isCompleted {
-      AudioManager.shared.pauseIfCurrent(episodeId: model.id)
-    }
-    model.setCompleted(!model.isCompleted)
-    model.lastPlaybackPosition = 0
-
-    do {
-      try modelContext?.save()
-    } catch {
-      logger.error("Failed to save played state: \(error.localizedDescription, privacy: .public)")
-    }
+    LibraryEpisodeActions.setPlayed(!model.isCompleted, on: model)
   }
 
   func addToPlayNext() {

@@ -96,8 +96,7 @@ extension AudioManager: @MainActor MediaSessionRepresentable {
           let model = PlaybackStateCoordinator.shared?.episodeModel(for: episode, createIfMissing: true),
           model.isStarred != starred
     else { return }
-    model.isStarred = starred
-    model.modelContext?.saveOrLog()
+    LibraryEpisodeActions.setStarred(starred, on: model)
     #if os(iOS)
     PhoneWatchSession.shared.refreshLibrary()
     #endif

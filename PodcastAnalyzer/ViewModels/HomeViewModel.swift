@@ -675,24 +675,7 @@ extension HomeViewModel {
   func dismissFromUpNext(_ episode: LibraryEpisode) {
     guard let context = modelContext else { return }
 
-    let key = Self.makeEpisodeKey(podcastTitle: episode.podcastTitle, episodeTitle: episode.episodeInfo.title)
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
-      predicate: #Predicate { $0.id == key }
-    )
-
-    if let model = try? context.fetch(descriptor).first {
-      model.upNextDismissedAt = Date.now
-    } else {
-      let model = EpisodeDownloadModel(
-        episodeTitle: episode.episodeInfo.title,
-        podcastTitle: episode.podcastTitle,
-        audioURL: episode.episodeInfo.audioURL ?? "",
-        imageURL: episode.imageURL,
-        pubDate: episode.episodeInfo.pubDate,
-        upNextDismissedAt: Date.now
-      )
-      context.insert(model)
-    }
+    LibraryEpisodeActions.storedModel(for: episode, in: context).upNextDismissedAt = .now
     context.saveOrLog()
     NotificationCenter.default.post(name: .episodeCompletionChanged, object: nil)
   }
@@ -953,69 +936,17 @@ extension HomeViewModel {
     podcastInfoModelList.first { $0.title == podcastTitle }
   }
 
-  // MARK: - Star/Unstar Episode
+  // MARK: - Star and Played
 
   func toggleStar(for episode: LibraryEpisode) {
     guard let context = modelContext else { return }
-
-    let key = Self.makeEpisodeKey(podcastTitle: episode.podcastTitle, episodeTitle: episode.episodeInfo.title)
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
-      predicate: #Predicate { $0.id == key }
-    )
-
-    if let model = try? context.fetch(descriptor).first {
-      model.isStarred.toggle()
-      context.saveOrLog()
-    } else {
-      // Create new model if doesn't exist
-      let model = EpisodeDownloadModel(
-        episodeTitle: episode.episodeInfo.title,
-        podcastTitle: episode.podcastTitle,
-        audioURL: episode.episodeInfo.audioURL ?? "",
-        isStarred: true,
-        imageURL: episode.imageURL,
-        pubDate: episode.episodeInfo.pubDate
-      )
-      context.insert(model)
-      context.saveOrLog()
-    }
+    let model = LibraryEpisodeActions.storedModel(for: episode, in: context)
+    LibraryEpisodeActions.setStarred(!model.isStarred, on: model)
   }
-
-  // MARK: - Mark Played/Unplayed Episode
 
   func togglePlayed(for episode: LibraryEpisode) {
     guard let context = modelContext else { return }
-
-    let key = Self.makeEpisodeKey(podcastTitle: episode.podcastTitle, episodeTitle: episode.episodeInfo.title)
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
-      predicate: #Predicate { $0.id == key }
-    )
-
-    if let model = try? context.fetch(descriptor).first {
-      // Stop the episode first if it's the one playing — pause writes the live
-      // position, and that write must land before the played flag is set or it
-      // reads as a replay and clears it again.
-      if !model.isCompleted {
-        AudioManager.shared.pauseIfCurrent(episodeId: key)
-      }
-      model.setCompleted(!model.isCompleted)
-      model.lastPlaybackPosition = 0
-      context.saveOrLog()
-    } else {
-      // Create new model if doesn't exist
-      let model = EpisodeDownloadModel(
-        episodeTitle: episode.episodeInfo.title,
-        podcastTitle: episode.podcastTitle,
-        audioURL: episode.episodeInfo.audioURL ?? "",
-        isCompleted: true,
-        imageURL: episode.imageURL,
-        pubDate: episode.episodeInfo.pubDate
-      )
-      context.insert(model)
-      context.saveOrLog()
-    }
-
-    // Post notification — the completion observer will reload Up Next
-    NotificationCenter.default.post(name: .episodeCompletionChanged, object: nil)
+    let model = LibraryEpisodeActions.storedModel(for: episode, in: context)
+    LibraryEpisodeActions.setPlayed(!model.isCompleted, on: model)
   }
 }

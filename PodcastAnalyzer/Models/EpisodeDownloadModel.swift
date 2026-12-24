@@ -130,7 +130,8 @@ class EpisodeDownloadModel {
 
   /// The single funnel for played/unplayed changes. Stamps `lastPlayedDate`
   /// (so the auto-delete sweep's grace window works) and `progressUpdatedAt`,
-  /// then force-pushes to iCloud so "mark played" syncs across devices.
+  /// force-pushes to iCloud so "mark played" syncs across devices, and tells
+  /// Up Next and the download sweep.
   /// Exists because a `didSet` on the property never fires for managed
   /// instances — see the comment on `isCompleted`.
   @MainActor
@@ -142,6 +143,7 @@ class EpisodeDownloadModel {
     }
     progressUpdatedAt = Date()
     PlaybackProgressSyncCoordinator.shared.push(from: self, force: true)
+    NotificationCenter.default.post(name: .episodeCompletionChanged, object: nil)
   }
 
   /// Progress percentage (0.0 to 1.0)
