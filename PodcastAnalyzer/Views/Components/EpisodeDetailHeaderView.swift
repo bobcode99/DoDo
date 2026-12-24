@@ -3,10 +3,9 @@ import SwiftUI
 
 struct EpisodeDetailHeaderView: View {
     @Bindable var viewModel: EpisodeDetailViewModel
-    /// Hosts that present their own combined action row (e.g. iOS detail page
-    /// with merged Play / Download / Transcript / AI Analysis) pass `false`
-    /// to suppress the in-header Play + Download row.
-    var showsPlaybackButtons: Bool = true
+    #if os(macOS)
+    @Binding var showDeleteConfirmation: Bool
+    #endif
     @Environment(\.modelContext) private var modelContext
     @State private var cachedPodcastModel: PodcastInfoModel?
     @State private var browseCollectionId: String?
@@ -67,35 +66,28 @@ struct EpisodeDetailHeaderView: View {
 
     @ViewBuilder
     private var compactHeader: some View {
-        VStack(spacing: 10) {
-            HStack(alignment: .top, spacing: 12) {
-                artwork
-                metadataColumn
-                Spacer()
-            }
-            if showsPlaybackButtons {
-                playbackRow
-            }
-            streamingIndicator
+        HStack(alignment: .top, spacing: 12) {
+            artwork
+            metadataColumn
+            Spacer()
         }
     }
 
     // MARK: - Wide (macOS) Header
 
+    #if os(macOS)
     @ViewBuilder
     private var macHeader: some View {
         HStack(alignment: .top, spacing: 20) {
             artwork
             VStack(alignment: .leading, spacing: 10) {
                 metadataColumn
-                if showsPlaybackButtons {
-                    playbackRow
-                }
-                streamingIndicator
+                EpisodePlaybackRow(viewModel: viewModel, showDeleteConfirmation: $showDeleteConfirmation)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+    #endif
 
     // MARK: - Pieces
 
@@ -196,40 +188,6 @@ struct EpisodeDetailHeaderView: View {
                 isTranslating: viewModel.translation.translationStatus.isTranslating
             )
             .font(metadataFont)
-        }
-    }
-
-    @ViewBuilder
-    private var playbackRow: some View {
-        HStack(spacing: 8) {
-            LivePlaybackButton(
-                episodeTitle: viewModel.title,
-                podcastTitle: viewModel.podcastTitle,
-                duration: viewModel.knownDuration,
-                lastPlaybackPosition: viewModel.lastPlaybackPosition,
-                playbackProgress: viewModel.playbackProgress,
-                isCompleted: viewModel.isCompleted,
-                onPlay: { viewModel.playAction() },
-                style: .iconOnly,
-                isDisabled: viewModel.isPlayDisabled
-            )
-
-            EpisodeDownloadButton(viewModel: viewModel)
-
-            Spacer()
-        }
-    }
-
-    @ViewBuilder
-    private var streamingIndicator: some View {
-        if !viewModel.hasLocalAudio && viewModel.audioURL != nil {
-            HStack(spacing: 4) {
-                Image(systemName: "wifi")
-                Text("Streaming")
-            }
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

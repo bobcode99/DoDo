@@ -1,103 +1,113 @@
 import SwiftUI
 
-struct EpisodeDownloadButton: View {
-    @Bindable var viewModel: EpisodeDetailViewModel
-    @State private var showDeleteConfirmation = false
+/// Play and Download, side by side on the episode page. Under each other when
+/// the text is too large for one line.
+struct EpisodePlaybackRow: View {
+    let viewModel: EpisodeDetailViewModel
+    /// Raises the page's own "Delete Download" question.
+    @Binding var showDeleteConfirmation: Bool
 
     var body: some View {
-        Group {
-            switch viewModel.downloadState {
-            case .notDownloaded:
-                Button(action: { viewModel.startDownload() }) {
-                    Label("Download", systemImage: "arrow.down.circle")
-                        .labelStyle(.iconOnly)
-                        .font(.system(size: 14))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .frame(minHeight: 44)
-                        .background(Color.gray)
-                        .clipShape(.capsule)
-                }
-                .buttonStyle(.plain)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { buttons }
+            VStack(alignment: .leading, spacing: 10) { buttons }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
-            case .downloading:
-                // Live ring polls in-flight progress itself — the computed
-                // downloadState only refreshes on state transitions, so a
-                // static ring here would freeze at 0%.
-                Button(action: { viewModel.cancelDownload() }) {
-                    LiveDownloadProgressRing(
-                        episodeTitle: viewModel.episode.title,
-                        podcastTitle: viewModel.podcastTitle,
-                        size: 16,
-                        color: .white,
-                        symbol: "xmark"
-                    )
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .frame(minHeight: 44)
-                    .background(Color.orange)
-                    .clipShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Cancel Download")
+    @ViewBuilder
+    private var buttons: some View {
+        LivePlaybackButton(
+            episodeTitle: viewModel.title,
+            podcastTitle: viewModel.podcastTitle,
+            duration: viewModel.knownDuration,
+            lastPlaybackPosition: viewModel.lastPlaybackPosition,
+            playbackProgress: viewModel.playbackProgress,
+            isCompleted: viewModel.isCompleted,
+            onPlay: { viewModel.playAction() },
+            style: .iconOnly,
+            isDisabled: viewModel.isPlayDisabled
+        )
 
-            case .finishing:
-                HStack(spacing: 6) {
-                    ProgressView()
-                        .scaleEffect(0.6)
-                        .tint(.white)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .frame(minHeight: 44)
-                .background(Color.blue)
-                .clipShape(.capsule)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Downloading")
+        EpisodeDownloadButton(viewModel: viewModel, showDeleteConfirmation: $showDeleteConfirmation)
+    }
+}
 
-            case .downloaded:
-                Button(action: { showDeleteConfirmation = true }) {
-                    Label("Downloaded", systemImage: "checkmark.circle.fill")
-                        .labelStyle(.iconOnly)
-                        .font(.system(size: 14))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .frame(minHeight: 44)
-                        .background(Color.green)
-                        .clipShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .confirmationDialog(
-                    "Delete Download",
-                    isPresented: $showDeleteConfirmation,
-                    titleVisibility: .visible
-                ) {
-                    Button("Delete", role: .destructive) {
-                        viewModel.deleteDownload()
+private struct EpisodeDownloadButton: View {
+    let viewModel: EpisodeDetailViewModel
+    @Binding var showDeleteConfirmation: Bool
+
+    var body: some View {
+        content
+            .labelStyle(.titleAndIcon)
+            .buttonStyle(.plain)
+            // Sized like the play button next to it.
+            .font(.caption.weight(.medium))
+            .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch viewModel.downloadState {
+        case .notDownloaded:
+            Button(action: viewModel.startDownload) {
+                capsule { Label("Download", systemImage: "arrow.down.circle") }
+            }
+            .disabled(viewModel.audioURL == nil)
+
+        case .downloading:
+            Button(action: viewModel.cancelDownload) {
+                capsule {
+                    HStack(spacing: 6) {
+                        // Polls the progress itself: `downloadState` changes
+                        // only when a download starts or ends.
+                        LiveDownloadProgressRing(
+                            episodeTitle: viewModel.episode.title,
+                            podcastTitle: viewModel.podcastTitle,
+                            color: .primary,
+                            symbol: "xmark"
+                        )
+                        Text("Downloading")
                     }
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text(
-                        "Are you sure you want to delete this downloaded episode? You can download it again later."
-                    )
                 }
+            }
+            .accessibilityLabel("Cancel Download")
 
-            case .failed:
-                Button(action: { viewModel.startDownload() }) {
-                    Label("Retry", systemImage: "exclamationmark.circle")
-                        .labelStyle(.iconOnly)
-                        .font(.system(size: 14))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .frame(minHeight: 44)
-                        .background(Color.red)
-                        .clipShape(.capsule)
+        case .finishing:
+            capsule {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.mini)
+                    Text("Saving")
                 }
-                .buttonStyle(.plain)
+            }
+            .accessibilityElement(children: .combine)
+
+        case .downloaded:
+            Menu {
+                Button("Delete Download", systemImage: "trash", role: .destructive) {
+                    showDeleteConfirmation = true
+                }
+            } label: {
+                capsule { Label("Downloaded", systemImage: "checkmark.circle.fill") }
+            }
+            // macOS otherwise draws its own pop-up button instead of the label.
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+
+        case .failed:
+            Button(action: viewModel.startDownload) {
+                capsule { Label("Retry Download", systemImage: "arrow.clockwise") }
             }
         }
+    }
+
+    private func capsule(@ViewBuilder _ label: () -> some View) -> some View {
+        label()
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(minHeight: 44)
+            .background(.quaternary, in: .capsule)
+            .contentShape(.capsule)
     }
 }
