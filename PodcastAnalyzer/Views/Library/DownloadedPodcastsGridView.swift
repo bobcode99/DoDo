@@ -16,7 +16,7 @@ struct DownloadedPodcastsGridView: View {
 
   /// Same column count as the Library grid (Settings › Grid Columns).
   private var columns: [GridItem] {
-    gridColumns.gridItems(isRegularWidth: horizontalSizeClass == .regular)
+    gridColumns.gridItems(isRegularWidth: horizontalSizeClass != .compact)
   }
 
   var body: some View {

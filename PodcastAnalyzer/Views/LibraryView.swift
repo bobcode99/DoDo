@@ -95,20 +95,7 @@ struct LibraryView: View {
       TranscriptJobEpisodeBridgeView(route: route)
     }
     .navigationDestination(for: LibrarySubpageRoute.self) { route in
-      switch route {
-      case .saved:
-        SavedEpisodesView(viewModel: viewModel)
-      case .downloaded:
-        DownloadedPodcastsGridView(viewModel: viewModel)
-      case .downloadedPodcast(let podcastTitle):
-        DownloadedEpisodesView(viewModel: viewModel, podcastTitle: podcastTitle)
-      case .latest:
-        LatestEpisodesView(viewModel: viewModel)
-      case .downloadingEpisodes:
-        ActiveDownloadsView(viewModel: viewModel)
-      case .collection(let collection):
-        LibraryEpisodeCollectionView(collection: collection, viewModel: viewModel)
-      }
+      LibrarySubpage(route: route, viewModel: viewModel)
     }
     .refreshable {
       await viewModel.refreshAllPodcasts()

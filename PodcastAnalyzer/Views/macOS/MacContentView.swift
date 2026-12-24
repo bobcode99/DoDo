@@ -20,6 +20,9 @@ enum MacSidebarItem: String, CaseIterable, Identifiable, Hashable {
   case librarySaved = "Library.Saved"
   case libraryDownloaded = "Library.Downloaded"
   case libraryLatest = "Library.Latest"
+  case libraryInProgress = "Library.InProgress"
+  case libraryHistory = "Library.History"
+  case libraryTranscribed = "Library.Transcribed"
   case libraryTranscribing = "Library.Transcribing"
 
   var id: String { rawValue }
@@ -44,6 +47,8 @@ struct MacContentView: View {
   @State private var columnVisibility: NavigationSplitViewVisibility = .all
   @State private var showExpandedPlayer = false
   @State private var navigationPath = NavigationPath()
+  /// Shared by the Library pages, so switching between them reloads nothing.
+  @State private var library = LibraryViewModel()
 
   /// Where the full player asked to go; pushed once its sheet is gone.
   @State private var pageAfterPlayer: (any Hashable)?
@@ -127,13 +132,19 @@ struct MacContentView: View {
           MacHomeContentView()
 
         case .libraryPodcasts:
-          MacLibraryPodcastsView()
+          MacLibraryPodcastsView(viewModel: library)
         case .librarySaved:
-          MacLibrarySavedView()
+          LibrarySubpage(route: .saved, viewModel: library)
         case .libraryDownloaded:
-          MacLibraryDownloadedView()
+          LibrarySubpage(route: .downloaded, viewModel: library)
         case .libraryLatest:
-          MacLibraryLatestView()
+          LibrarySubpage(route: .latest, viewModel: library)
+        case .libraryInProgress:
+          LibrarySubpage(route: .collection(.inProgress), viewModel: library)
+        case .libraryHistory:
+          LibrarySubpage(route: .collection(.history), viewModel: library)
+        case .libraryTranscribed:
+          LibrarySubpage(route: .collection(.transcribed), viewModel: library)
         case .libraryTranscribing:
           TranscriptGenerationProgressOverallView(embedNavigationStack: false)
 
@@ -201,6 +212,9 @@ struct MacContentView: View {
           fallbackImageURL: dest.podcastArtworkUrl
         )
       }
+      .navigationDestination(for: LibrarySubpageRoute.self) { route in
+        LibrarySubpage(route: route, viewModel: library)
+      }
       // Lets rows inside the Transcribing destination push into the host stack.
       .navigationDestination(for: TranscriptJobRoute.self) { route in
         TranscriptJobEpisodeBridgeView(route: route)
@@ -254,6 +268,16 @@ struct MacSidebar: View {
         .tag(MacSidebarItem.libraryPodcasts)
 
         Label {
+          Text("Latest Episodes")
+        } icon: {
+          Image(systemName: "clock.fill")
+            .foregroundStyle(.blue)
+        }
+        .tag(MacSidebarItem.libraryLatest)
+
+        collectionLabel(.inProgress).tag(MacSidebarItem.libraryInProgress)
+
+        Label {
           Text("Saved")
         } icon: {
           Image(systemName: "star.fill")
@@ -269,13 +293,8 @@ struct MacSidebar: View {
         }
         .tag(MacSidebarItem.libraryDownloaded)
 
-        Label {
-          Text("Latest Episodes")
-        } icon: {
-          Image(systemName: "clock.fill")
-            .foregroundStyle(.blue)
-        }
-        .tag(MacSidebarItem.libraryLatest)
+        collectionLabel(.history).tag(MacSidebarItem.libraryHistory)
+        collectionLabel(.transcribed).tag(MacSidebarItem.libraryTranscribed)
 
         // Shows live counts from TranscriptManager.shared.activeJobs.
         // Isolated subview so progress ticks don't invalidate the whole sidebar.
@@ -292,6 +311,15 @@ struct MacSidebar: View {
     // `.tint` — the asset carries a Mac-only grey for dark mode so the
     // selected row isn't a white bar behind white text.
     .listStyle(.sidebar)
+  }
+
+  private func collectionLabel(_ collection: LibraryEpisodeCollection) -> some View {
+    Label {
+      Text(collection.title)
+    } icon: {
+      Image(systemName: collection.symbol)
+        .foregroundStyle(collection.tint)
+    }
   }
 }
 
