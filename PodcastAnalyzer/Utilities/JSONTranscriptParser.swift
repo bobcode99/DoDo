@@ -55,20 +55,12 @@ nonisolated struct JSONTranscriptParser: Sendable {
     if let cue = current { cues.append((cue.start, cue.end, cue.text)) }
 
     return cues.enumerated().map { index, cue in
-      "\(index + 1)\n\(formatSRTTime(cue.start)) --> \(formatSRTTime(cue.end))\n\(cue.text)\n"
+      "\(index + 1)\n\(SRTFormatter.formatTimeSafe(cue.start)) --> \(SRTFormatter.formatTimeSafe(cue.end))\n\(cue.text)\n"
     }.joined(separator: "\n")
   }
 
   private nonisolated static func endsSentence(_ text: String) -> Bool {
     guard let last = text.last else { return false }
     return ".!?。！？".contains(last)
-  }
-
-  private nonisolated static func formatSRTTime(_ time: TimeInterval) -> String {
-    let hours = Int(time) / 3600
-    let minutes = (Int(time) % 3600) / 60
-    let seconds = Int(time) % 60
-    let milliseconds = Int((time.truncatingRemainder(dividingBy: 1)) * 1000)
-    return String(format: "%02d:%02d:%02d,%03d", hours, minutes, seconds, milliseconds)
   }
 }

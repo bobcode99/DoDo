@@ -99,7 +99,9 @@ struct EpisodeTranscriptStatusView: View {
             Text(message)
         } actions: {
             Button {
-                viewModel.transcript.transcriptState = .idle
+                // Also removes the failed job, which would otherwise put the
+                // error back on the next progress tick of any job.
+                viewModel.transcript.cancelTranscript()
             } label: {
                 Label("Try Again", systemImage: "arrow.clockwise")
             }

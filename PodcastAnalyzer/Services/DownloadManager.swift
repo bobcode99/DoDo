@@ -651,8 +651,7 @@ final class DownloadManager {
     // row independent of the audio file, and deleting it as a side effect
     // of freeing disk space would silently break transcript search for
     // episodes the auto-delete-played sweep cleans up on every app
-    // foreground. Explicit transcript deletion goes through
-    // TranscriptDownloadService.deleteTranscript / "Clear All Transcripts".
+    // foreground. Explicit deletion is "Clear All Transcripts".
     if let context = modelContainer?.mainContext {
       let descriptor = FetchDescriptor<EpisodeDownloadModel>(
         predicate: #Predicate { $0.id == episodeKey }

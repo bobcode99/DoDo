@@ -44,13 +44,6 @@ enum TranscriptState: Equatable {
   case error(String)
 }
 
-/// Represents word-level timing information for accurate highlighting
-struct WordTiming: Equatable, Sendable, Codable {
-  let word: String
-  let startTime: TimeInterval
-  let endTime: TimeInterval
-}
-
 /// Represents a single transcript segment with timing information
 struct TranscriptSegment: Identifiable, Equatable, Codable {
   let id: Int
@@ -58,8 +51,6 @@ struct TranscriptSegment: Identifiable, Equatable, Codable {
   let endTime: TimeInterval
   let text: String
   var translatedText: String?
-  /// Word-level timing for accurate highlighting (from Speech framework)
-  var wordTimings: [WordTiming]?
 
   /// Formatted start time string (MM:SS or HH:MM:SS)
   var formattedStartTime: String {
@@ -306,9 +297,7 @@ final class EpisodeDetailViewModel {
   var savedDuration: TimeInterval { episodeModel?.duration ?? 0 }
   var lastPlaybackPosition: TimeInterval { episodeModel?.lastPlaybackPosition ?? 0 }
   var playbackProgress: Double { episodeModel?.progress ?? 0 }
-  var transcriptSource: String {
-    TranscriptStore.shared.source(episodeTitle: episode.title, podcastTitle: podcastTitle)
-  }
+  var transcriptSource: String { transcript.transcriptSource }
 
   /// How far into the audio the transcript actually reaches, and how long the
   /// audio is — nil until both are known.

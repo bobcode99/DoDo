@@ -109,22 +109,12 @@ struct VTTParser: Sendable {
     var srtContent = ""
     for segment in segments {
       srtContent += "\(segment.id)\n"
-      srtContent += "\(formatSRTTime(segment.startTime)) --> \(formatSRTTime(segment.endTime))\n"
+      srtContent += "\(SRTFormatter.formatTimeSafe(segment.startTime)) --> \(SRTFormatter.formatTimeSafe(segment.endTime))\n"
       srtContent += "\(segment.text)\n"
       srtContent += "\n"
     }
 
     return srtContent
-  }
-
-  // MARK: - Extract Plain Text
-
-  /// Extract plain text from VTT content (no timestamps)
-  /// - Parameter vttContent: Raw VTT file content
-  /// - Returns: Plain text transcript
-  nonisolated static func extractPlainText(from vttContent: String) -> String {
-    let segments = parseSegments(from: vttContent)
-    return CJKTextUtils.joinTexts(segments.map { $0.text })
   }
 
   // MARK: - Private Helpers
@@ -159,15 +149,6 @@ struct VTTParser: Sendable {
     default:
       return nil
     }
-  }
-
-  /// Format TimeInterval to SRT timestamp format (HH:MM:SS,mmm)
-  private nonisolated static func formatSRTTime(_ time: TimeInterval) -> String {
-    let hours = Int(time) / 3600
-    let minutes = (Int(time) % 3600) / 60
-    let seconds = Int(time) % 60
-    let milliseconds = Int((time.truncatingRemainder(dividingBy: 1)) * 1000)
-    return String(format: "%02d:%02d:%02d,%03d", hours, minutes, seconds, milliseconds)
   }
 
   /// Speaker names carried by `<v Name>` voice tags, in first-appearance order.
@@ -217,55 +198,9 @@ struct VTTParser: Sendable {
     )
 
     // Decode HTML entities
-    result = decodeHTMLEntities(result)
+    result = SRTParser.decodeHTMLEntities(result)
 
     return result.trimmingCharacters(in: .whitespaces)
-  }
-
-  /// Decode common HTML entities in text
-  private nonisolated static func decodeHTMLEntities(_ text: String) -> String {
-    var result = text
-
-    // Common HTML entities
-    let entities: [(String, String)] = [
-      ("&nbsp;", " "),
-      ("&amp;", "&"),
-      ("&lt;", "<"),
-      ("&gt;", ">"),
-      ("&quot;", "\""),
-      ("&apos;", "'"),
-      ("&#39;", "'"),
-      ("&rsquo;", "'"),
-      ("&lsquo;", "'"),
-      ("&rdquo;", "\""),
-      ("&ldquo;", "\""),
-      ("&ndash;", "–"),
-      ("&mdash;", "—"),
-      ("&hellip;", "…"),
-      ("&#160;", " "),  // Numeric form of &nbsp;
-    ]
-
-    for (entity, replacement) in entities {
-      result = result.replacingOccurrences(of: entity, with: replacement)
-    }
-
-    // Handle numeric HTML entities (&#NNN;)
-    if let regex = try? NSRegularExpression(pattern: "&#(\\d+);", options: []) {
-      let nsString = result as NSString
-      let matches = regex.matches(in: result, options: [], range: NSRange(location: 0, length: nsString.length))
-
-      // Process matches in reverse to avoid index shifting
-      for match in matches.reversed() where match.numberOfRanges >= 2 {
-        let codeRange = match.range(at: 1)
-        if let code = Int(nsString.substring(with: codeRange)),
-           let scalar = Unicode.Scalar(code) {
-          let replacement = String(Character(scalar))
-          result = (result as NSString).replacingCharacters(in: match.range, with: replacement)
-        }
-      }
-    }
-
-    return result
   }
 }
 
@@ -276,11 +211,5 @@ extension VTTParser {
   nonisolated static func isVTTContent(_ content: String) -> Bool {
     let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
     return trimmed.hasPrefix("WEBVTT")
-  }
-
-  /// Check if MIME type indicates VTT format
-  nonisolated static func isVTTType(_ mimeType: String) -> Bool {
-    let type = mimeType.lowercased()
-    return type.contains("vtt") || type == "text/vtt"
   }
 }

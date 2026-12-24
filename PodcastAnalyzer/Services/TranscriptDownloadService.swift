@@ -131,13 +131,6 @@ public actor TranscriptDownloadService {
     logger.info("Saved RSS transcript for: \(episodeTitle)")
   }
 
-  /// Check if a local transcript exists for an episode
-  public func hasLocalTranscript(episodeTitle: String, podcastTitle: String) async -> Bool {
-    await MainActor.run {
-      TranscriptStore.shared.exists(episodeTitle: episodeTitle, podcastTitle: podcastTitle)
-    }
-  }
-
   /// Get the download state for an episode
   public func getDownloadState(
     episodeTitle: String,
@@ -146,7 +139,10 @@ public actor TranscriptDownloadService {
     transcriptType: String?
   ) async -> TranscriptDownloadState {
     // Check if already downloaded
-    if await hasLocalTranscript(episodeTitle: episodeTitle, podcastTitle: podcastTitle) {
+    let exists = await MainActor.run {
+      TranscriptStore.shared.exists(episodeTitle: episodeTitle, podcastTitle: podcastTitle)
+    }
+    if exists {
       return .downloaded
     }
 
@@ -162,14 +158,6 @@ public actor TranscriptDownloadService {
     }
 
     return .notAvailable
-  }
-
-  /// Delete downloaded transcript
-  public func deleteTranscript(episodeTitle: String, podcastTitle: String) async throws {
-    try await MainActor.run {
-      try TranscriptStore.shared.delete(episodeTitle: episodeTitle, podcastTitle: podcastTitle)
-    }
-    logger.info("Deleted transcript for: \(podcastTitle) - \(episodeTitle)")
   }
 
   // MARK: - Private Helpers
@@ -211,7 +199,7 @@ public actor TranscriptDownloadService {
       let endTime = TimeInterval((index + 1) * 5)
 
       srtContent += "\(segmentIndex)\n"
-      srtContent += "\(formatSRTTime(startTime)) --> \(formatSRTTime(endTime))\n"
+      srtContent += "\(SRTFormatter.formatTimeSafe(startTime)) --> \(SRTFormatter.formatTimeSafe(endTime))\n"
       srtContent += "\(sentence).\n"
       srtContent += "\n"
 
@@ -219,14 +207,6 @@ public actor TranscriptDownloadService {
     }
 
     return srtContent
-  }
-
-  private func formatSRTTime(_ time: TimeInterval) -> String {
-    let hours = Int(time) / 3600
-    let minutes = (Int(time) % 3600) / 60
-    let seconds = Int(time) % 60
-    let milliseconds = Int((time.truncatingRemainder(dividingBy: 1)) * 1000)
-    return String(format: "%02d:%02d:%02d,%03d", hours, minutes, seconds, milliseconds)
   }
 }
 

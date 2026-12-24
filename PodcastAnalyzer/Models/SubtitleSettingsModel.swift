@@ -16,7 +16,7 @@ enum SubtitleDisplayMode: String, CaseIterable, Codable, Sendable {
   case dualOriginalFirst = "dual_original_first"
   case dualTranslatedFirst = "dual_translated_first"
 
-  var displayName: String {
+  var displayName: LocalizedStringResource {
     switch self {
     case .originalOnly: return "Original Only"
     case .translatedOnly: return "Translated Only"
@@ -34,7 +34,7 @@ enum SubtitleDisplayMode: String, CaseIterable, Codable, Sendable {
     }
   }
 
-  var description: String {
+  var description: LocalizedStringResource {
     switch self {
     case .originalOnly: return "Show only the original transcript"
     case .translatedOnly: return "Show only the translated text"
@@ -180,7 +180,7 @@ enum MusicDetectionSensitivity: String, CaseIterable, Codable, Sendable {
     }
   }
 
-  var displayName: String {
+  var displayName: LocalizedStringResource {
     switch self {
     case .low: return "Low"
     case .medium: return "Medium"
@@ -197,33 +197,38 @@ enum MusicDetectionSensitivity: String, CaseIterable, Codable, Sendable {
 final class SubtitleSettingsManager {
   static let shared = SubtitleSettingsManager()
 
+  // Each property writes only its own key. A single "save everything" observer
+  // overwrote the settings not yet read with their defaults during loading:
+  // observers do fire for assignments made in a method called from init.
+  @ObservationIgnored private let defaults: UserDefaults
+
   /// How subtitles are displayed
   var displayMode: SubtitleDisplayMode = .originalOnly {
-    didSet { saveSettings() }
+    didSet { defaults.set(displayMode.rawValue, forKey: Keys.displayMode) }
   }
 
   /// Target language for translation
   var targetLanguage: TranslationTargetLanguage = .deviceLanguage {
-    didSet { saveSettings() }
+    didSet { defaults.set(targetLanguage.rawValue, forKey: Keys.targetLanguage) }
   }
 
   /// Automatically translate transcripts when loaded
   var autoTranslateOnLoad: Bool = false {
-    didSet { saveSettings() }
+    didSet { defaults.set(autoTranslateOnLoad, forKey: Keys.autoTranslate) }
   }
 
   var translationQuality: TranslationQuality = .fast {
-    didSet { saveSettings() }
+    didSet { defaults.set(translationQuality.rawValue, forKey: Keys.translationQuality) }
   }
 
   /// Automatically download transcripts when episode is downloaded (if available in RSS)
   var autoDownloadTranscripts: Bool = true {
-    didSet { saveSettings() }
+    didSet { defaults.set(autoDownloadTranscripts, forKey: Keys.autoDownloadTranscripts) }
   }
 
   /// Automatically generate transcripts for downloaded episodes
   var autoGenerateTranscripts: Bool = false {
-    didSet { saveSettings() }
+    didSet { defaults.set(autoGenerateTranscripts, forKey: Keys.autoGenerateTranscripts) }
   }
 
   /// Run the SoundAnalysis music classifier during chunked Apple Speech
@@ -231,27 +236,27 @@ final class SubtitleSettingsManager {
   /// Default on; users with voice-over-heavy content can disable when the
   /// classifier mis-flags speech as music.
   var enableMusicDetection: Bool = true {
-    didSet { saveSettings() }
+    didSet { defaults.set(enableMusicDetection, forKey: Keys.enableMusicDetection) }
   }
 
   /// Confidence threshold preset for the music classifier. Higher = stricter
   /// (fewer false positives on speech-with-music); lower = more aggressive
   /// (catches faint intro/outro music).
   var musicDetectionSensitivity: MusicDetectionSensitivity = .medium {
-    didSet { saveSettings() }
+    didSet { defaults.set(musicDetectionSensitivity.rawValue, forKey: Keys.musicDetectionSensitivity) }
   }
 
   /// Leave lines marked as music (and `[♪ Music]` placeholders) out of the
   /// transcript view. Display only; the stored transcript keeps them.
   var hideMusicSections: Bool = false {
-    didSet { saveSettings() }
+    didSet { defaults.set(hideMusicSections, forKey: Keys.hideMusicSections) }
   }
 
   /// Split long audio into parallel parts for Apple Speech transcription.
   /// On (default): faster on multi-core, but the audio is processed in chunks.
   /// Off: one single-pass transcription end-to-end — slower, no chunk seams.
   var splitLongAudio: Bool = true {
-    didSet { saveSettings() }
+    didSet { defaults.set(splitLongAudio, forKey: Keys.splitLongAudio) }
   }
 
   // MARK: - UserDefaults Keys
@@ -271,15 +276,14 @@ final class SubtitleSettingsManager {
 
   // MARK: - Initialization
 
-  private init() {
+  init(defaults: UserDefaults = .standard) {
+    self.defaults = defaults
     loadSettings()
   }
 
   // MARK: - Persistence
 
   private func loadSettings() {
-    let defaults = UserDefaults.standard
-
     if let modeString = defaults.string(forKey: Keys.displayMode),
        let mode = SubtitleDisplayMode(rawValue: modeString) {
       displayMode = mode
@@ -324,29 +328,5 @@ final class SubtitleSettingsManager {
     if defaults.object(forKey: Keys.splitLongAudio) != nil {
       splitLongAudio = defaults.bool(forKey: Keys.splitLongAudio)
     }
-  }
-
-  private func saveSettings() {
-    let defaults = UserDefaults.standard
-    defaults.set(displayMode.rawValue, forKey: Keys.displayMode)
-    defaults.set(targetLanguage.rawValue, forKey: Keys.targetLanguage)
-    defaults.set(autoTranslateOnLoad, forKey: Keys.autoTranslate)
-    defaults.set(translationQuality.rawValue, forKey: Keys.translationQuality)
-    defaults.set(autoDownloadTranscripts, forKey: Keys.autoDownloadTranscripts)
-    defaults.set(autoGenerateTranscripts, forKey: Keys.autoGenerateTranscripts)
-    defaults.set(enableMusicDetection, forKey: Keys.enableMusicDetection)
-    defaults.set(musicDetectionSensitivity.rawValue, forKey: Keys.musicDetectionSensitivity)
-    defaults.set(hideMusicSections, forKey: Keys.hideMusicSections)
-    defaults.set(splitLongAudio, forKey: Keys.splitLongAudio)
-  }
-
-  /// Whether dual subtitle mode is enabled
-  var isDualMode: Bool {
-    displayMode == .dualOriginalFirst || displayMode == .dualTranslatedFirst
-  }
-
-  /// Whether translation is needed for current display mode
-  var needsTranslation: Bool {
-    displayMode.requiresTranslation
   }
 }

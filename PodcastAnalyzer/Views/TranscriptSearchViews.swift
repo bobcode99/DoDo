@@ -95,7 +95,7 @@ struct TranscriptSnippetRow: View {
 
     private func shareTimestamp() {
         let label = "\(result.podcastTitle) – \(result.episode.title) [\(TimestampUtils.formatSeconds(match.timestamp))]"
-        PlatformClipboard.string = label
+        PlatformShareSheet.share(items: [label])
     }
 }
 

@@ -260,12 +260,6 @@ struct VTTParserTests {
         #expect(VTTParser.convertToSRT("WEBVTT").isEmpty)
     }
 
-    @Test("Plain-text extraction concatenates cues in order")
-    func extractsPlainText() {
-        #expect(VTTParser.extractPlainText(from: minimal) == "Hello there. Second cue.")
-        #expect(VTTParser.extractPlainText(from: "").isEmpty)
-    }
-
     // MARK: - Detection
 
     @Test("VTT content is recognised by its header, leading whitespace and all")
@@ -274,13 +268,5 @@ struct VTTParserTests {
         #expect(VTTParser.isVTTContent("\n\n  WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHi"))
         #expect(VTTParser.isVTTContent("1\n00:00:00,000 --> 00:00:01,000\nHi") == false)
         #expect(VTTParser.isVTTContent("") == false)
-    }
-
-    @Test("VTT MIME types are recognised regardless of case or parameters")
-    func detectsVTTType() {
-        #expect(VTTParser.isVTTType("text/vtt"))
-        #expect(VTTParser.isVTTType("TEXT/VTT; charset=utf-8"))
-        #expect(VTTParser.isVTTType("application/x-subrip") == false)
-        #expect(VTTParser.isVTTType("text/html") == false)
     }
 }

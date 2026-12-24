@@ -9,27 +9,6 @@ import Foundation
 import NaturalLanguage
 import Speech
 
-/// Word-level timing data for a single word
-public nonisolated struct WordTimingData: Codable, Sendable {
-  public let word: String
-  public let startTime: Double
-  public let endTime: Double
-}
-
-/// Segment data with word-level timing information
-public nonisolated struct SegmentData: Codable, Sendable {
-  public let id: Int
-  public let startTime: Double
-  public let endTime: Double
-  public let text: String
-  public let wordTimings: [WordTimingData]
-}
-
-/// Transcript data containing segments with word timings
-public nonisolated struct TranscriptData: Codable, Sendable {
-  public let segments: [SegmentData]
-}
-
 nonisolated struct TranscriptSegmenter {
   let isCJK: Bool
   let maxLength: Int
@@ -141,44 +120,6 @@ nonisolated struct TranscriptSegmenter {
     }
   }
 
-  /// Extracts segments with word-level timing from the transcript
-  func extractSegmentsWithWordTimings(
-    transcript: AttributedString
-  ) -> [SegmentData] {
-    let allRanges = computeSegmentRanges(transcript: transcript)
-
-    return allRanges.enumerated().compactMap { index, range -> SegmentData? in
-      let segment = transcript[range]
-      let segmentText = String(segment.characters).trimmingCharacters(in: .whitespacesAndNewlines)
-      guard !segmentText.isEmpty else { return nil }
-
-      // Extract word timings from runs
-      var wordTimings: [WordTimingData] = []
-      for run in segment.runs {
-        let wordText = String(transcript[run.range].characters)
-          .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !wordText.isEmpty, let timeRange = run.audioTimeRange else { continue }
-
-        wordTimings.append(WordTimingData(
-          word: wordText,
-          startTime: timeRange.start.seconds,
-          endTime: timeRange.end.seconds
-        ))
-      }
-
-      guard let firstTiming = wordTimings.first,
-            let lastTiming = wordTimings.last else { return nil }
-
-      return SegmentData(
-        id: index + 1,
-        startTime: firstTiming.startTime,
-        endTime: lastTiming.endTime,
-        text: segmentText,
-        wordTimings: wordTimings
-      )
-    }
-  }
-
   // MARK: - Private Helpers
 
   /// Splits a text range at CJK clause markers (，、；：).
@@ -264,14 +205,5 @@ nonisolated struct TranscriptSegmenter {
     }
 
     return segmentRanges
-  }
-
-  /// Helper to check for sentence endings in various languages
-  func isSentenceEnd(_ text: String) -> Bool {
-    let terminators: Set<Character> = [".", "!", "?", "。", "！", "？"]
-    guard let lastChar = text.trimmingCharacters(in: .whitespacesAndNewlines).last else {
-      return false
-    }
-    return terminators.contains(lastChar)
   }
 }

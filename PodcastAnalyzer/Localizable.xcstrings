@@ -33,6 +33,23 @@
         }
       }
     },
+    "%@ stalled — no progress for %lld minutes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 已停滞：%2$lld 分钟没有进度。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 已停滯：%2$lld 分鐘沒有進度。"
+          }
+        }
+      }
+    },
     "%@, from %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -150,6 +167,23 @@
         }
       }
     },
+    "Audio file not found: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到音频文件：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到音訊檔案：%@"
+          }
+        }
+      }
+    },
     "Backs up subscriptions, playback history, Up Next, AI analyses, and settings as a single JSON file. Restoring adds to what is already here: nothing is deleted, and settings take the values in the backup. Local audio, captions, and credentials are not included." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -184,6 +218,23 @@
         }
       }
     },
+    "Built-in on-device speech recognition. Fast setup, no extra download required." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置的设备端语音识别。设置快速，无需额外下载。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內建的裝置端語音辨識。設定快速，不需額外下載。"
+          }
+        }
+      }
+    },
     "Can't reach the internet right now. Download \"%@\" while you're on Wi-Fi to listen offline." : {
       "localizations" : {
         "zh-Hans" : {
@@ -196,6 +247,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "目前無法連上網路。請在有 Wi-Fi 時下載「%@」，就能離線收聽。"
+          }
+        }
+      }
+    },
+    "Can't reach the server. Check your connection and retry." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接到服务器。请检查网络连接后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連線到伺服器。請檢查網路連線後再試一次。"
+          }
+        }
+      }
+    },
+    "Can't reach the Yap server. Make sure it's running and the URL is correct in Settings › Transcript › Yap Server." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接到 Yap 服务器。请确认服务器正在运行，且“设置 › 逐字稿 › Yap Server”中的网址正确。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連線到 Yap 伺服器。請確認伺服器正在執行，且「設定 › 逐字稿 › Yap Server」中的網址正確。"
           }
         }
       }
@@ -228,6 +313,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自 %@ 起無法更新"
+          }
+        }
+      }
+    },
+    "Cancel all transcriptions?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要取消所有转录吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要取消所有轉錄嗎？"
           }
         }
       }
@@ -363,6 +465,40 @@
         }
       }
     },
+    "Dual (Original First)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双语（原文在上）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雙語（原文在上）"
+          }
+        }
+      }
+    },
+    "Dual (Translated First)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双语（译文在上）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雙語（譯文在上）"
+          }
+        }
+      }
+    },
     "Encoding…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -393,6 +529,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯出完成"
+          }
+        }
+      }
+    },
+    "Failed to initialize Apple Speech service: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法初始化 Apple Speech 服务：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法初始化 Apple Speech 服務：%@"
           }
         }
       }
@@ -431,6 +584,23 @@
         }
       }
     },
+    "Fastest, lowest accuracy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最快，准确度最低"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最快，準確度最低"
+          }
+        }
+      }
+    },
     "Gathering library…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -444,6 +614,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在收集資料庫…"
+          }
+        }
+      }
+    },
+    "Good balance for older devices" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适合较旧设备的均衡选择"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "適合較舊裝置的均衡選擇"
+          }
+        }
+      }
+    },
+    "High" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高"
+          }
+        }
+      }
+    },
+    "High accuracy, macOS recommended" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高准确度，建议在 macOS 上使用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高準確度，建議在 macOS 使用"
+          }
+        }
+      }
+    },
+    "Highest accuracy, Apple Silicon recommended" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "准确度最高，建议使用 Apple 芯片"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "準確度最高，建議使用 Apple 晶片"
+          }
+        }
+      }
+    },
+    "HTTP %lld from /backends" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/backends 返回 HTTP %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/backends 傳回 HTTP %lld"
+          }
+        }
+      }
+    },
+    "HTTP %lld from /health" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/health 返回 HTTP %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/health 傳回 HTTP %lld"
           }
         }
       }
@@ -499,6 +771,57 @@
         }
       }
     },
+    "Job failed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任务失败：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作失敗：%@"
+          }
+        }
+      }
+    },
+    "Job was cancelled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任务已取消"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作已取消"
+          }
+        }
+      }
+    },
+    "Keep Transcribing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续转录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繼續轉錄"
+          }
+        }
+      }
+    },
     "Lost the connection while playing \"%@\". Download it to listen offline." : {
       "localizations" : {
         "zh-Hans" : {
@@ -511,6 +834,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "播放「%@」時網路中斷。下載後就能離線收聽。"
+          }
+        }
+      }
+    },
+    "Low" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低"
+          }
+        }
+      }
+    },
+    "Network error: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络错误：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網路錯誤：%@"
           }
         }
       }
@@ -532,6 +889,40 @@
         }
       }
     },
+    "No internet connection. Reconnect and retry." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有网络连接。请重新连接后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有網路連線。請重新連線後再試一次。"
+          }
+        }
+      }
+    },
+    "No local file or remote URL available for yap transcription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可供 yap 转录的本地文件或远程网址"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有可供 yap 轉錄的本機檔案或遠端網址"
+          }
+        }
+      }
+    },
     "No podcast feed loaded from this address." : {
       "localizations" : {
         "zh-Hans" : {
@@ -544,6 +935,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法從這個網址載入 Podcast。"
+          }
+        }
+      }
+    },
+    "No subtitle lines were found in the transcript." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿中找不到任何字幕内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿中找不到任何字幕內容。"
+          }
+        }
+      }
+    },
+    "Non-HTTP response from /backends" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/backends 返回的不是 HTTP 响应"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/backends 傳回的不是 HTTP 回應"
+          }
+        }
+      }
+    },
+    "Non-HTTP response from /health" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/health 返回的不是 HTTP 响应"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/health 傳回的不是 HTTP 回應"
+          }
+        }
+      }
+    },
+    "Non-HTTP response from SSE stream" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSE 流返回的不是 HTTP 响应"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSE 串流傳回的不是 HTTP 回應"
+          }
+        }
+      }
+    },
+    "Non-HTTP response received" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收到的不是 HTTP 响应"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收到的不是 HTTP 回應"
           }
         }
       }
@@ -597,6 +1073,23 @@
         }
       }
     },
+    "Nothing to import — copy the LLM's JSON reply first." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可导入的内容：请先复制 LLM 回复的 JSON。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有可匯入的內容：請先複製 LLM 回覆的 JSON。"
+          }
+        }
+      }
+    },
     "Open DoDo to see everything that just arrived." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -610,6 +1103,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開 DoDo 查看剛收到的所有內容。"
+          }
+        }
+      }
+    },
+    "OpenAI Whisper via WhisperKit. Higher accuracy, especially for technical content and accents. Requires model download." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 WhisperKit 使用 OpenAI Whisper。准确度更高，尤其是技术内容和口音。需要下载模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透過 WhisperKit 使用 OpenAI Whisper。準確度更高，尤其是技術內容與口音。需要下載模型。"
+          }
+        }
+      }
+    },
+    "Original Only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅原文"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅原文"
           }
         }
       }
@@ -643,6 +1170,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在讀取檔案…"
+          }
+        }
+      }
+    },
+    "Recommended — best accuracy/speed ratio" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推荐：准确度与速度最均衡"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建議使用：準確度與速度最均衡"
+          }
+        }
+      }
+    },
+    "Remote Apple Speech transcription via a local yap HTTP server. No model download required." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过局域网中的 yap HTTP 服务器使用 Apple Speech 转录。无需下载模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透過區域網路上的 yap HTTP 伺服器以 Apple Speech 轉錄。不需下載模型。"
           }
         }
       }
@@ -749,6 +1310,74 @@
         }
       }
     },
+    "Show only the original transcript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只显示原文逐字稿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只顯示原文逐字稿"
+          }
+        }
+      }
+    },
+    "Show only the translated text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只显示翻译文字"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只顯示翻譯文字"
+          }
+        }
+      }
+    },
+    "Show original text with translation below" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示原文，下方附译文"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示原文，下方附譯文"
+          }
+        }
+      }
+    },
+    "Show translation with original text below" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示译文，下方附原文"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示譯文，下方附原文"
+          }
+        }
+      }
+    },
     "Shows the current podcast episode with playback controls" : {
       "localizations" : {
         "zh-Hans" : {
@@ -782,6 +1411,23 @@
         }
       }
     },
+    "SSE stream ended without completion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSE 流在完成前就结束了"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSE 串流在完成前就結束了"
+          }
+        }
+      }
+    },
     "Starting import..." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -795,6 +1441,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在開始匯入⋯"
+          }
+        }
+      }
+    },
+    "That doesn't look like JSON. Paste the model's reply — it should contain a { … } object." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这看起来不是 JSON。请粘贴模型的回复，其中应包含 { … } 对象。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這看起來不是 JSON。請貼上模型的回覆，其中應包含 { … } 物件。"
           }
         }
       }
@@ -816,6 +1479,23 @@
         }
       }
     },
+    "The JSON doesn't match the expected shape:\n{ \"podcasts\": [ { \"title\": \"…\", \"terms\": [\"…\"] } ] }" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON 不符合预期的格式：\n{ \"podcasts\": [ { \"title\": \"…\", \"terms\": [\"…\"] } ] }"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON 不符合預期的格式：\n{ \"podcasts\": [ { \"title\": \"…\", \"terms\": [\"…\"] } ] }"
+          }
+        }
+      }
+    },
     "The publisher removed this feed." : {
       "localizations" : {
         "zh-Hans" : {
@@ -828,6 +1508,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "發布者已移除這個 RSS 訂閱來源。"
+          }
+        }
+      }
+    },
+    "The request timed out. Retry — the server may be busy or the audio is long." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求超时。请重试，可能是服务器繁忙或音频过长。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要求逾時。請再試一次，可能是伺服器忙碌或音訊太長。"
+          }
+        }
+      }
+    },
+    "The request was cancelled." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求已取消。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要求已取消。"
           }
         }
       }
@@ -878,6 +1592,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "伺服器傳回的是網頁而非音訊。此單集可能已移動或移除。"
+          }
+        }
+      }
+    },
+    "The yap server returned an empty transcript." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yap 服务器返回了空白的逐字稿。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yap 伺服器傳回了空白的逐字稿。"
+          }
+        }
+      }
+    },
+    "The yap server URL is invalid. Check Settings > Transcript > Yap Server." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yap 服务器网址无效。请检查“设置 > 逐字稿 > Yap Server”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yap 伺服器網址無效。請檢查「設定 > 逐字稿 > Yap Server」。"
           }
         }
       }
@@ -965,6 +1713,74 @@
         }
       }
     },
+    "Transcription produced no content" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转录没有生成任何内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轉錄沒有產生任何內容"
+          }
+        }
+      }
+    },
+    "Translated Only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅译文"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅譯文"
+          }
+        }
+      }
+    },
+    "Unauthorized — check API key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未授权：请检查 API 密钥"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未授權：請檢查 API 金鑰"
+          }
+        }
+      }
+    },
+    "Unknown error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知错误"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知的錯誤"
+          }
+        }
+      }
+    },
     "What's Playing" : {
       "localizations" : {
         "zh-Hans" : {
@@ -977,6 +1793,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在播放什麼"
+          }
+        }
+      }
+    },
+    "Whisper model download failed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whisper 模型下载失败：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whisper 模型下載失敗：%@"
+          }
+        }
+      }
+    },
+    "Whisper transcription produced no content" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whisper 转录没有生成任何内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whisper 轉錄沒有產生任何內容"
+          }
+        }
+      }
+    },
+    "Yap server error: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yap 服务器错误：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yap 伺服器錯誤：%@"
           }
         }
       }
@@ -5631,24 +6498,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可信度：%@"
-          }
-        }
-      }
-    },
-    "Configuration" : {
-      "comment" : "A section title for the transcription configuration options.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "配置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定"
           }
         }
       }

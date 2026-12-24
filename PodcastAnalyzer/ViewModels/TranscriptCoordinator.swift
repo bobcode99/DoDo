@@ -100,6 +100,10 @@ final class TranscriptCoordinator {
   /// Synchronous mirror of the stored transcript's generation date for view rendering.
   var cachedTranscriptDate: Date?
 
+  /// The stored transcript's provenance. Held here because the view reads it on
+  /// every playback tick, too often for a fetch.
+  var transcriptSource = ""
+
   // MARK: - Inputs / Host
 
   @ObservationIgnored let episode: PodcastEpisodeInfo
@@ -115,7 +119,6 @@ final class TranscriptCoordinator {
   @ObservationIgnored private var rssTranscriptCheckTask: Task<Void, Never>?
   @ObservationIgnored private var rssTranscriptDownloadTask: Task<Void, Never>?
   @ObservationIgnored private var loadExistingTranscriptTask: Task<Void, Never>?
-  @ObservationIgnored private var loadTranscriptDateTask: Task<Void, Never>?
 
   @ObservationIgnored private var transcriptObservation: ObservationTracking.Token?
 
@@ -144,13 +147,6 @@ final class TranscriptCoordinator {
   // MARK: - Computed
 
   var hasTranscript: Bool { !transcriptText.isEmpty }
-
-  /// Stored transcript's generation date. UI should read `cachedTranscriptDate`.
-  var transcriptGeneratedAt: Date? {
-    get async {
-      TranscriptStore.shared.generatedAt(episodeTitle: episode.title, podcastTitle: podcastTitle)
-    }
-  }
 
   /// Plain-text paragraphs assembled from segments — used for clipboard, share, AI.
   var cleanTranscriptText: String {
@@ -211,11 +207,17 @@ final class TranscriptCoordinator {
   private func syncTranscriptState() {
     guard let job = TranscriptManager.shared.activeJobs[episodeKey] else {
       // The job vanished while we still show progress: it was cancelled
-      // elsewhere, e.g. cancelling its download drops a waiting job. A
-      // finished job reports .completed before it is removed.
+      // elsewhere, e.g. cancelling its download drops a waiting job, or it
+      // finished while nothing was observing. A transcript from before the
+      // job is still stored.
       if isTranscriptProcessing {
-        transcriptObservation = nil
         transcriptState = .idle
+        if TranscriptStore.shared.exists(episodeTitle: episode.title, podcastTitle: podcastTitle) {
+          loadExistingTranscriptTask?.cancel()
+          loadExistingTranscriptTask = Task { [weak self] in
+            await self?.loadExistingTranscript()
+          }
+        }
       }
       return
     }
@@ -358,8 +360,13 @@ final class TranscriptCoordinator {
       } else {
         guard !Task.isCancelled else { return }
         self.checkRSSTranscriptAvailability()
-        self.checkAndObserveTranscriptJob()
       }
+
+      // With or without a stored transcript: a regeneration may be running,
+      // or a job may be started elsewhere while the page is open.
+      guard !Task.isCancelled else { return }
+      self.observeTranscriptManager()
+      self.syncTranscriptState()
     }
   }
 
@@ -409,8 +416,9 @@ final class TranscriptCoordinator {
       episodeTitle: episode.title,
       podcastTitle: podcastTitle
     )
-    transcriptObservation = nil
     transcriptState = .idle
+    // Cancelling a regeneration leaves the old transcript in place.
+    checkTranscriptStatus()
   }
 
   /// Regenerate transcript from downloaded audio, replacing any RSS transcript.
@@ -440,6 +448,9 @@ final class TranscriptCoordinator {
     }
 
     transcriptSegments = segments
+    transcriptSource = TranscriptStore.shared.source(
+      episodeTitle: episode.title, podcastTitle: podcastTitle
+    )
     transcriptText = TranscriptStore.shared.loadSRT(
       episodeTitle: episode.title, podcastTitle: podcastTitle
     ) ?? ""
@@ -449,16 +460,6 @@ final class TranscriptCoordinator {
     transcriptState = .completed
     regroupSentences()
     await host?.loadTranslationsAfterParsing()
-  }
-
-  func loadTranscriptDate() {
-    loadTranscriptDateTask?.cancel()
-    loadTranscriptDateTask = Task { [weak self] in
-      guard let self else { return }
-      let date = await self.transcriptGeneratedAt
-      guard !Task.isCancelled else { return }
-      self.cachedTranscriptDate = date
-    }
   }
 
   /// Decode common HTML entities — used by translation
@@ -512,7 +513,6 @@ final class TranscriptCoordinator {
     rssTranscriptCheckTask?.cancel(); rssTranscriptCheckTask = nil
     rssTranscriptDownloadTask?.cancel(); rssTranscriptDownloadTask = nil
     loadExistingTranscriptTask?.cancel(); loadExistingTranscriptTask = nil
-    loadTranscriptDateTask?.cancel(); loadTranscriptDateTask = nil
 
     transcriptText = ""
     transcriptSegments = []

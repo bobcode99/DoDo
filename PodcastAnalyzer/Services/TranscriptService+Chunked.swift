@@ -115,26 +115,20 @@ extension TranscriptService {
         let maxConcurrent = 2
         let progressTracker = ChunkProgressTracker(totalChunks: chunks.count)
 
-        let allChunkResults: [[ChunkedTranscriptionService.ChunkSegment]] =
-          try await withThrowingTaskGroup(
-            of: (Int, [ChunkedTranscriptionService.ChunkSegment]).self
-          ) { group in
-            var results = [[ChunkedTranscriptionService.ChunkSegment]](
-              repeating: [], count: chunks.count)
+        let chunkTranscripts: [AttributedString] =
+          try await withThrowingTaskGroup(of: (Int, AttributedString).self) { group in
+            var results = [AttributedString](repeating: AttributedString(), count: chunks.count)
             var launched = 0
 
             // Shared launcher for the initial batch and the refill loop below.
             func launch(
               _ chunk: ChunkedTranscriptionService.AudioChunk,
-              in group: inout ThrowingTaskGroup<
-                (Int, [ChunkedTranscriptionService.ChunkSegment]), Error
-              >
+              in group: inout ThrowingTaskGroup<(Int, AttributedString), Error>
             ) {
               let chunkIndex = chunk.index
               group.addTask {
-                let segments = try await ChunkedTranscriptionService.transcribeChunkParallel(
+                let transcript = try await ChunkedTranscriptionService.transcribeChunkParallel(
                   chunk: chunk, locale: locale, censor: censor, isCJK: isCJK,
-                  maxSegmentLength: effectiveMaxLength,
                   contextualStrings: contextualStrings,
                   onProgress: { chunkProgress in
                     let (overall, completed) = progressTracker.updateProgress(
@@ -148,7 +142,7 @@ extension TranscriptService {
                     ))
                   }
                 )
-                return (chunkIndex, segments)
+                return (chunkIndex, transcript)
               }
               launched += 1
             }
@@ -157,8 +151,8 @@ extension TranscriptService {
               launch(chunks[i], in: &group)
             }
 
-            for try await (chunkIndex, segments) in group {
-              results[chunkIndex] = segments
+            for try await (chunkIndex, transcript) in group {
+              results[chunkIndex] = transcript
               if launched < chunks.count {
                 launch(chunks[launched], in: &group)
               }
@@ -174,8 +168,8 @@ extension TranscriptService {
           totalParts: chunks.count, completedParts: chunks.count, phase: .merging
         ))
 
-        let mergedSegments = ChunkedTranscriptionService.mergeChunkSegments(
-          allChunkResults, chunks: chunks)
+        let mergedSegments = ChunkedTranscriptionService.mergeChunkTranscripts(
+          chunkTranscripts, chunks: chunks, isCJK: isCJK, maxSegmentLength: effectiveMaxLength)
 
         // Await the music-detection result (started in parallel above) and
         // mark the transcribed segments that fall inside detected music.

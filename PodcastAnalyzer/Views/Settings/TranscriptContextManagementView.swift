@@ -259,20 +259,19 @@ enum TranscriptContextIO {
   }
 
   /// User-facing import failures, distinct so the alert can say what's actually wrong.
-  enum ImportError: LocalizedError {
-    case empty
-    case notJSON
-    case wrongSchema
+  struct ImportError: LocalizedError {
+    let errorDescription: String?
 
-    var errorDescription: String? {
-      switch self {
-      case .empty:
-        return "Nothing to import — copy the LLM's JSON reply first."
-      case .notJSON:
-        return "That doesn't look like JSON. Paste the model's reply — it should contain a { … } object."
-      case .wrongSchema:
-        return "The JSON doesn't match the expected shape:\n{ \"podcasts\": [ { \"title\": \"…\", \"terms\": [\"…\"] } ] }"
-      }
+    @MainActor static var empty: ImportError {
+      ImportError(errorDescription: .appLocalized("Nothing to import — copy the LLM's JSON reply first."))
+    }
+
+    @MainActor static var notJSON: ImportError {
+      ImportError(errorDescription: .appLocalized("That doesn't look like JSON. Paste the model's reply — it should contain a { … } object."))
+    }
+
+    @MainActor static var wrongSchema: ImportError {
+      ImportError(errorDescription: .appLocalized("The JSON doesn't match the expected shape:\n{ \"podcasts\": [ { \"title\": \"…\", \"terms\": [\"…\"] } ] }"))
     }
   }
 

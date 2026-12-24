@@ -31,11 +31,18 @@ actor WhisperTranscriptService {
     // MARK: - Model Download
 
     /// Downloads a Whisper model variant, reporting fractional progress via the callback.
-    /// Throws on failure or cancellation.
+    /// Throws on failure or cancellation. The folder stays marked incomplete until
+    /// every file has arrived.
     static func downloadModel(
         variant: WhisperModelVariant,
         onProgress: @Sendable @escaping (Double) -> Void
     ) async throws {
+        let marker = WhisperModelManager.incompleteMarker(
+            for: WhisperModelManager.modelDirectory(for: variant))
+        try FileManager.default.createDirectory(
+            at: marker.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: marker)
+
         _ = try await WhisperKit.download(
             variant: variant.rawValue,
             downloadBase: nil,
@@ -43,6 +50,9 @@ actor WhisperTranscriptService {
         ) { progress in
             onProgress(progress.fractionCompleted)
         }
+        // A cancelled download returns as if it had finished.
+        try Task.checkCancellation()
+        try FileManager.default.removeItem(at: marker)
     }
 
     // MARK: - Transcription
@@ -74,7 +84,7 @@ actor WhisperTranscriptService {
         language: String? = nil
     ) -> AsyncThrowingStream<TranscriptionProgressUpdate, Error> {
         AsyncThrowingStream { continuation in
-            Task {
+            let task = Task {
                 do {
                     continuation.yield(
                         TranscriptionProgressUpdate(progress: 0, isComplete: false, srtContent: nil, detectedLanguage: nil)
@@ -180,6 +190,8 @@ actor WhisperTranscriptService {
                     continuation.finish(throwing: error)
                 }
             }
+            // WhisperKit checks for cancellation between windows and tokens.
+            continuation.onTermination = { _ in task.cancel() }
         }
     }
 
@@ -202,8 +214,8 @@ actor WhisperTranscriptService {
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { continue }
 
-            let start = formatSRTTime(TimeInterval(segment.start))
-            let end = formatSRTTime(TimeInterval(segment.end))
+            let start = SRTFormatter.formatTimeSafe(TimeInterval(segment.start))
+            let end = SRTFormatter.formatTimeSafe(TimeInterval(segment.end))
 
             lines.append("\(index + 1)")
             lines.append("\(start) --> \(end)")
@@ -211,17 +223,6 @@ actor WhisperTranscriptService {
             lines.append("")
         }
         return lines.joined(separator: "\n")
-    }
-
-    /// Formats seconds into SRT timestamp: `HH:MM:SS,mmm`
-    private static func formatSRTTime(_ seconds: TimeInterval) -> String {
-        guard seconds.isFinite && !seconds.isNaN else { return "00:00:00,000" }
-        let totalMs = Int(max(0, seconds) * 1000)
-        let ms = totalMs % 1000
-        let secs = (totalMs / 1000) % 60
-        let minutes = (totalMs / 60_000) % 60
-        let hours = totalMs / 3_600_000
-        return String(format: "%02d:%02d:%02d,%03d", hours, minutes, secs, ms)
     }
 
     // MARK: - Duration Estimation

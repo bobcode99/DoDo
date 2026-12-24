@@ -32,6 +32,7 @@ struct TranscriptGenerationProgressOverallView: View {
 
   @Environment(\.dismiss) private var dismiss
   @State private var manager = TranscriptManager.shared
+  @State private var isConfirmingCancelAll = false
 
   /// The jobs by section, each in title order. Built once per body: the list
   /// re-renders on every progress tick, and a backfill can queue hundreds of jobs.
@@ -75,11 +76,6 @@ struct TranscriptGenerationProgressOverallView: View {
   private var listContent: some View {
     let groups = JobGroups(manager.activeJobs.values)
     List {
-      if !groups.active.isEmpty || !groups.queued.isEmpty {
-        Section("Configuration") {
-          TranscriptConfigBanner()
-        }
-      }
       if !groups.active.isEmpty {
         Section("Active") {
           ForEach(groups.active) { job in
@@ -126,7 +122,14 @@ struct TranscriptGenerationProgressOverallView: View {
       if !groups.active.isEmpty || !groups.queued.isEmpty {
         ToolbarItem(placement: .primaryAction) {
           Button("Cancel All", role: .destructive) {
-            manager.cancelAll()
+            isConfirmingCancelAll = true
+          }
+          .confirmationDialog(
+            "Cancel all transcriptions?", isPresented: $isConfirmingCancelAll,
+            titleVisibility: .visible
+          ) {
+            Button("Cancel All", role: .destructive) { manager.cancelAll() }
+            Button("Keep Transcribing", role: .cancel) {}
           }
         }
       }
@@ -155,18 +158,26 @@ private struct TranscriptJobRow: View {
         podcastTitle: job.podcastTitle,
         episodeTitle: job.episodeTitle
       )
-      if let onSelect {
-        Button { onSelect(route) } label: { content(for: job) }
+      // Siblings: a Button inside another Button's label is folded into it
+      // for VoiceOver, so Cancel and Retry could not be focused.
+      HStack(spacing: 10) {
+        if let onSelect {
+          Button { onSelect(route) } label: {
+            content(for: job)
+              .contentShape(.rect)
+          }
           .buttonStyle(.plain)
-      } else {
-        NavigationLink(value: route) { content(for: job) }
+        } else {
+          NavigationLink(value: route) { content(for: job) }
+        }
+        trailingControl(for: job)
       }
     }
   }
 
   @ViewBuilder
   private func content(for job: TranscriptJob) -> some View {
-    HStack(spacing: 10) {
+    HStack(spacing: 0) {
       VStack(alignment: .leading, spacing: 2) {
         Text(job.episodeTitle)
           .font(.subheadline)
@@ -188,8 +199,7 @@ private struct TranscriptJobRow: View {
           .font(.caption)
           .foregroundStyle(.secondary)
       }
-      Spacer()
-      trailingControl(for: job)
+      Spacer(minLength: 0)
     }
   }
 
@@ -261,49 +271,7 @@ private struct TranscriptJobRow: View {
   }
 }
 
-// MARK: - Config Banner
-
-/// Live summary of the settings each running job uses. Reads the global
-/// SubtitleSettingsManager (split / music) and the default engine so the user
-/// can see — while transcription runs — exactly which knobs are in effect.
-/// Split and music chips are Apple-Speech-only; Whisper shows its model.
-private struct TranscriptConfigBanner: View {
-  @State private var settings = SubtitleSettingsManager.shared
-  @State private var whisper = WhisperModelManager.shared
-
-  private var engine: TranscriptEngine {
-    TranscriptEngine(rawValue: UserDefaults.standard.string(forKey: "transcriptEngine") ?? "")
-      ?? .appleSpeech
-  }
-
-  var body: some View {
-    ScrollView(.horizontal) {
-      HStack(spacing: 8) {
-        ConfigChip(icon: engine.systemImage, label: Text(engine.displayName))
-
-        switch engine {
-        case .appleSpeech, .yapServer:
-          ConfigChip(
-            icon: "rectangle.split.3x1",
-            label: settings.splitLongAudio ? Text("Split: On") : Text("Split: Off"),
-            tint: settings.splitLongAudio ? .green : .secondary
-          )
-          ConfigChip(
-            icon: "music.note",
-            label: settings.enableMusicDetection
-              ? Text("Music: \(settings.musicDetectionSensitivity.displayName)")
-              : Text("Music: Off"),
-            tint: settings.enableMusicDetection ? .purple : .secondary
-          )
-        case .whisper:
-          ConfigChip(icon: "cpu", label: Text(whisper.selectedModel.displayName), tint: .indigo)
-        }
-      }
-      .padding(.vertical, 2)
-    }
-    .scrollIndicators(.hidden)
-  }
-}
+// MARK: - Config Chip
 
 struct ConfigChip: View {
   let icon: String
