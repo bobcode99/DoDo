@@ -2,7 +2,7 @@
 //  TranscriptContextManagementView.swift
 //  PodcastAnalyzer
 //
-//  Settings screen to manage each podcast's Transcription Context — a per-show
+//  Settings screen to manage each podcast's names and jargon — a per-show
 //  list of proper nouns / jargon (host & guest names, companies, terms) fed to
 //  the SpeechAnalyzer as contextual strings so on-device transcription spells
 //  them correctly. Stored on `PodcastInfoModel.transcriptionTerms` (survives
@@ -88,7 +88,7 @@ struct TranscriptContextManagementView: View {
         }
       }
     }
-    .navigationTitle("Transcription Context")
+    .navigationTitle("Names & Jargon")
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
     #endif

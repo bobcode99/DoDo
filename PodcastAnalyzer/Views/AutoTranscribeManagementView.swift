@@ -6,7 +6,7 @@
 //  answer different questions:
 //
 //    - all podcasts  — transcribe whatever gets downloaded, whichever show
-//    - per podcast   — follow these shows: use the feed's transcript when it
+//    - per podcast   — new episodes of these shows: use the feed's transcript when it
 //                      has one, else the engine picked in Settings: Yap straight
 //                      from the feed, on-device once the episode downloads
 //
@@ -69,7 +69,7 @@ struct AutoTranscribeManagementView: View {
           ContentUnavailableView(
             "No Subscribed Podcasts",
             systemImage: "rectangle.stack.badge.person.crop",
-            description: Text("Subscribe to a podcast to follow it here.")
+            description: Text("Shows you follow appear here.")
           )
         }
       } else {
@@ -79,7 +79,7 @@ struct AutoTranscribeManagementView: View {
               row(for: podcast)
             }
           } header: {
-            Text("Following (\(enabledPodcasts.count))")
+            Text("On (\(enabledPodcasts.count))")
           } footer: {
             Text("New episodes use the show's own transcript when its feed has one. Otherwise, Yap transcribes them straight from the feed, and on-device engines transcribe them once downloaded, while charging.")
               .font(.footnote)
@@ -92,7 +92,7 @@ struct AutoTranscribeManagementView: View {
               row(for: podcast)
             }
           } header: {
-            Text("Not Following (\(otherPodcasts.count))")
+            Text("Off (\(otherPodcasts.count))")
           } footer: {
             if enabledPodcasts.isEmpty {
               Text("Turn on a podcast to transcribe its new episodes automatically.")
@@ -116,15 +116,15 @@ struct AutoTranscribeManagementView: View {
     .toolbar {
       if subscribedPodcasts.contains(where: { $0.autoTranscribeNewEpisodes }) {
         ToolbarItem(placement: .primaryAction) {
-          Button("Stop All", role: .destructive) {
+          Button("Turn Off All", role: .destructive) {
             showDisableAllConfirmation = true
           }
           .confirmationDialog(
-            "Stop following \(subscribedPodcasts.count(where: \.autoTranscribeNewEpisodes)) podcasts?",
+            "Turn off automatic transcripts for \(subscribedPodcasts.count(where: \.autoTranscribeNewEpisodes)) podcasts?",
             isPresented: $showDisableAllConfirmation,
             titleVisibility: .visible
           ) {
-            Button("Disable All", role: .destructive) {
+            Button("Turn Off All", role: .destructive) {
               for podcast in subscribedPodcasts where podcast.autoTranscribeNewEpisodes {
                 podcast.autoTranscribeNewEpisodes = false
               }

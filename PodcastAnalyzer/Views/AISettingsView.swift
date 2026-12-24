@@ -30,7 +30,7 @@ struct AISettingsView: View {
             .frame(maxWidth: 600, alignment: .leading)
         }
         .frame(minWidth: 500, minHeight: 400)
-        .navigationTitle("AI Settings")
+        .navigationTitle("AI Analysis")
         .alert(modelState.testResult?.succeeded == true ? "Success" : "Error", item: $modelState.testResult) { _ in
             Button("OK", role: .cancel) {}
         } message: { result in
@@ -47,7 +47,7 @@ struct AISettingsView: View {
             formContent
         }
         .formStyle(.grouped)
-        .navigationTitle("AI Settings")
+        .navigationTitle("AI Analysis")
         .alert(modelState.testResult?.succeeded == true ? "Success" : "Error", item: $modelState.testResult) { _ in
             Button("OK", role: .cancel) {}
         } message: { result in

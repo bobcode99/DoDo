@@ -213,7 +213,7 @@ struct DataManagementView: View {
     } message: { error in
       Text(error)
     }
-    .navigationTitle("Data Management")
+    .navigationTitle("Storage")
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
     #endif

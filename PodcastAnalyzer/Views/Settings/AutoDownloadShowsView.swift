@@ -33,7 +33,7 @@ struct AutoDownloadShowsView: View {
         }
       }
     }
-    .navigationTitle("Auto Download")
+    .navigationTitle("Per Show")
     .platformToolbarTitleDisplayMode()
     .toolbar {
       if !podcasts.isEmpty {

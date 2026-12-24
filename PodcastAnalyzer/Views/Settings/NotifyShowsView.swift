@@ -34,7 +34,7 @@ struct NotifyShowsView: View {
         }
       }
     }
-    .navigationTitle("Notify for Shows")
+    .navigationTitle("Choose Shows")
     .platformToolbarTitleDisplayMode()
     .toolbar {
       if !podcasts.isEmpty {
