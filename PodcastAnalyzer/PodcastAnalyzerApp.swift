@@ -315,6 +315,12 @@ struct PodcastAnalyzerApp: App {
         #endif
     }
     .modelContainer(sharedModelContainer)
+    #if os(iOS)
+    // Downloads that finish while the app isn't running launch it for this.
+    .backgroundTask(.urlSession(DownloadManager.sessionIdentifier)) {
+      await DownloadManager.shared.finishBackgroundEvents()
+    }
+    #endif
     #if os(macOS)
     .commands {
       SidebarCommands()

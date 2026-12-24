@@ -12,6 +12,7 @@
 //  Manages file storage for podcast audio, images, and captions
 //
 
+import CryptoKit
 import Foundation
 import OSLog
 
@@ -87,13 +88,13 @@ actor FileStorageManager {
     let fm = FileManager.default
     let docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
     let dirs = [
-      Self.platformAudioDirectory(fileManager: fm),
       docs.appendingPathComponent("Logs", isDirectory: true),
       fm.temporaryDirectory.appendingPathComponent("Downloads", isDirectory: true)
     ]
     for dir in dirs where !fm.fileExists(atPath: dir.path) {
       try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
     }
+    try? Self.prepareAudioDirectory()
   }
 
   // MARK: - Directory Management
@@ -114,152 +115,82 @@ actor FileStorageManager {
   }
 
   // MARK: - Audio File Management
+  // `nonisolated`: the download delegate must file a download before it returns.
 
-  /// Generates a unique filename for an episode's audio file
-  /// Note: Extension will be added when saving based on the actual file type
-  func audioFileName(for episodeTitle: String, podcastTitle: String, extension: String = "m4a")
-    -> String
-  {
-    let sanitized = sanitizeFileName("\(podcastTitle)_\(episodeTitle)")
-    return "\(sanitized).\(`extension`)"
+  nonisolated static let audioExtensions = ["mp3", "m4a", "aac", "wav", "flac", "ogg", "opus"]
+
+  /// Creates the audio directory and keeps it out of device backups: every file
+  /// in it can be downloaded again.
+  nonisolated static func prepareAudioDirectory() throws {
+    var directory = platformAudioDirectory()
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try directory.setResourceValues(values)
   }
 
-  /// Gets the full path for an audio file (returns actual file if it exists)
-  func audioFilePath(for episodeTitle: String, podcastTitle: String) -> URL {
-    let baseFileName = sanitizeFileName("\(podcastTitle)_\(episodeTitle)")
-    let possibleExtensions = ["mp3", "m4a", "aac", "wav", "flac"]
-
-    // Find the actual file
-    for ext in possibleExtensions {
-      let path = self.audioDirectory.appendingPathComponent("\(baseFileName).\(ext)")
-      if fileManager.fileExists(atPath: path.path) {
-        return path
-      }
+  /// File name, without extension, of an episode's audio.
+  nonisolated static func audioBaseName(podcast: String, episode: String) -> String {
+    let name = sanitizeFileName("\(podcast)_\(episode)")
+    // A file name holds 255 bytes, extension included. Names that already fit
+    // stay as they are.
+    guard name.utf8.count > 251 else { return name }
+    let hash = SHA256.hash(data: Data(name.utf8)).prefix(8)
+      .map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }.joined()
+    var head = ""
+    var bytes = 0
+    for character in name {
+      bytes += String(character).utf8.count
+      if bytes > 250 - hash.utf8.count - 1 { break }
+      head.append(character)
     }
-
-    // Default to m4a if not found
-    return audioDirectory.appendingPathComponent(
-      audioFileName(for: episodeTitle, podcastTitle: podcastTitle))
+    return "\(head)~\(hash)"
   }
 
-  /// Checks if audio file exists (checks multiple extensions)
-  func audioFileExists(for episodeTitle: String, podcastTitle: String) -> Bool {
-    let baseFileName = sanitizeFileName("\(podcastTitle)_\(episodeTitle)")
-    let possibleExtensions = ["mp3", "m4a", "aac", "wav", "flac"]
-
-    for ext in possibleExtensions {
-      let path = self.audioDirectory.appendingPathComponent("\(baseFileName).\(ext)")
-      if fileManager.fileExists(atPath: path.path) {
-        return true
-      }
-    }
-    return false
+  /// Whether the audio file named `baseName` (lowercased) can be one of this show's.
+  nonisolated static func audioFile(_ baseName: String, mayBelongTo podcast: String) -> Bool {
+    let prefix = sanitizeFileName("\(podcast)_").lowercased()
+    if baseName.hasPrefix(prefix) { return true }
+    // A shortened name may be cut inside the show title.
+    guard let tilde = baseName.lastIndex(of: "~") else { return false }
+    return prefix.hasPrefix(baseName[..<tilde])
   }
 
-  /// Saves downloaded audio file
-  func saveAudioFile(from sourceURL: URL, episodeTitle: String, podcastTitle: String) throws -> URL
-  {
-    // Ensure audio directory exists with proper permissions
-    let directoryURL = self.audioDirectory
-    if !fileManager.fileExists(atPath: directoryURL.path) {
-      do {
-        // Create with intermediate directories and proper attributes
-        try fileManager.createDirectory(
-          at: directoryURL,
-          withIntermediateDirectories: true,
-          attributes: nil
-        )
-        logger.info("Created audio directory: \(directoryURL.path)")
-      } catch {
-        logger.error("Failed to create audio directory: \(error.localizedDescription, privacy: .public)")
-        throw FileStorageError.directoryCreationFailed(error)
-      }
-    } else {
-      // Verify directory is writable
-      guard fileManager.isWritableFile(atPath: directoryURL.path) else {
-        logger.error("Audio directory exists but is not writable: \(directoryURL.path)")
-        throw FileStorageError.directoryCreationFailed(
-          NSError(
-            domain: "FileStorageError",
-            code: -1,
-            userInfo: [NSLocalizedDescriptionKey: "Audio directory is not writable"]
-          )
-        )
-      }
-    }
+  /// The episode's audio file, if there is one.
+  nonisolated static func existingAudioFile(episodeTitle: String, podcastTitle: String) -> URL? {
+    let directory = platformAudioDirectory()
+    let baseName = audioBaseName(podcast: podcastTitle, episode: episodeTitle)
+    return audioExtensions.lazy
+      .map { directory.appendingPathComponent("\(baseName).\($0)") }
+      .first { FileManager.default.fileExists(atPath: $0.path) }
+  }
 
-    // Detect file extension from source file, filtering out temp extensions
-    var fileExtension = sourceURL.pathExtension.lowercased()
-    let validExtensions = ["mp3", "m4a", "aac", "wav", "flac", "ogg", "opus"]
-    if fileExtension.isEmpty || !validExtensions.contains(fileExtension) {
-      fileExtension = "mp3"  // Default to mp3 if unknown
-    }
-
-    let fileName = audioFileName(
-      for: episodeTitle, podcastTitle: podcastTitle, extension: fileExtension)
-    let destinationURL = self.audioDirectory.appendingPathComponent(fileName)
-
-    // Remove existing files with ALL extensions (including destination)
-    let baseFileName = sanitizeFileName("\(podcastTitle)_\(episodeTitle)")
-    let possibleExtensions = ["mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "tmp"]
-    for ext in possibleExtensions {
-      let possiblePath = self.audioDirectory.appendingPathComponent("\(baseFileName).\(ext)")
-      if fileManager.fileExists(atPath: possiblePath.path) {
-        try? fileManager.removeItem(at: possiblePath)
-        logger.info("Removed existing file: \(possiblePath.lastPathComponent)")
-      }
-    }
-
-    // Also remove destination if it still exists
-    if fileManager.fileExists(atPath: destinationURL.path) {
-      try? fileManager.removeItem(at: destinationURL)
-    }
-
+  /// Moves a downloaded file into place, replacing any earlier copy.
+  nonisolated static func saveAudioFile(
+    from sourceURL: URL, episodeTitle: String, podcastTitle: String, fileExtension: String
+  ) throws -> URL {
+    let ext = fileExtension.lowercased()
     do {
-      // Try move first (faster), fall back to copy+delete if move fails
-      do {
-        try fileManager.moveItem(at: sourceURL, to: destinationURL)
-        logger.info(
-          "Saved audio file: \(destinationURL.lastPathComponent) with extension: \(fileExtension)")
-        return destinationURL
-      } catch {
-        // If move fails (e.g., cross-volume), try copy + delete
-        logger.warning("Move failed, trying copy: \(error.localizedDescription, privacy: .public)")
-        try fileManager.copyItem(at: sourceURL, to: destinationURL)
-        // Try to remove source, but don't fail if it doesn't exist
-        try? fileManager.removeItem(at: sourceURL)
-        logger.info(
-          "Saved audio file (via copy): \(destinationURL.lastPathComponent) with extension: \(fileExtension)")
-        return destinationURL
-      }
+      try prepareAudioDirectory()
+      try deleteAudioFile(episodeTitle: episodeTitle, podcastTitle: podcastTitle)
+      let baseName = audioBaseName(podcast: podcastTitle, episode: episodeTitle)
+      let destination = platformAudioDirectory()
+        .appendingPathComponent("\(baseName).\(audioExtensions.contains(ext) ? ext : "mp3")")
+      try FileManager.default.moveItem(at: sourceURL, to: destination)
+      return destination
     } catch {
-      logger.error("Failed to save audio: \(error.localizedDescription, privacy: .public)")
       throw FileStorageError.saveFailed(error)
     }
   }
 
-  /// Deletes audio file (checks all possible extensions)
-  func deleteAudioFile(for episodeTitle: String, podcastTitle: String) throws {
-    let baseFileName = sanitizeFileName("\(podcastTitle)_\(episodeTitle)")
-    let possibleExtensions = ["mp3", "m4a", "aac", "wav", "flac"]
-    var deleted = false
-
-    for ext in possibleExtensions {
-      let path = self.audioDirectory.appendingPathComponent("\(baseFileName).\(ext)")
-      if fileManager.fileExists(atPath: path.path) {
-        do {
-          try fileManager.removeItem(at: path)
-          logger.info("Deleted audio file: \(path.lastPathComponent)")
-          deleted = true
-        } catch {
-          logger.error("Failed to delete audio: \(error.localizedDescription, privacy: .public)")
-          throw FileStorageError.deleteFailed(error)
-        }
+  /// Deletes the episode's audio file. Nothing to delete is not an error.
+  nonisolated static func deleteAudioFile(episodeTitle: String, podcastTitle: String) throws {
+    while let url = existingAudioFile(episodeTitle: episodeTitle, podcastTitle: podcastTitle) {
+      do {
+        try FileManager.default.removeItem(at: url)
+      } catch {
+        throw FileStorageError.deleteFailed(error)
       }
-    }
-
-    if !deleted {
-      throw FileStorageError.fileNotFound
     }
   }
 
@@ -330,16 +261,7 @@ actor FileStorageManager {
 
   // MARK: - Helpers
 
-  /// The name an episode's audio file is saved and looked up under.
-  nonisolated static func audioBaseName(episodeTitle: String, podcastTitle: String) -> String {
-    sanitized("\(podcastTitle)_\(episodeTitle)")
-  }
-
-  private func sanitizeFileName(_ fileName: String) -> String {
-    Self.sanitized(fileName)
-  }
-
-  private nonisolated static func sanitized(_ fileName: String) -> String {
+  private nonisolated static func sanitizeFileName(_ fileName: String) -> String {
     let invalidCharacters = CharacterSet(charactersIn: ":/\\?%*|\"<>")
     return
       fileName

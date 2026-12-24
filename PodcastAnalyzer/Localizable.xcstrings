@@ -261,6 +261,23 @@
         }
       }
     },
+    "Couldn't save the download: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存下载的文件：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存下載的檔案：%@"
+          }
+        }
+      }
+    },
     "Failed to refresh: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -378,6 +395,23 @@
         }
       }
     },
+    "Not enough storage space. Free up at least 50 MB and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储空间不足。请释放至少 50 MB 后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存空間不足。請釋出至少 50 MB 後再試一次。"
+          }
+        }
+      }
+    },
     "Nothing is playing." : {
       "localizations" : {
         "zh-Hans" : {
@@ -476,6 +510,23 @@
         }
       }
     },
+    "The download was empty or incomplete. The episode may no longer be available." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载的文件为空或不完整。此单集可能已无法获取。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載的檔案是空的或不完整。此單集可能已無法取得。"
+          }
+        }
+      }
+    },
     "The publisher removed this feed." : {
       "localizations" : {
         "zh-Hans" : {
@@ -508,6 +559,23 @@
         }
       }
     },
+    "The server returned a web page instead of audio. The episode may have moved or been removed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器返回的是网页而非音频。此单集可能已移动或移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器傳回的是網頁而非音訊。此單集可能已移動或移除。"
+          }
+        }
+      }
+    },
     "These shows have failed to update for at least 3 days. Open a show to try again or change its feed URL." : {
       "localizations" : {
         "zh-Hans" : {
@@ -536,6 +604,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個網址已不再提供 Podcast 內容。"
+          }
+        }
+      }
+    },
+    "This episode has no valid audio address." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此单集没有有效的音频网址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此單集沒有有效的音訊網址。"
           }
         }
       }

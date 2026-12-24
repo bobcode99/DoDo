@@ -147,6 +147,13 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
         }
       }
     }
+    .task {
+      for await notification in NotificationCenter.default.notifications(named: .downloadFailed) {
+        if let message = notification.userInfo?["message"] as? String {
+          playbackAlert = (title: "Download Failed", message: message)
+        }
+      }
+    }
     .alert(playbackAlert?.title ?? "", item: $playbackAlert) { _ in
       Button("OK", role: .cancel) {}
     } message: { alert in

@@ -143,7 +143,7 @@ private extension EpisodeDownloadModel {
     guard let path = localAudioPath, !path.isEmpty else { return }
     let old = URL(filePath: path)
     let new = old.deletingLastPathComponent().appending(
-      path: FileStorageManager.audioBaseName(episodeTitle: episodeTitle, podcastTitle: podcastTitle)
+      path: FileStorageManager.audioBaseName(podcast: podcastTitle, episode: episodeTitle)
         + "." + old.pathExtension)
     let files = FileManager.default
     if files.fileExists(atPath: new.path) {

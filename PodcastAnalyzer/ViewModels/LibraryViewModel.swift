@@ -836,9 +836,9 @@ final class LibraryViewModel {
 
       var index: [String: String] = [:]  // lowercased basename → full path
       guard let contents = try? fm.contentsOfDirectory(
-        at: audioDir, includingPropertiesForKeys: nil
+        at: audioDir, includingPropertiesForKeys: nil, options: .skipsHiddenFiles
       ) else { return index }
-      for url in contents {
+      for url in contents where FileStorageManager.audioExtensions.contains(url.pathExtension.lowercased()) {
         let name = url.deletingPathExtension().lastPathComponent.lowercased()
         index[name] = url.path
       }
@@ -860,7 +860,7 @@ final class LibraryViewModel {
   /// 1. De-dup `EpisodeDownloadModel` rows that share an id.
   /// 2. For every row, align `localAudioPath` with what's on disk:
   ///    - If the stored path still resolves: keep it.
-  ///    - Else look up by expected `sanitize("{podcastTitle}_{episodeTitle}")`.
+  ///    - Else look up by the episode's `audioBaseName`.
   ///    - Else clear (file truly gone).
   /// 3. Discover audio files no row claims, match them back to a
   ///    `PodcastInfoModel` episode, and create a new row. Files with no
@@ -899,7 +899,6 @@ final class LibraryViewModel {
 
     // 2. Single off-MainActor scan of the audio directory.
     let audioFileIndex = await Self.indexAudioDirectory()
-
     let pathsOnDisk = Set(audioFileIndex.values)
 
     // 3. Reconcile every row's localAudioPath against disk reality.
@@ -917,7 +916,8 @@ final class LibraryViewModel {
       }
 
       // Repair (sandbox rotation, manual relocation, etc.) via expected basename.
-      let expected = Self.sanitizeFileName("\(model.podcastTitle)_\(model.episodeTitle)").lowercased()
+      let expected = FileStorageManager.audioBaseName(
+        podcast: model.podcastTitle, episode: model.episodeTitle).lowercased()
       let repaired = audioFileIndex[expected]
 
       if model.localAudioPath != repaired {
@@ -932,22 +932,23 @@ final class LibraryViewModel {
 
     // 4. Discover audio files no row claims. Match each against an episode
     //    in any podcast we know about, and create a row for it.
-    let delimiter = Self.episodeKeyDelimiter
     var discoveredCount = 0
     let orphans = audioFileIndex.filter { !claimedBasenames.contains($0.key) }
     if !orphans.isEmpty {
       var episodesByBasename: [String: (PodcastInfo, PodcastEpisodeInfo)] = [:]
-      for podcast in allPodcasts {
+      // Loading a catalog is costly, so only shows an orphan's name starts with.
+      for podcast in allPodcasts
+      where orphans.keys.contains(where: { FileStorageManager.audioFile($0, mayBelongTo: podcast.title) }) {
         let info = podcast.podcastInfo
         for episode in info.episodes {
-          let key = Self.sanitizeFileName("\(info.title)_\(episode.title)").lowercased()
+          let key = FileStorageManager.audioBaseName(podcast: info.title, episode: episode.title).lowercased()
           episodesByBasename[key] = (info, episode)
         }
       }
 
       for (basename, fullPath) in orphans {
         guard let (info, episode) = episodesByBasename[basename] else { continue }
-        let modelKey = "\(info.title)\(delimiter)\(episode.title)"
+        let modelKey = "\(info.title)\(Self.episodeKeyDelimiter)\(episode.title)"
         guard modelsById[modelKey] == nil, let audioURL = episode.audioURL else { continue }
         let newModel = EpisodeDownloadModel(
           episodeTitle: episode.title,
@@ -967,17 +968,6 @@ final class LibraryViewModel {
       context.saveOrLog()
       logger.info("Sync: updated \(pathChanges) paths, discovered \(discoveredCount) new models")
     }
-  }
-
-  /// Sanitize a filename by replacing invalid characters with underscores.
-  /// Matches the same logic as the former `checkAudioFileExists` and `FileStorageManager`.
-  /// Pure function — nonisolated so it can be called from any isolation context.
-  nonisolated private static func sanitizeFileName(_ name: String) -> String {
-    let invalidCharacters = CharacterSet(charactersIn: ":/\\?%*|\"<>")
-    return name
-      .components(separatedBy: invalidCharacters)
-      .joined(separator: "_")
-      .trimmingCharacters(in: .whitespaces)
   }
 
   /// Construct a LibraryEpisode from a Sendable snapshot; safe to call from any isolation context.

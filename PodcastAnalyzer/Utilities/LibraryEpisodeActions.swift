@@ -86,19 +86,15 @@ enum LibraryEpisodeActions {
     )
   }
 
-  /// Delete a downloaded episode's local audio file and clear the model's local path.
+  /// Delete a downloaded episode's local audio file.
   static func deleteDownload(
     _ episode: LibraryEpisode,
-    episodeModels: [String: EpisodeDownloadModel],
-    context: ModelContext
+    episodeModels _: [String: EpisodeDownloadModel],
+    context _: ModelContext
   ) {
     DownloadManager.shared.deleteDownload(
       episodeTitle: episode.episodeInfo.title,
       podcastTitle: episode.podcastTitle
     )
-    if let model = episodeModels[episode.id] {
-      model.localAudioPath = nil
-      context.saveOrLog()
-    }
   }
 }

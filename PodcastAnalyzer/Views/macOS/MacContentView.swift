@@ -46,7 +46,7 @@ struct MacContentView: View {
   @State private var navigationPath = NavigationPath()
 
   // Friendly playback-blocked alert (offline + no local copy)
-  @State private var playbackAlertMessage: String?
+  @State private var playbackAlert: (title: LocalizedStringResource, message: String)?
 
   // Track if there's a current episode for mini player
   private var hasCurrentEpisode: Bool {
@@ -116,13 +116,20 @@ struct MacContentView: View {
         named: .audioPlaybackUnavailable)
       {
         if let message = notification.userInfo?["message"] as? String {
-          playbackAlertMessage = message
+          playbackAlert = (title: "Can't Play Episode", message: message)
         }
       }
     }
-    .alert("Can't Play Episode", item: $playbackAlertMessage) { _ in
-    } message: { message in
-      Text(message)
+    .task {
+      for await notification in NotificationCenter.default.notifications(named: .downloadFailed) {
+        if let message = notification.userInfo?["message"] as? String {
+          playbackAlert = (title: "Download Failed", message: message)
+        }
+      }
+    }
+    .alert(playbackAlert?.title ?? "", item: $playbackAlert) { _ in
+    } message: { alert in
+      Text(alert.message)
     }
   }
 

@@ -84,7 +84,7 @@ struct BatchTranscribeTests {
             Issue.record("expected a failed job, got \(String(describing: status(episode)))")
             return
         }
-        #expect(reason.contains("Invalid URL"))
+        #expect(reason.contains(String.appLocalized("This episode has no valid audio address.")))
     }
 
     @Test("A cancelled job doesn't start when its download lands later")
