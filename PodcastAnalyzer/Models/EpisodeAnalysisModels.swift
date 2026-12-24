@@ -64,6 +64,18 @@ enum CloudAnalysisTab: String, CaseIterable, Identifiable {
     }
 }
 
+/// The high, medium or low a model answers with, which is stored in English.
+nonisolated enum ModelRating {
+    static func title(_ raw: String) -> String {
+        switch raw.lowercased() {
+        case "high": .appLocalizedNonisolated("High")
+        case "medium": .appLocalizedNonisolated("Medium")
+        case "low": .appLocalizedNonisolated("Low")
+        default: raw.capitalized
+        }
+    }
+}
+
 // MARK: - Cached Analysis Results
 
 /// Container for cached cloud analysis results

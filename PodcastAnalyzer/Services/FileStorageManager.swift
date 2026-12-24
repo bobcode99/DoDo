@@ -30,9 +30,9 @@ enum FileStorageError: LocalizedError {
     case .fileNotFound:
       return "File not found"
     case .saveFailed(let error):
-      return "Failed to save file: \(error.localizedDescription)"
+      return String(format: String.appLocalizedNonisolated("Failed to save file: %@"), error.localizedDescription)
     case .deleteFailed(let error):
-      return "Failed to delete file: \(error.localizedDescription)"
+      return String(format: String.appLocalizedNonisolated("Failed to delete file: %@"), error.localizedDescription)
     case .directoryCreationFailed(let error):
       return "Failed to create directory: \(error.localizedDescription)"
     }

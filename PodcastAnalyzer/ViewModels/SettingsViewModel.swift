@@ -188,6 +188,9 @@ final class SettingsViewModel {
   struct TranscriptLocaleOption: Identifiable, Hashable {
     let id: String  // locale code like "zh-tw"
     let name: String  // display name like "繁體中文 (台灣)"
+
+    /// Languages are named in their own language; only "Auto-detect" follows the app.
+    var displayName: String { id == "auto" ? .appLocalized(name) : name }
   }
 
   /// Locales supported by Apple Speech (iOS 17+ on-device).
@@ -448,7 +451,7 @@ final class SettingsViewModel {
           transcriptModelStatus = .ready
           logger.info("Transcript model downloaded successfully")
         } else {
-          transcriptModelStatus = .error("Download completed but model not ready")
+          transcriptModelStatus = .error(.appLocalized("Download completed but model not ready"))
           logger.error("Transcript model download failed verification")
         }
       }

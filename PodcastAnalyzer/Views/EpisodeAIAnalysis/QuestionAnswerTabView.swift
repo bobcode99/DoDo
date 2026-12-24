@@ -216,7 +216,7 @@ struct QuestionAnswerTabView: View {
       Image(systemName: confidenceIcon(confidence))
         .foregroundStyle(confidenceColor(confidence))
         .accessibilityHidden(true)
-      Text("Confidence: \(confidence.capitalized)")
+      Text("Confidence: \(ModelRating.title(confidence))")
         .font(.caption)
         .fontWeight(.medium)
         .foregroundStyle(confidenceColor(confidence))

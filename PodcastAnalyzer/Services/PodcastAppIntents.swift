@@ -38,7 +38,7 @@ struct ImportPodcastsIntent: AppIntent {
         let rssURLs = parseRSSURLs(from: combinedText)
 
         if rssURLs.isEmpty {
-            return .result(value: "No RSS feed URLs found in the provided text.")
+            return .result(value: String(localized: "No RSS feed URLs found in the provided text."))
         }
 
         guard let container = AppIntentsModelStore.container else {
@@ -53,7 +53,7 @@ struct ImportPodcastsIntent: AppIntent {
 
         PodcastImportManager.shared.startImport(rssURLs, into: container)
 
-        return .result(value: "Importing \(rssURLs.count) podcasts. Please wait...")
+        return .result(value: String(localized: "Importing \(rssURLs.count) podcasts. Please wait..."))
     }
 
     private func parseRSSURLs(from text: String) -> [String] {

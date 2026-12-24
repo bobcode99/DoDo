@@ -97,10 +97,7 @@ struct WelcomeOnboardingPage: View {
       Menu {
         Picker("App Language", selection: $languageManager.appLanguage) {
           ForEach(LanguageManager.availableLanguages) { language in
-            // Language names stay in their own language; only "System Default"
-            // is translated.
-            (language.id == "system" ? Text("System Default") : Text(verbatim: language.displayName))
-              .tag(language.id)
+            Text(language.title).tag(language.id)
           }
         }
       } label: {

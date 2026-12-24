@@ -193,7 +193,8 @@ struct PromptPreviewSheet: View {
       guard truncated else { return body }
       let head = body.prefix(Self.previewCharLimit)
       let omitted = body.count - Self.previewCharLimit
-      let note = String(localized: "… [\(omitted) more characters — full prompt is copied to clipboard]")
+      let note = String(
+        format: .appLocalized("… [%lld more characters — full prompt is copied to clipboard]"), omitted)
       return "\(head)\n\n\(note)"
     }()
 

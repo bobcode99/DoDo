@@ -338,7 +338,7 @@ struct TranscriptSettingsScreen: View {
 
         Picker("Language", selection: $viewModel.selectedTranscriptLocale) {
           ForEach(SettingsViewModel.locales(for: viewModel.selectedTranscriptEngine)) { locale in
-            Text(locale.name).tag(locale.id)
+            Text(locale.displayName).tag(locale.id)
           }
         }
         .onChange(of: viewModel.selectedTranscriptLocale) { _, newValue in
@@ -885,7 +885,7 @@ struct GeneralSettingsScreen: View {
       Section {
         Picker("App Language", selection: $languageManager.appLanguage) {
           ForEach(LanguageManager.availableLanguages) { language in
-            Text(language.displayName).tag(language.id)
+            Text(language.title).tag(language.id)
           }
         }
         #if os(iOS)

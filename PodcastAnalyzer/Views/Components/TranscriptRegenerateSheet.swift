@@ -46,7 +46,7 @@ struct TranscriptRegenerateSheet: View {
                             Text("Auto-detect").tag("auto")
                         }
                         ForEach(viewModel.transcript.pickerLocales) { locale in
-                            Text(locale.name).tag(locale.id)
+                            Text(locale.displayName).tag(locale.id)
                         }
                     }
                 } header: {

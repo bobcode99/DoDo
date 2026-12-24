@@ -222,15 +222,15 @@ public enum TranscriptDownloadError: LocalizedError {
   public var errorDescription: String? {
     switch self {
     case .alreadyDownloading:
-      return "Transcript download is already in progress"
+      return String.appLocalizedNonisolated("Transcript download is already in progress")
     case .downloadFailed(let statusCode):
-      return "Download failed with status code: \(statusCode)"
+      return String(format: String.appLocalizedNonisolated("The server answered with HTTP %lld."), statusCode)
     case .invalidContent:
-      return "Invalid transcript content"
+      return String.appLocalizedNonisolated("Invalid transcript content")
     case .conversionFailed:
-      return "Failed to convert transcript format"
+      return String.appLocalizedNonisolated("Failed to convert transcript format")
     case .saveFailed(let error):
-      return "Failed to save transcript: \(error.localizedDescription)"
+      return String(format: String.appLocalizedNonisolated("Failed to save transcript: %@"), error.localizedDescription)
     }
   }
 }

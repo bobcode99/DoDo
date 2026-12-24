@@ -179,7 +179,7 @@ struct HomeScreen: View {
           }
         }
         .accessibilityLabel("Change region")
-        .accessibilityValue(viewModel.selectedStorefront.name)
+        .accessibilityValue(viewModel.selectedStorefront.localizedName(in: Formatters.appLocale))
       }
     }
     .sheet(isPresented: $showNotificationInbox) {

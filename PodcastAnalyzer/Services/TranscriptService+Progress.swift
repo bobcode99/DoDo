@@ -126,7 +126,7 @@ extension TranscriptService {
           throw NSError(
             domain: "TranscriptService", code: 3,
             userInfo: [NSLocalizedDescriptionKey:
-              "Transcription produced no content. The audio may be silent or in an unsupported format."])
+              String.appLocalizedNonisolated("Transcription produced no content. The audio may be silent or in an unsupported format.")])
         }
 
         let srtContent = Self.makeSRT(from: transcript, isCJK: isCJK, maxLength: maxLength ?? defaultMaxLen)

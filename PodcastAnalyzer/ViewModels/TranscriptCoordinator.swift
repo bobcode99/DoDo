@@ -587,7 +587,7 @@ extension TranscriptCoordinator {
     let lang = podcastLanguage.lowercased()
     let resolved = resolvedLanguage(lang)
     if standard.contains(where: { $0.id == resolved }) { return standard }
-    let displayName = Locale.current.localizedString(forLanguageCode: lang) ?? lang
+    let displayName = Formatters.appLocale.localizedString(forIdentifier: lang) ?? lang
     let name = String(format: String.appLocalized("%@ (podcast)"), displayName)
     return [SettingsViewModel.TranscriptLocaleOption(id: lang, name: name)] + standard
   }
@@ -596,13 +596,13 @@ extension TranscriptCoordinator {
   var transcriptLanguageName: String {
     if effectiveEngine == .whisper, selectedTranscriptLanguage == nil {
       if let detected = transcriptDetectedLanguage {
-        return pickerLocales.first { $0.id == detected }?.name
-          ?? Locale.current.localizedString(forLanguageCode: detected)
+        return pickerLocales.first { $0.id == detected }?.displayName
+          ?? Formatters.appLocale.localizedString(forIdentifier: detected)
           ?? detected
       }
       return String.appLocalized("Auto-detect")
     }
     let code = selectedTranscriptLanguage ?? podcastLanguage
-    return pickerLocales.first { $0.id == resolvedLanguage(code) }?.name ?? code
+    return pickerLocales.first { $0.id == resolvedLanguage(code) }?.displayName ?? code
   }
 }

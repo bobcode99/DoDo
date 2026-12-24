@@ -403,7 +403,9 @@ class ShortcutsAIService {
             let errorOutput = String(data: errorData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
 
             if process.terminationStatus != 0 {
-                let errorMsg = errorOutput ?? "Shortcut execution failed (exit code: \(process.terminationStatus))"
+                let errorMsg = errorOutput ?? String(
+                    format: String.appLocalizedNonisolated("Shortcut execution failed (exit code: %lld)"),
+                    Int(process.terminationStatus))
                 return ShortcutCLIResult(output: nil, error: errorMsg)
             } else if let output = output, !output.isEmpty {
                 return ShortcutCLIResult(output: output, error: nil)

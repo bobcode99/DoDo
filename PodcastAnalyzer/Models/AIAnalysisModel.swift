@@ -340,19 +340,19 @@ nonisolated struct ParsedEpisodeAnalysisResponse: Codable {
         func bulletBlock(_ title: String, _ items: [String]) {
             guard !items.isEmpty else { return }
             lines.append("")
-            lines.append(title)
+            lines.append(.appLocalizedNonisolated(title))
             for item in items { lines.append("  - \(item)") }
         }
 
         lines.append("")
-        lines.append("Overview")
+        lines.append(.appLocalizedNonisolated("Overview"))
         lines.append(overview)
 
         bulletBlock("Key Takeaways", keyTakeaways)
 
         if !mainTopics.isEmpty {
             lines.append("")
-            lines.append("Main Topics")
+            lines.append(.appLocalizedNonisolated("Main Topics"))
             for topic in mainTopics {
                 lines.append("  \(topic.topic)")
                 lines.append("  \(topic.summary)")
@@ -365,7 +365,7 @@ nonisolated struct ParsedEpisodeAnalysisResponse: Codable {
         func entityBlock(_ title: String, _ items: [String]) {
             guard !items.isEmpty else { return }
             lines.append("")
-            lines.append(title)
+            lines.append(.appLocalizedNonisolated(title))
             lines.append("  \(items.joined(separator: ", "))")
         }
         entityBlock("People", people)
@@ -378,7 +378,7 @@ nonisolated struct ParsedEpisodeAnalysisResponse: Codable {
 
         if !notableQuotes.isEmpty {
             lines.append("")
-            lines.append("Notable Quotes")
+            lines.append(.appLocalizedNonisolated("Notable Quotes"))
             for quote in notableQuotes {
                 let ts = quote.timestamp.map { " [\($0)]" } ?? ""
                 lines.append("  \"\(quote.text)\"\(ts)")
@@ -393,7 +393,7 @@ nonisolated struct ParsedEpisodeAnalysisResponse: Codable {
 
         if let qa = qaHighlights, !qa.isEmpty {
             lines.append("")
-            lines.append("Q&A Highlights")
+            lines.append(.appLocalizedNonisolated("Q&A Highlights"))
             for item in qa {
                 lines.append("  Q: \(item.question)")
                 lines.append("  A: \(item.answer)")
@@ -401,15 +401,15 @@ nonisolated struct ParsedEpisodeAnalysisResponse: Codable {
         }
 
         lines.append("")
-        lines.append("Conclusion")
+        lines.append(.appLocalizedNonisolated("Conclusion"))
         lines.append(conclusion)
 
         if !targetAudience.isEmpty {
             lines.append("")
-            lines.append("Target Audience: \(targetAudience)")
+            lines.append("\(String.appLocalizedNonisolated("Target Audience")): \(targetAudience)")
         }
         if !engagementLevel.isEmpty {
-            lines.append("Engagement: \(engagementLevel.capitalized)")
+            lines.append("\(String.appLocalizedNonisolated("Engagement")): \(ModelRating.title(engagementLevel))")
         }
 
         return lines.joined(separator: "\n")

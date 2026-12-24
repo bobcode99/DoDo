@@ -177,19 +177,19 @@ extension AudioManager {
   }
 
   private func surfacePlaybackFailure(episode: PlaybackEpisode, error: Error?) {
-    let message: String
+    let format: String
     switch (error as NSError?)?.code {
     case NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost:
-      message = String(localized: "Lost the connection while playing \"\(episode.title)\". Download it to listen offline.")
+      format = .appLocalized("Lost the connection while playing \"%@\". Download it to listen offline.")
     case NSURLErrorFileDoesNotExist, NSURLErrorResourceUnavailable, NSURLErrorBadServerResponse:
-      message = String(localized: "\"\(episode.title)\" is no longer available from this podcast's server.")
+      format = .appLocalized("\"%@\" is no longer available from this podcast's server.")
     default:
-      message = String(localized: "Couldn't play \"\(episode.title)\". The audio may be corrupt or unavailable.")
+      format = .appLocalized("Couldn't play \"%@\". The audio may be corrupt or unavailable.")
     }
     NotificationCenter.default.post(
       name: .audioPlaybackUnavailable,
       object: nil,
-      userInfo: ["message": message, "episodeTitle": episode.title])
+      userInfo: ["message": String(format: format, episode.title), "episodeTitle": episode.title])
   }
 
   func handlePlaybackEnded() {

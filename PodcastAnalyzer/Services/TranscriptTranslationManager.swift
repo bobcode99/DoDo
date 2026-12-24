@@ -70,7 +70,7 @@ final class TranscriptTranslationManager {
   ) {
     if let job = jobs[episodeKey], job.target == target, case .translating = job.status { return }
     guard !segments.isEmpty else {
-      fail(episodeKey: episodeKey, target: target, message: "No segments to translate")
+      fail(episodeKey: episodeKey, target: target, message: .appLocalized("No segments to translate"))
       return
     }
 

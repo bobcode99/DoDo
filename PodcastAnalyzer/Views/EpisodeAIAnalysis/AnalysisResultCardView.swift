@@ -228,7 +228,7 @@ struct AnalysisResultCardView: View {
             .foregroundStyle(.secondary)
           HStack(spacing: 4) {
             engagementIcon(parsed.engagementLevel)
-            Text(parsed.engagementLevel.capitalized)
+            Text(ModelRating.title(parsed.engagementLevel))
               .font(.caption)
               .fontWeight(.medium)
           }

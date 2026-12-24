@@ -172,11 +172,11 @@ nonisolated enum AIProviderHelpers {
             return errorString
         }
         if (json["type"] as? String) == "error" {
-            return (json["error"] as? [String: Any])?["message"] as? String ?? "Stream error"
+            return (json["error"] as? [String: Any])?["message"] as? String ?? String.appLocalizedNonisolated("Stream error")
         }
         if let feedback = json["promptFeedback"] as? [String: Any],
            let reason = feedback["blockReason"] as? String {
-            return "Request blocked: \(reason)"
+            return String(format: String.appLocalizedNonisolated("Request blocked: %@"), reason)
         }
         return nil
     }

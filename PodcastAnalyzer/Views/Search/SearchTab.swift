@@ -20,7 +20,7 @@ enum SearchTab: String, CaseIterable {
     /// inside this one reads as a section belonging to that app, and which
     /// directory backs the search is not something the user is choosing here.
     /// The case name stays honest about where the results come from.
-    var title: LocalizedStringKey {
+    var title: LocalizedStringResource {
         switch self {
         case .applePodcasts: "Podcasts"
         case .library: "Library"

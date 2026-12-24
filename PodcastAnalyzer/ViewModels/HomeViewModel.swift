@@ -217,7 +217,7 @@ final class HomeViewModel {
   }
 
   var selectedRegionName: String {
-    "\(selectedStorefront.flag) \(selectedStorefront.name)"
+    "\(selectedStorefront.flag) \(selectedStorefront.localizedName(in: Formatters.appLocale))"
   }
 
   var selectedRegionFlag: String {
@@ -854,7 +854,7 @@ extension HomeViewModel {
 
     var errorDescription: String? {
       switch self {
-      case .feedNotFound: String(localized: "Couldn't find an RSS feed for this podcast.")
+      case .feedNotFound: String.appLocalizedNonisolated("Couldn't find an RSS feed for this podcast.")
       }
     }
   }

@@ -16,10 +16,10 @@ public enum PodcastServiceError: Error, LocalizedError {
 
   public var errorDescription: String? {
     switch self {
-    case .invalidURL: return "The URL is malformed."
-    case .notRSS: return "The feed is not an RSS feed."
-    case .parsingFailed(let e): return "Parsing failed: \(e.localizedDescription)"
-    case .httpStatus(let code): return "The server answered with HTTP \(code)."
+    case .invalidURL: return .appLocalizedNonisolated("The URL is malformed.")
+    case .notRSS: return .appLocalizedNonisolated("The feed is not an RSS feed.")
+    case .parsingFailed(let e): return String(format: .appLocalizedNonisolated("Parsing failed: %@"), e.localizedDescription)
+    case .httpStatus(let code): return String(format: .appLocalizedNonisolated("The server answered with HTTP %lld."), code)
     }
   }
 }

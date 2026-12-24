@@ -120,7 +120,7 @@ enum TranslationTargetLanguage: String, CaseIterable, Codable, Sendable {
   /// Short abbreviated name for compact display (e.g., badge)
   var shortName: String {
     switch self {
-    case .deviceLanguage: return "Auto"
+    case .deviceLanguage: return .appLocalized("Auto")
     case .english: return "EN"
     case .traditionalChinese: return "繁中"
     case .simplifiedChinese: return "简中"

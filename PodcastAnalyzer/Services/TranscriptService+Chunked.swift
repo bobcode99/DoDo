@@ -39,7 +39,7 @@ extension TranscriptService {
         guard audioFileDuration.isFinite && audioFileDuration > 0 else {
           throw NSError(
             domain: "TranscriptService", code: 12,
-            userInfo: [NSLocalizedDescriptionKey: "Invalid audio file duration"])
+            userInfo: [NSLocalizedDescriptionKey: String.appLocalizedNonisolated("Invalid audio file duration")])
         }
 
         self.logger.notice("Audio duration: \(audioFileDuration, privacy: .public)s — evaluating chunked vs sequential")
@@ -186,7 +186,7 @@ extension TranscriptService {
           throw NSError(
             domain: "TranscriptService", code: 3,
             userInfo: [NSLocalizedDescriptionKey:
-              "Transcription produced no content. The audio may be silent or in an unsupported format."])
+              String.appLocalizedNonisolated("Transcription produced no content. The audio may be silent or in an unsupported format.")])
         }
 
         let srtContent = SRTFormatter.format(chunkSegments: annotatedSegments)

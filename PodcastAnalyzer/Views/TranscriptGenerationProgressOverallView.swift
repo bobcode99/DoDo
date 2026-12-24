@@ -299,7 +299,7 @@ enum TranscriptConfigFormat {
   /// Returns nil for an empty/absent code so the caller can hide the chip.
   static func languageLabel(_ code: String?) -> String? {
     guard let code, !code.isEmpty else { return nil }
-    return Locale.current.localizedString(forLanguageCode: code) ?? code.uppercased()
+    return Formatters.appLocale.localizedString(forLanguageCode: code) ?? code.uppercased()
   }
 }
 
