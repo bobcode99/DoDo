@@ -2,130 +2,43 @@
 //  DownloadedEpisodesView.swift
 //  PodcastAnalyzer
 //
-//  Downloaded episodes list (Sub-page)
+//  One show's downloaded episodes (Sub-page)
 //
 
 import SwiftData
 import SwiftUI
 
 struct DownloadedEpisodesView: View {
-  @Bindable var viewModel: LibraryViewModel
-  let showEpisodeArtwork: Bool
-  var podcastTitleFilter: String?
+  let viewModel: LibraryViewModel
+  let podcastTitle: String
   @Environment(\.modelContext) private var modelContext
-  @State private var episodeModels: [String: EpisodeDownloadModel] = [:]
-  @State private var refreshTask: Task<Void, Never>?
+  @State private var searchText = ""
 
   var body: some View {
-    Group {
-      if displayedDownloadedEpisodes.isEmpty && displayedDownloadingEpisodes.isEmpty {
-        emptyStateView
-      } else {
-        List {
-          // Downloading Section
-          if !displayedDownloadingEpisodes.isEmpty {
-            Section {
-              ForEach(displayedDownloadingEpisodes) { downloading in
-                DownloadingEpisodeRow(episode: downloading)
-                  .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-              }
-            } header: {
-              Text("Downloading")
-                .font(.subheadline)
-                .fontWeight(.semibold)
-                .foregroundStyle(.primary)
-                .textCase(nil)
-            }
-          }
-
-          // Downloaded Section
-          if !displayedDownloadedEpisodes.isEmpty {
-            Section {
-              ForEach(displayedDownloadedEpisodes) { episode in
-                EpisodeRowView(
-                  libraryEpisode: episode,
-                  episodeModel: episodeModels[episode.id],
-                  showArtwork: showEpisodeArtwork,
-                  mixesShows: podcastTitleFilter == nil,
-                  onToggleStar: {
-                    LibraryEpisodeActions.toggleStar(episode, episodeModels: &episodeModels, context: modelContext)
-                    refreshTask?.cancel()
-                    refreshTask = Task { await viewModel.refreshDownloadedEpisodes() }
-                  },
-                  onDownload: { LibraryEpisodeActions.downloadEpisode(episode) },
-                  onDeleteRequested: {
-                    LibraryEpisodeActions.deleteDownload(episode, episodeModels: episodeModels, context: modelContext)
-                    refreshTask?.cancel()
-                    refreshTask = Task { await viewModel.refreshDownloadedEpisodes() }
-                  },
-                  onTogglePlayed: {
-                    LibraryEpisodeActions.togglePlayed(episode, episodeModels: &episodeModels, context: modelContext)
-                    refreshTask?.cancel()
-                    refreshTask = Task { await viewModel.refreshDownloadedEpisodes() }
-                  }
-                )
-                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-              }
-            } header: {
-              if !displayedDownloadingEpisodes.isEmpty {
-                Text("Downloaded")
-                  .font(.subheadline)
-                  .fontWeight(.semibold)
-                  .foregroundStyle(.primary)
-                  .textCase(nil)
-              }
-            }
-          }
-        }
-        .listStyle(.plain)
-        .refreshable {
-          await viewModel.refreshDownloadedEpisodes()
-        }
-      }
-    }
-    .navigationTitle(podcastTitleFilter ?? "Downloaded")
-    .searchable(text: $viewModel.downloadedSearchText, prompt: "Search downloaded episodes")
-    #if os(iOS)
-    .navigationBarTitleDisplayMode(.inline)
-    #endif
-    .onAppear {
-      viewModel.setModelContext(modelContext)
-      episodeModels = LibraryEpisodeActions.batchFetchEpisodeModels(from: modelContext)
-    }
-    .task {
+    LibraryEpisodeList(
+      episodes: viewModel.downloadedEpisodes.filter { $0.podcastTitle == podcastTitle },
+      downloading: viewModel.downloadingEpisodes.filter { $0.podcastTitle == podcastTitle },
+      searchText: searchText,
+      mixesShows: false
+    ) {
       await viewModel.refreshDownloadedEpisodes()
-    }
-    .task {
-      for await _ in NotificationCenter.default.notifications(named: .episodeDownloadCompleted) {
-        await viewModel.refreshDownloadedEpisodes()
-        episodeModels = LibraryEpisodeActions.batchFetchEpisodeModels(from: modelContext)
-      }
-    }
-    .onDisappear {
-      refreshTask?.cancel()
-    }
-  }
-
-  private var displayedDownloadedEpisodes: [LibraryEpisode] {
-    guard let podcastTitleFilter else { return viewModel.filteredDownloadedEpisodes }
-    return viewModel.filteredDownloadedEpisodes.filter { $0.podcastTitle == podcastTitleFilter }
-  }
-
-  private var displayedDownloadingEpisodes: [DownloadingEpisode] {
-    guard let podcastTitleFilter else { return viewModel.downloadingEpisodes }
-    return viewModel.downloadingEpisodes.filter { $0.podcastTitle == podcastTitleFilter }
-  }
-
-  @ViewBuilder
-  private var emptyStateView: some View {
-    if viewModel.downloadedSearchText.isEmpty {
+    } emptyState: {
       ContentUnavailableView(
         "No Downloads",
         systemImage: "arrow.down.circle",
         description: Text("Downloaded episodes will appear here for offline listening")
       )
-    } else {
-      ContentUnavailableView.search
+    }
+    .refreshable { await viewModel.refreshDownloadedEpisodes() }
+    .navigationTitle(podcastTitle)
+    .searchable(text: $searchText, prompt: "Search downloaded episodes")
+    #if os(iOS)
+    .navigationBarTitleDisplayMode(.inline)
+    #endif
+    // Every appearance: the episode page can delete the download.
+    .onAppear {
+      viewModel.setModelContext(modelContext)
+      Task { await viewModel.refreshDownloadedEpisodes() }
     }
   }
 }

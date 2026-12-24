@@ -37,39 +37,18 @@ extension LibraryEpisodeCollection {
 struct LibraryEpisodeCollectionView: View {
   let collection: LibraryEpisodeCollection
   let viewModel: LibraryViewModel
-  let showEpisodeArtwork: Bool
   @Environment(\.modelContext) private var modelContext
   @State private var episodes: [LibraryEpisode]?
-  @State private var episodeModels: [String: EpisodeDownloadModel] = [:]
-  @State private var episodeToDelete: LibraryEpisode?
 
   var body: some View {
     Group {
-      if let episodes, !episodes.isEmpty {
-        List(episodes) { episode in
-          EpisodeRowView(
-            libraryEpisode: episode,
-            episodeModel: episodeModels[episode.id],
-            showArtwork: showEpisodeArtwork,
-            onToggleStar: {
-              LibraryEpisodeActions.toggleStar(episode, episodeModels: &episodeModels, context: modelContext)
-              Task { await reload() }
-            },
-            onDownload: { LibraryEpisodeActions.downloadEpisode(episode) },
-            onDeleteRequested: { episodeToDelete = episode },
-            onTogglePlayed: {
-              LibraryEpisodeActions.togglePlayed(episode, episodeModels: &episodeModels, context: modelContext)
-              Task { await reload() }
-            }
-          )
-          .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+      if let episodes {
+        LibraryEpisodeList(episodes: episodes, reload: reload) {
+          ContentUnavailableView("Nothing Here Yet", systemImage: collection.symbol)
         }
-        .listStyle(.plain)
-        .refreshable { await reload() }
-      } else if episodes == nil {
-        ProgressView()
+        .refreshable { reload() }
       } else {
-        ContentUnavailableView("Nothing Here Yet", systemImage: collection.symbol)
+        ProgressView()
       }
     }
     .navigationTitle(collection.title)
@@ -78,21 +57,13 @@ struct LibraryEpisodeCollectionView: View {
     #endif
     // Every appearance, popping back from an episode included: playing or
     // starring it there changes what belongs here.
-    .onAppear { Task { await reload() } }
-    .confirmationDialog("Delete Download", item: $episodeToDelete, titleVisibility: .visible) { episode in
-      Button("Delete", role: .destructive) {
-        LibraryEpisodeActions.deleteDownload(episode, episodeModels: episodeModels, context: modelContext)
-        Task { await reload() }
-      }
-      Button("Cancel", role: .cancel) {}
-    } message: { _ in
-      Text("Are you sure you want to delete this downloaded episode?")
+    .onAppear {
+      viewModel.setModelContext(modelContext)
+      Task { reload() }
     }
   }
 
-  private func reload() async {
-    viewModel.setModelContext(modelContext)
-    episodeModels = LibraryEpisodeActions.batchFetchEpisodeModels(from: modelContext)
+  private func reload() {
     episodes = viewModel.loadEpisodes(collection)
   }
 }

@@ -29,39 +29,6 @@ final class LibraryViewModel {
   /// Views can use this to skip redundant refreshes on re-appearance.
   var isLoaded: Bool { modelContext != nil }
 
-  // Search state for subpages
-  var savedSearchText: String = ""
-  var downloadedSearchText: String = ""
-  var latestSearchText: String = ""
-
-  // Filtered arrays based on search text
-  var filteredSavedEpisodes: [LibraryEpisode] {
-    guard !savedSearchText.isEmpty else { return savedEpisodes }
-    let query = savedSearchText
-    return savedEpisodes.filter {
-      $0.episodeInfo.title.localizedStandardContains(query) ||
-      $0.podcastTitle.localizedStandardContains(query)
-    }
-  }
-
-  var filteredDownloadedEpisodes: [LibraryEpisode] {
-    guard !downloadedSearchText.isEmpty else { return downloadedEpisodes }
-    let query = downloadedSearchText
-    return downloadedEpisodes.filter {
-      $0.episodeInfo.title.localizedStandardContains(query) ||
-      $0.podcastTitle.localizedStandardContains(query)
-    }
-  }
-
-  var filteredLatestEpisodes: [LibraryEpisode] {
-    guard !latestSearchText.isEmpty else { return latestEpisodes }
-    let query = latestSearchText
-    return latestEpisodes.filter {
-      $0.episodeInfo.title.localizedStandardContains(query) ||
-      $0.podcastTitle.localizedStandardContains(query)
-    }
-  }
-
   /// Downloads in flight. Follows state changes only; each row's ring polls its
   /// own progress.
   var downloadingEpisodes: [DownloadingEpisode] {

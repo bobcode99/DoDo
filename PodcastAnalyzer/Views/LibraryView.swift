@@ -15,7 +15,6 @@ struct LibraryView: View {
   /// Episode picked in the transcript sheet, pushed once the sheet is gone.
   @State private var pendingTranscriptEpisode: TranscriptJobRoute?
   @Environment(\.tabNavigationCoordinator) private var tabCoordinator
-  @AppStorage("showEpisodeArtwork") private var showEpisodeArtwork = true
   @AppStorage("libraryShowSort") private var showSort: LibraryShowSort = .newestEpisode
   @Environment(\.modelContext) private var modelContext
 
@@ -98,22 +97,17 @@ struct LibraryView: View {
     .navigationDestination(for: LibrarySubpageRoute.self) { route in
       switch route {
       case .saved:
-        SavedEpisodesView(viewModel: viewModel, showEpisodeArtwork: showEpisodeArtwork)
+        SavedEpisodesView(viewModel: viewModel)
       case .downloaded:
         DownloadedPodcastsGridView(viewModel: viewModel)
       case .downloadedPodcast(let podcastTitle):
-        DownloadedEpisodesView(
-          viewModel: viewModel,
-          showEpisodeArtwork: showEpisodeArtwork,
-          podcastTitleFilter: podcastTitle
-        )
+        DownloadedEpisodesView(viewModel: viewModel, podcastTitle: podcastTitle)
       case .latest:
-        LatestEpisodesView(viewModel: viewModel, showEpisodeArtwork: showEpisodeArtwork)
+        LatestEpisodesView(viewModel: viewModel)
       case .downloadingEpisodes:
         ActiveDownloadsView(viewModel: viewModel)
       case .collection(let collection):
-        LibraryEpisodeCollectionView(
-          collection: collection, viewModel: viewModel, showEpisodeArtwork: showEpisodeArtwork)
+        LibraryEpisodeCollectionView(collection: collection, viewModel: viewModel)
       }
     }
     .refreshable {
