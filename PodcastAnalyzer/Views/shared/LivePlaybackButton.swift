@@ -9,7 +9,6 @@ import SwiftUI
 /// Falls back to SwiftData values when the episode is not currently playing.
 @MainActor
 struct LivePlaybackButton: View {
-  @Environment(\.locale) private var locale
   /// Only the `.compact` style honours this — it is the one used in episode
   /// rows, where the default pill is under the 44pt tap target. Read from the
   /// environment (set once at the app root) rather than UserDefaults, so a
@@ -25,10 +24,8 @@ struct LivePlaybackButton: View {
 
   // MARK: - Episode Metadata (fallback when not playing)
 
-  /// Duration in seconds from episode metadata
+  /// Length in seconds: the player's own measurement when there is one, else the feed's.
   let duration: TimeInterval?
-  /// Formatted duration string (e.g., "45m") - used when no progress
-  let formattedDuration: String?
   /// Last saved playback position from SwiftData
   var lastPlaybackPosition: TimeInterval = 0
   /// Saved progress (0.0 to 1.0) from SwiftData
@@ -109,17 +106,8 @@ struct LivePlaybackButton: View {
 
   /// Computed duration text for display
   private var durationText: String? {
-    let isInProgress = showsPlaybackProgress
-
-    // If we have duration, use it for precise calculation
-    if let totalSeconds = liveDuration, totalSeconds > 0 {
-      let secondsToFormat = isInProgress ? (totalSeconds - livePosition) : totalSeconds
-      let timeString = formatTimeUnits(Int(secondsToFormat))
-      return timeString
-    }
-
-    // Fallback to formatted duration from episode metadata (for unplayed episodes)
-    return formattedDuration
+    guard let totalSeconds = liveDuration else { return nil }
+    return Formatters.formatDuration(showsPlaybackProgress ? totalSeconds - livePosition : totalSeconds)
   }
 
   // MARK: - Body
@@ -140,22 +128,6 @@ struct LivePlaybackButton: View {
     // marked episode that is still loaded in the player keeps reporting a live
     // `currentTime`, so the bar survived the mark without this check.
     !isCompleted && displayProgress > 0 && displayProgress < 1 && livePosition > 0
-  }
-
-  private var localeIdentifier: String {
-    locale.identifier.lowercased()
-  }
-
-  private var languageCode: String {
-    locale.language.languageCode?.identifier ?? "en"
-  }
-
-  private var usesChineseUnits: Bool {
-    languageCode.hasPrefix("zh")
-  }
-
-  private var usesSimplifiedChinese: Bool {
-    localeIdentifier.contains("hans")
   }
 
   // MARK: - Compact Style (for list rows)
@@ -258,24 +230,6 @@ struct LivePlaybackButton: View {
     }
     .accessibilityHidden(true)
   }
-
-  /// Format seconds into human-readable time units
-  private func formatTimeUnits(_ totalSeconds: Int) -> String {
-    let seconds = max(0, totalSeconds)
-    let hours = seconds / 3600
-    let minutes = (seconds % 3600) / 60
-    let secs = seconds % 60
-    let hourUnit = usesChineseUnits ? (usesSimplifiedChinese ? "时" : "時") : "h"
-    let minuteUnit = "分"
-
-    if hours > 0 {
-      return usesChineseUnits ? "\(hours)\(hourUnit) \(minutes)\(minuteUnit)" : "\(hours)h \(minutes)m"
-    } else if minutes > 0 {
-      return usesChineseUnits ? "\(minutes)\(minuteUnit)" : "\(minutes)m"
-    } else {
-      return Formatters.formatPlaybackTime(TimeInterval(secs))
-    }
-  }
 }
 
 // MARK: - Convenience Initializer for LibraryEpisode
@@ -294,7 +248,6 @@ extension LivePlaybackButton {
     // fall back to RSS duration which may be inaccurate for some podcasts.
     let rssDuration = episode.episodeInfo.duration.map { TimeInterval($0) }
     self.duration = episode.savedDuration > 0 ? episode.savedDuration : rssDuration
-    self.formattedDuration = episode.episodeInfo.formattedDuration
     self.lastPlaybackPosition = episode.lastPlaybackPosition
     self.playbackProgress = episode.progress
     self.isCompleted = episode.isCompleted

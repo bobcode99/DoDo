@@ -295,6 +295,10 @@ final class EpisodeDetailViewModel {
   var isStarred: Bool { episodeModel?.isStarred ?? false }
   var isCompleted: Bool { episodeModel?.isCompleted ?? false }
   var savedDuration: TimeInterval { episodeModel?.duration ?? 0 }
+  /// The player's measurement once it has one, else the feed's; 0 when neither.
+  var knownDuration: TimeInterval {
+    savedDuration > 0 ? savedDuration : TimeInterval(episode.duration ?? 0)
+  }
   var lastPlaybackPosition: TimeInterval { episodeModel?.lastPlaybackPosition ?? 0 }
   var playbackProgress: Double { episodeModel?.progress ?? 0 }
   var transcriptSource: String { transcript.transcriptSource }
@@ -307,11 +311,8 @@ final class EpisodeDetailViewModel {
   /// so the check works on an episode that has never been played.
   private var transcriptCoverage: (transcriptEnd: TimeInterval, audio: TimeInterval)? {
     guard let last = transcript.transcriptSegments.last else { return nil }
-    let audioLength = savedDuration > 0
-      ? savedDuration
-      : TimeInterval(episode.duration ?? 0)
-    guard audioLength > 0 else { return nil }
-    return (last.endTime, audioLength)
+    guard knownDuration > 0 else { return nil }
+    return (last.endTime, knownDuration)
   }
 
   /// True when the transcript stops well short of the audio it belongs to.
@@ -333,14 +334,6 @@ final class EpisodeDetailViewModel {
   var transcriptCoveredFraction: Double {
     guard let coverage = transcriptCoverage, coverage.audio > 0 else { return 1 }
     return min(coverage.transcriptEnd / coverage.audio, 1)
-  }
-
-  var formattedDuration: String? {
-    episode.formattedDuration
-  }
-
-  var remainingTimeString: String? {
-    episodeModel?.remainingTimeString
   }
 
   // MARK: - Actions

@@ -383,8 +383,7 @@ struct EpisodeRowView: View {
     LivePlaybackButton(
       episodeTitle: episode.title,
       podcastTitle: podcastTitle,
-      duration: episodeModel?.duration,
-      formattedDuration: episode.formattedDuration,
+      duration: knownDuration,
       lastPlaybackPosition: episodeModel?.lastPlaybackPosition ?? 0,
       playbackProgress: playbackProgress,
       isCompleted: isCompleted,
@@ -392,6 +391,11 @@ struct EpisodeRowView: View {
       style: .compact,
       isDisabled: episode.audioURL == nil
     )
+  }
+
+  private var knownDuration: TimeInterval? {
+    if let measured = episodeModel?.duration, measured > 0 { return measured }
+    return episode.duration.map(TimeInterval.init)
   }
 
   private var ellipsisMenu: some View {

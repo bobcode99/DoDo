@@ -84,6 +84,35 @@ struct FormattersTests {
         #expect(Formatters.formatPlaybackTime(59.99) == "0:59")
     }
 
+    // MARK: - Episode length
+
+    @Test("Episode length uses the app language's own units", arguments: [
+        ("en", "1h 5m", "48m", "45s"),
+        ("zh-Hant", "1時5分", "48分", "45秒"),
+    ])
+    func formatsDuration(language: String, long: String, short: String, seconds: String) {
+        let locale = Locale(identifier: language)
+        #expect(Formatters.formatDuration(3900, locale: locale) == long)
+        #expect(Formatters.formatDuration(2880, locale: locale) == short)
+        #expect(Formatters.formatDuration(45, locale: locale) == seconds)
+    }
+
+    @Test("A whole hour has no minutes, and the last second is still shown")
+    func formatsDurationEdges() {
+        let english = Locale(identifier: "en")
+        #expect(Formatters.formatDuration(3600, locale: english) == "1h")
+        #expect(Formatters.formatDuration(59.5, locale: english) == "1m")
+        #expect(Formatters.formatDuration(0.4, locale: english) == "1s")
+    }
+
+    @Test("An unknown length shows nothing")
+    func hidesUnknownDuration() {
+        #expect(Formatters.formatDuration(0) == nil)
+        #expect(Formatters.formatDuration(-1) == nil)
+        #expect(Formatters.formatDuration(.nan) == nil)
+        #expect(Formatters.formatDuration(.infinity) == nil)
+    }
+
     // MARK: - Relative dates
 
     private func date(_ reference: Date, minusDays days: Int = 0, minusHours hours: Int = 0,

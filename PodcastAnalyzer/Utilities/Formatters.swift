@@ -41,6 +41,16 @@ nonisolated enum Formatters {
   @MainActor
   static var appLocale: Locale { LanguageManager.shared.locale }
 
+  /// How long an episode is, or has left: "1h 5m", "1時5分". Nil when unknown.
+  @MainActor
+  static func formatDuration(_ seconds: TimeInterval, locale: Locale = appLocale) -> String? {
+    guard seconds.isFinite, seconds > 0 else { return nil }
+    let whole = Int(seconds.rounded(.up))
+    // Hours and minutes alone would call the last half minute "0m".
+    let units: Set<Duration.UnitsFormatStyle.Unit> = whole < 60 ? [.seconds] : [.hours, .minutes]
+    return Duration.seconds(whole).formatted(.units(allowed: units, width: .narrow).locale(locale))
+  }
+
   /// Absolute date text in the app's chosen language.
   @MainActor
   static func formatDate(

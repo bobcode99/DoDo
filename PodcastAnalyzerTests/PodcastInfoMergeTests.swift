@@ -233,20 +233,6 @@ struct PodcastEpisodeInfoTests {
         #expect(undated.id.contains("unknown"))
     }
 
-    @Test("Duration is displayed at the coarsest useful precision")
-    func formatsDuration() {
-        #expect(PodcastEpisodeInfo(title: "x", duration: 3900).formattedDuration == "1h 5m")
-        #expect(PodcastEpisodeInfo(title: "x", duration: 2880).formattedDuration == "48m")
-        #expect(PodcastEpisodeInfo(title: "x", duration: 200).formattedDuration == "3m 20s")
-        #expect(PodcastEpisodeInfo(title: "x", duration: 45).formattedDuration == "45s")
-    }
-
-    @Test("A missing or zero duration shows nothing rather than '0s'")
-    func hidesUnknownDuration() {
-        #expect(PodcastEpisodeInfo(title: "x", duration: nil).formattedDuration == nil)
-        #expect(PodcastEpisodeInfo(title: "x", duration: 0).formattedDuration == nil)
-    }
-
     @Test("An episode survives a JSON round trip with every field intact")
     func roundTripsThroughJSON() throws {
         let episode = PodcastEpisodeInfo(

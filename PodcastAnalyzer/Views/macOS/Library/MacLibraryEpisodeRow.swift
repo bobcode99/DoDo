@@ -23,7 +23,7 @@ struct MacLibraryEpisodeRow: View {
           if let date = episode.pubDate {
             Text(Formatters.formatDate(date))
           }
-          if let duration = episode.formattedDuration {
+          if let duration = episode.duration.flatMap({ Formatters.formatDuration(TimeInterval($0)) }) {
             Text("·")
             Text(duration)
           }

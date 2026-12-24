@@ -37,8 +37,7 @@ struct EpisodeMiniHeader: View {
             LivePlaybackButton(
                 episodeTitle: viewModel.title,
                 podcastTitle: viewModel.podcastTitle,
-                duration: viewModel.savedDuration,
-                formattedDuration: viewModel.formattedDuration,
+                duration: viewModel.knownDuration,
                 lastPlaybackPosition: viewModel.lastPlaybackPosition,
                 playbackProgress: viewModel.playbackProgress,
                 isCompleted: viewModel.isCompleted,
