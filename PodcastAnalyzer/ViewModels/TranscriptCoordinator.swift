@@ -120,7 +120,7 @@ final class TranscriptCoordinator {
   @ObservationIgnored private var loadTranscriptDateTask: Task<Void, Never>?
   @ObservationIgnored private var seekTask: Task<Void, Never>?
 
-  @ObservationIgnored private var isObservingTranscriptManager = false
+  @ObservationIgnored private var transcriptObservation: ObservationTracking.Token?
 
   // MARK: - Init / Setup
 
@@ -217,7 +217,7 @@ final class TranscriptCoordinator {
       // elsewhere, e.g. cancelling its download drops a waiting job. A
       // finished job reports .completed before it is removed.
       if isTranscriptProcessing {
-        isObservingTranscriptManager = false
+        transcriptObservation = nil
         transcriptState = .idle
       }
       return
@@ -255,21 +255,13 @@ final class TranscriptCoordinator {
   }
 
   private func observeTranscriptManager() {
-    guard !isObservingTranscriptManager else { return }
-    isObservingTranscriptManager = true
-    startTranscriptObservation()
-  }
-
-  private func startTranscriptObservation() {
-    guard isObservingTranscriptManager else { return }
-    withObservationTracking {
+    guard transcriptObservation == nil else { return }
+    transcriptObservation = observeChanges {
       _ = TranscriptManager.shared.activeJobs
-    } onChange: { [weak self] in
-      Task { @MainActor in
-        guard let self, self.isObservingTranscriptManager else { return }
-        self.syncTranscriptState()
-        self.startTranscriptObservation()
-      }
+    } perform: { [weak self] in
+      // A change can still be on its way here when the observation ends.
+      guard let self, transcriptObservation != nil else { return }
+      syncTranscriptState()
     }
   }
 
@@ -420,7 +412,7 @@ final class TranscriptCoordinator {
       episodeTitle: episode.title,
       podcastTitle: podcastTitle
     )
-    isObservingTranscriptManager = false
+    transcriptObservation = nil
     transcriptState = .idle
   }
 
@@ -527,7 +519,7 @@ final class TranscriptCoordinator {
   // MARK: - Cleanup
 
   func cleanup() {
-    isObservingTranscriptManager = false
+    transcriptObservation = nil
 
     checkTranscriptTask?.cancel(); checkTranscriptTask = nil
     rssTranscriptCheckTask?.cancel(); rssTranscriptCheckTask = nil

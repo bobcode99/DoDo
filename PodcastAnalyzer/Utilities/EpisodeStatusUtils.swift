@@ -194,17 +194,18 @@ final class EpisodeStatusObserver {
   private var modelContext: ModelContext?
 
   @ObservationIgnored
-  private var isObserving = false
+  private var downloadsObservation: ObservationTracking.Token?
 
   @ObservationIgnored
-  private var isCleaned = false
+  private var transcriptsObservation: ObservationTracking.Token?
 
   init(episodeTitle: String, podcastTitle: String, audioURL: String? = nil) {
     self.episodeTitle = episodeTitle
     self.podcastTitle = podcastTitle
     self.audioURL = audioURL
     self.episodeKey = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
-    setupObservers()
+    observeDownloadManager()
+    observeTranscriptManager()
     updateAllStatus()
   }
 
@@ -229,32 +230,17 @@ final class EpisodeStatusObserver {
     checkAIAnalysis()
   }
 
-  private func setupObservers() {
-    guard !isObserving else { return }
-    isObserving = true
-    observeDownloadManager()
-    observeTranscriptManager()
-  }
-
   private func observeDownloadManager() {
-    // Don't start observation if already cleaned up
-    guard !isCleaned else { return }
-
-    withObservationTracking {
-      // Access the property to register observation
+    let downloadManager = downloadManager
+    downloadsObservation = observeChanges {
       _ = downloadManager.downloadStates
-    } onChange: { [weak self] in
-      Task { @MainActor in
-        guard let self, !self.isCleaned else { return }
-        // Fast-path: only run the expensive updateDownloadStatus (which does
-        // synchronous disk I/O) when THIS episode's state actually changed.
-        // Without this guard every progress tick for ANY download triggers
-        // disk checks for ALL visible episodes.
-        if self.stateChangedForThisEpisode() {
-          self.updateDownloadStatus()
-        }
-        self.observeDownloadManager()
-      }
+    } perform: { [weak self] in
+      // Fast-path: only run the expensive updateDownloadStatus (which does
+      // synchronous disk I/O) when THIS episode's state actually changed.
+      // Without this guard every progress tick for ANY download triggers
+      // disk checks for ALL visible episodes.
+      guard let self, stateChangedForThisEpisode() else { return }
+      updateDownloadStatus()
     }
   }
 
@@ -283,19 +269,12 @@ final class EpisodeStatusObserver {
   }
 
   private func observeTranscriptManager() {
-    // Don't start observation if already cleaned up
-    guard !isCleaned else { return }
-
-    withObservationTracking {
-      // Access properties to register observation
+    let transcriptManager = transcriptManager
+    transcriptsObservation = observeChanges {
       _ = transcriptManager.activeJobs
       _ = transcriptManager.isProcessing
-    } onChange: { [weak self] in
-      Task { @MainActor in
-        guard let self, !self.isCleaned else { return }
-        self.updateTranscriptStatus()
-        self.observeTranscriptManager()
-      }
+    } perform: { [weak self] in
+      self?.updateTranscriptStatus()
     }
   }
 
@@ -415,7 +394,7 @@ final class EpisodeStatusObserver {
   }
 
   func cleanup() {
-    isCleaned = true
-    isObserving = false
+    downloadsObservation = nil
+    transcriptsObservation = nil
   }
 }

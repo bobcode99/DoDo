@@ -155,6 +155,7 @@ final class HomeViewModel {
   private var lastQueueIds: [String] = []
   /// `PlaybackProgressSyncCoordinator.mergeCount` at the last Up Next reload.
   @ObservationIgnored private var lastMergeCount = 0
+  @ObservationIgnored private var playbackObservation: ObservationTracking.Token?
 
   // Use Unit Separator (U+001F) as delimiter
   private static let episodeKeyDelimiter = "\u{1F}"
@@ -247,27 +248,21 @@ final class HomeViewModel {
   }
 
   private func startCurrentEpisodeObserver() {
-    withObservationTracking {
+    playbackObservation = observeChanges {
       _ = AudioManager.shared.currentEpisode
       _ = AudioManager.shared.queue
       _ = PlaybackProgressSyncCoordinator.shared.mergeCount
-    } onChange: { [weak self] in
-      Task { @MainActor [weak self] in
-        guard let self else { return }
-        let newId = AudioManager.shared.currentEpisode?.id
-        let newQueueIds = AudioManager.shared.queue.map(\.id)
-        let newMergeCount = PlaybackProgressSyncCoordinator.shared.mergeCount
-        if newId != self.lastCurrentEpisodeId || newQueueIds != self.lastQueueIds
-          || newMergeCount != self.lastMergeCount
-        {
-          self.lastCurrentEpisodeId = newId
-          self.lastQueueIds = newQueueIds
-          self.lastMergeCount = newMergeCount
-          await self.loadUpNextEpisodes()
-        }
-        // Re-register for next change
-        self.startCurrentEpisodeObserver()
-      }
+    } perform: { [weak self] in
+      guard let self else { return }
+      let newId = AudioManager.shared.currentEpisode?.id
+      let newQueueIds = AudioManager.shared.queue.map(\.id)
+      let newMergeCount = PlaybackProgressSyncCoordinator.shared.mergeCount
+      guard newId != lastCurrentEpisodeId || newQueueIds != lastQueueIds || newMergeCount != lastMergeCount
+      else { return }
+      lastCurrentEpisodeId = newId
+      lastQueueIds = newQueueIds
+      lastMergeCount = newMergeCount
+      Task { await self.loadUpNextEpisodes() }
     }
   }
 

@@ -201,6 +201,7 @@ final class LibraryViewModel {
   @ObservationIgnored private var playbackPositionTask: Task<Void, Never>?
   /// Polls inFlightProgress at 500ms intervals while downloads are active.
   @ObservationIgnored private var progressTimer: Timer?
+  @ObservationIgnored private var downloadsObservation: ObservationTracking.Token?
 
   init(modelContext: ModelContext?) {
     self.modelContext = modelContext
@@ -341,17 +342,14 @@ final class LibraryViewModel {
   }
 
   private func observeDownloadingEpisodes() {
-    withObservationTracking {
+    let downloadManager = downloadManager
+    downloadsObservation = observeChanges {
       // Only fires on state transitions (start/finish/fail/cancel),
       // not on progress ticks. Progress is polled by progressTimer.
       _ = downloadManager.downloadStates
-    } onChange: { [weak self] in
-      Task { @MainActor in
-        guard let self else { return }
-        self.updateDownloadingEpisodes()
-        self.manageProgressTimer()
-        self.observeDownloadingEpisodes()
-      }
+    } perform: { [weak self] in
+      self?.updateDownloadingEpisodes()
+      self?.manageProgressTimer()
     }
   }
 

@@ -72,6 +72,7 @@ final class EpisodeListViewModel {
   private var parseDescriptionTask: Task<Void, Never>?
   @ObservationIgnored private var isCleaned = false
   @ObservationIgnored private var progressTimer: Timer?
+  @ObservationIgnored private var downloadsObservation: ObservationTracking.Token?
   // No `lastRefreshDate` here: a fresh view model is built on every push into
   // a show, so an instance-scoped throttle never fired and every open refetched
   // the feed. `podcastModel.lastUpdated` is the persistent record of when we
@@ -301,20 +302,16 @@ final class EpisodeListViewModel {
   /// episodes belonging to this podcast. This prevents every EpisodeRowView
   /// from re-rendering on each URLSession progress callback.
   private func observeDownloadStates() {
-    guard !isCleaned else { return }
-
-    withObservationTracking {
+    let downloadManager = downloadManager
+    downloadsObservation = observeChanges {
       // Subscribe to state transitions only (start/finish/fail/cancel).
       // Progress updates now go to inFlightProgress (non-observable),
       // so this callback fires only on actual state changes.
       _ = downloadManager.downloadStates
-    } onChange: { [weak self] in
-      Task { @MainActor in
-        guard let self, !self.isCleaned else { return }
-        self.rebuildDownloadStatesSnapshot()
-        self.manageProgressTimer()
-        self.observeDownloadStates()
-      }
+    } perform: { [weak self] in
+      guard let self, !isCleaned else { return }
+      rebuildDownloadStatesSnapshot()
+      manageProgressTimer()
     }
   }
 
@@ -705,6 +702,7 @@ final class EpisodeListViewModel {
     viewModelLogger.info("🗑️ EpisodeListViewModel CLEANUP: \(self.instanceId)")
     #endif
     isCleaned = true
+    downloadsObservation = nil
     progressTimer?.invalidate()
     progressTimer = nil
     if let observer = downloadCompletionObserver {

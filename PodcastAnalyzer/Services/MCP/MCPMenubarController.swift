@@ -22,7 +22,7 @@ final class MCPMenubarController {
   static let keyLaunchAtLogin = "mcpLaunchAtLogin"
 
   private var statusItem: NSStatusItem?
-  private var observationTask: Task<Void, Never>?
+  private var serverObservation: ObservationTracking.Token?
   private let logger = Logger(subsystem: "com.podcast.analyzer", category: "MCPMenubar")
 
   private init() {}
@@ -34,24 +34,13 @@ final class MCPMenubarController {
   /// mode is enabled.
   func bootstrap() {
     refresh()
-    // Observe MCPServerManager via withObservationTracking on a recurring task.
-    observationTask?.cancel()
-    observationTask = Task { @MainActor in
-      while !Task.isCancelled {
-        // Re-arm observation tracking on each iteration; this is the standard
-        // poll-then-rearm pattern for `withObservationTracking` since the
-        // onChange closure fires only once.
-        withObservationTracking {
-          _ = MCPServerManager.shared.status
-          _ = MCPServerManager.shared.enabled
-          _ = UserDefaults.standard.bool(forKey: Self.keyHeadless)
-        } onChange: {
-          Task { @MainActor in
-            MCPMenubarController.shared.refresh()
-          }
-        }
-        try? await Task.sleep(for: .seconds(1))
-      }
+    // Headless mode lives in UserDefaults, which isn't observable: the setting
+    // calls `refresh()` itself.
+    serverObservation = observeChanges {
+      _ = MCPServerManager.shared.status
+      _ = MCPServerManager.shared.enabled
+    } perform: { [weak self] in
+      self?.refresh()
     }
   }
 
