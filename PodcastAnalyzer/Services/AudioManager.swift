@@ -500,11 +500,6 @@ class AudioManager: NSObject {
     logger.info("Playback rate set to \(rate)x")
   }
 
-  func setVolume(_ vol: Float) {
-    volume = max(0, min(1, vol))
-    player?.volume = volume
-  }
-
   func cleanup() {
     if let observer = timeObserver {
       player?.removeTimeObserver(observer)

@@ -214,12 +214,6 @@ final class EpisodeListViewModel {
     )
   }
 
-  /// Force the next `refreshStatusSnapshots()` to re-fetch.
-  func invalidateStatusSnapshots() {
-    statusSnapshotsBuilt = false
-    refreshStatusSnapshots()
-  }
-
   private func episodeKeysWithTranscript() -> Set<String> {
     refreshStatusSnapshots()
     return transcriptKeys
@@ -345,8 +339,6 @@ final class EpisodeListViewModel {
         // Use latest progress from non-observable storage
         let progress = downloadManager.inFlightProgress[key] ?? 0
         snapshot[key] = .downloading(progress: progress)
-      case .finishing:
-        snapshot[key] = .finishing
       case .downloaded(let path):
         snapshot[key] = .downloaded(localPath: path)
       case .failed, .notDownloaded:

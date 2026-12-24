@@ -78,10 +78,9 @@ import Testing
     }
 
     manager.downloadStates[keys[0]] = .downloading(progress: 0)
-    manager.downloadStates[keys[1]] = .finishing
+    manager.downloadStates[keys[1]] = .downloading(progress: 0.5)
     manager.downloadStates[keys[2]] = .downloaded(localPath: "/tmp/done.mp3")
     #expect(titles() == ["A", "B"])
-    #expect(viewModel.downloadingEpisodes.first { $0.episodeTitle == "A" }?.state == .finishing)
 
     manager.downloadStates[keys[1]] = .failed(error: "x")
     #expect(titles() == ["B"])

@@ -422,12 +422,6 @@ struct EpisodeRowView: View {
         Label("Cancel", systemImage: "xmark.circle")
       }
       .tint(.orange)
-    } else if case .finishing = downloadState {
-      Button(action: {}) {
-        Label("Saving", systemImage: "arrow.down.circle.dotted")
-      }
-      .tint(.gray)
-      .disabled(true)
     } else if episode.audioURL != nil {
       Button(action: onDownload) {
         Label("Download", systemImage: "arrow.down.circle")

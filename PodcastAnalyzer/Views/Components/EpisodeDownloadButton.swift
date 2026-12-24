@@ -73,15 +73,6 @@ private struct EpisodeDownloadButton: View {
             }
             .accessibilityLabel("Cancel Download")
 
-        case .finishing:
-            capsule {
-                HStack(spacing: 6) {
-                    ProgressView().controlSize(.mini)
-                    Text("Saving")
-                }
-            }
-            .accessibilityElement(children: .combine)
-
         case .downloaded:
             Menu {
                 Button("Delete Download", systemImage: "trash", role: .destructive) {

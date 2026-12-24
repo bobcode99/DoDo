@@ -90,7 +90,7 @@ struct EpisodeStatusIcons: View {
 
   private var showsDownload: Bool {
     switch downloadState {
-    case .downloading, .finishing, .downloaded: true
+    case .downloading, .downloaded: true
     case .notDownloaded, .failed: false
     }
   }
@@ -100,10 +100,6 @@ struct EpisodeStatusIcons: View {
     switch downloadState {
     case .downloading:
       LiveDownloadProgressRing(episodeKey: episodeKey, size: ringSize, symbol: "arrow.down")
-    case .finishing:
-      ProgressView()
-        .controlSize(.mini)
-        .accessibilityLabel("Saving")
     case .downloaded:
       icon("arrow.down.circle.fill", "Downloaded", .green)
     case .notDownloaded, .failed:

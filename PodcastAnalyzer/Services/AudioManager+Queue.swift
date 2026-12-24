@@ -186,16 +186,6 @@ extension AudioManager {
     logger.info("Updated auto-play candidates: \(episodes.count) episodes")
   }
 
-  func addToAutoPlayCandidates(_ episodes: [PlaybackEpisode]) {
-    let existingIds = Set(autoPlayCandidates.map { $0.id })
-    let newEpisodes = episodes.filter { !existingIds.contains($0.id) }
-    autoPlayCandidates.append(contentsOf: newEpisodes)
-    if autoPlayCandidates.count > maxQueueSize {
-      autoPlayCandidates = Array(autoPlayCandidates.suffix(maxQueueSize))
-    }
-    logger.info("Added \(newEpisodes.count) to auto-play candidates (total: \(self.autoPlayCandidates.count))")
-  }
-
   func removeFromAutoPlayCandidates(_ episodeId: String) {
     autoPlayCandidates.removeAll { $0.id == episodeId }
   }

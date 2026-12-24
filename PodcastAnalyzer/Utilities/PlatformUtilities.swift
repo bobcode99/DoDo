@@ -107,24 +107,6 @@ extension Color {
     #endif
   }
 
-  /// Secondary system background
-  static var platformSecondaryBackground: Color {
-    #if os(iOS)
-    return Color(UIColor.secondarySystemBackground)
-    #else
-    return Color(NSColor.controlBackgroundColor)
-    #endif
-  }
-
-  /// Tertiary system background
-  static var platformTertiaryBackground: Color {
-    #if os(iOS)
-    return Color(UIColor.tertiarySystemBackground)
-    #else
-    return Color(NSColor.underPageBackgroundColor)
-    #endif
-  }
-
   /// System gray colors
   static var platformSystemGray5: Color {
     #if os(iOS)
@@ -164,35 +146,9 @@ extension PlatformImage {
   #endif
 }
 
-// MARK: - Platform Title Display Mode
-
-/// Platform-independent navigation bar title display mode
-nonisolated enum PlatformTitleDisplayMode {
-  case automatic
-  case inline
-  case large
-}
-
 // MARK: - View Extensions for Platform Compatibility
 
 extension View {
-  /// Apply iOS-only navigation bar title display mode
-  @ViewBuilder
-  func platformNavigationBarTitleDisplayMode(_ mode: PlatformTitleDisplayMode) -> some View {
-    #if os(iOS)
-    switch mode {
-    case .automatic:
-      self.navigationBarTitleDisplayMode(.automatic)
-    case .inline:
-      self.navigationBarTitleDisplayMode(.inline)
-    case .large:
-      self.navigationBarTitleDisplayMode(.large)
-    }
-    #else
-    self
-    #endif
-  }
-
   /// Apply toolbar title display mode
   @ViewBuilder
   func platformToolbarTitleDisplayMode() -> some View {
@@ -200,34 +156,6 @@ extension View {
     self.toolbarTitleDisplayMode(.inlineLarge)
     #else
     self
-    #endif
-  }
-}
-
-// MARK: - Platform Detection
-
-nonisolated struct Platform {
-  static var isIOS: Bool {
-    #if os(iOS)
-    return true
-    #else
-    return false
-    #endif
-  }
-
-  static var isMacOS: Bool {
-    #if os(macOS)
-    return true
-    #else
-    return false
-    #endif
-  }
-
-  static var isVisionOS: Bool {
-    #if os(visionOS)
-    return true
-    #else
-    return false
     #endif
   }
 }

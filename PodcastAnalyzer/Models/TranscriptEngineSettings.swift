@@ -274,21 +274,6 @@ final class WhisperModelManager {
         try? FileManager.default.removeItem(at: directory)
         try? FileManager.default.removeItem(at: incompleteMarker(for: directory))
     }
-
-    static func modelSizeOnDisk(_ variant: WhisperModelVariant) -> Int64 {
-        let modelDir = modelDirectory(for: variant)
-        guard let enumerator = FileManager.default.enumerator(
-            at: modelDir,
-            includingPropertiesForKeys: [.fileSizeKey]
-        ) else { return 0 }
-        var total: Int64 = 0
-        for case let url as URL in enumerator {
-            if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize {
-                total += Int64(size)
-            }
-        }
-        return total
-    }
 }
 
 // MARK: - YapServerSettings

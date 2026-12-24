@@ -25,7 +25,6 @@ private let signpostLog = OSLog(subsystem: "com.podcast.analyzer", category: "Po
 enum DownloadState: Codable, Equatable, Sendable {
   case notDownloaded
   case downloading(progress: Double)
-  case finishing  // Download complete, processing file
   case downloaded(localPath: String)
   case failed(error: String)
 }
@@ -463,7 +462,7 @@ final class DownloadManager {
     switch downloadStates[key] {
     case .downloading:
       inFlightProgress[key] = progress
-    case .finishing, .downloaded:
+    case .downloaded:
       break
     case nil, .notDownloaded, .failed:
       inFlightProgress[key] = progress
@@ -553,7 +552,7 @@ final class DownloadManager {
 
     // Fast-path: skip if already in-flight or done
     switch downloadStates[episodeKey] {
-    case .downloading, .finishing:
+    case .downloading:
       logger.info("Download already in progress for: \(episode.title, privacy: .public)")
       return
     case .downloaded:

@@ -76,10 +76,6 @@ nonisolated enum MusicDetectionService {
 
     var duration: TimeInterval { end - start }
 
-    func overlaps(with other: TimeRange) -> Bool {
-      start < other.end && other.start < end
-    }
-
     func contains(_ time: TimeInterval) -> Bool {
       time >= start && time < end
     }

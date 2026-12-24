@@ -762,5 +762,4 @@ struct PodcastAnalyzerShortcuts: AppShortcutsProvider {
 
 extension Notification.Name {
     static let shortcutsAnalysisCompleted = Notification.Name("shortcutsAnalysisCompleted")
-    static let shortcutsAnalysisRequested = Notification.Name("shortcutsAnalysisRequested")
 }

@@ -34,7 +34,7 @@ final class LibraryViewModel {
   var downloadingEpisodes: [DownloadingEpisode] {
     downloadManager.downloadStates.compactMap { key, state in
       switch state {
-      case .downloading, .finishing: break
+      case .downloading: break
       default: return nil
       }
       guard let (podcastTitle, episodeTitle) = EpisodeKeyUtils.parseKey(key) else { return nil }

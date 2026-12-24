@@ -63,20 +63,6 @@ struct TranscriptSegment: Identifiable, Equatable, Codable {
   /// `text` without the music mark — what to show, search, translate.
   nonisolated var spokenText: String { MusicDetectionService.stripMusicPrefix(text) }
 
-  /// Returns display text based on subtitle display mode
-  func displayText(mode: SubtitleDisplayMode) -> (primary: String, secondary: String?) {
-    switch mode {
-    case .originalOnly:
-      return (text, nil)
-    case .translatedOnly:
-      return (translatedText ?? text, nil)
-    case .dualOriginalFirst:
-      return (text, translatedText)
-    case .dualTranslatedFirst:
-      return (translatedText ?? text, translatedText != nil ? text : nil)
-    }
-  }
-
   /// Whether this segment has a translation
   var hasTranslation: Bool {
     translatedText != nil
@@ -85,18 +71,6 @@ struct TranscriptSegment: Identifiable, Equatable, Codable {
 
 @MainActor @Observable
 final class EpisodeDetailViewModel {
-
-  // Pre-compiled SRT regex (compiled once, reused for every parse)
-  private static let srtRegex: NSRegularExpression? = {
-    let entryPattern =
-      #"(?:^|\n)(\d+)\n(\d{2}:\d{2}:\d{2}[,\.]\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}[,\.]\d{3})\n"#
-    return try? NSRegularExpression(pattern: entryPattern, options: [])
-  }()
-
-  // Pre-compiled numeric HTML entity regex
-  private static let numericEntityRegex: NSRegularExpression? = {
-    return try? NSRegularExpression(pattern: "&#(\\d+);", options: [])
-  }()
 
   enum DescriptionContent {
     case loading
@@ -410,10 +384,6 @@ final class EpisodeDetailViewModel {
 
   func skipBackward() {
     audioManager.skipBackward()
-  }
-
-  func setPlaybackSpeed(_ rate: Float) {
-    audioManager.setPlaybackRate(rate)
   }
 
   // MARK: - Download Management

@@ -86,22 +86,4 @@ struct CJKTextUtilsTests {
     func leadingEmptyFragment() {
         #expect(CJKTextUtils.joinTexts(["", "Hello"]) == " Hello")
     }
-
-    // MARK: - Segment links
-
-    @Test("A segment link URL round-trips back to its segment id")
-    func segmentLinkRoundTrips() throws {
-        let segment = TranscriptSegment(id: 42, startTime: 0, endTime: 1, text: "Hi")
-        let url = try #require(TranscriptSegmentLink.url(for: segment))
-
-        #expect(url.scheme == TranscriptSegmentLink.urlScheme)
-        #expect(TranscriptSegmentLink.segmentID(from: url) == 42)
-    }
-
-    @Test("URLs from another scheme are not treated as segment taps")
-    func rejectsForeignSegmentURLs() {
-        #expect(TranscriptSegmentLink.segmentID(from: URL(string: "pa-timestamp://42")!) == nil)
-        #expect(TranscriptSegmentLink
-            .segmentID(from: URL(string: "pa-transcript-segment://abc")!) == nil)
-    }
 }

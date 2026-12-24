@@ -59,7 +59,7 @@ struct MacPlayerMoreMenu: View {
         Button("Cancel Download", systemImage: "xmark.circle", action: viewModel.cancelDownload)
       case .failed:
         Button("Retry Download", systemImage: "arrow.clockwise", action: viewModel.startDownload)
-      case .finishing, .downloaded:
+      case .downloaded:
         EmptyView()
       }
 

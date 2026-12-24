@@ -289,30 +289,3 @@ private nonisolated final class TranscriptXMLParser: NSObject, XMLParserDelegate
     logger.info("Parsed \(self.transcripts.count) transcripts from RSS feed")
   }
 }
-
-// MARK: - Convenience Extensions
-
-extension TranscriptInfo {
-  /// Check if this is a VTT transcript
-  var isVTT: Bool {
-    let typeLC = type.lowercased()
-    return typeLC.contains("vtt") || typeLC == "text/vtt"
-  }
-
-  /// Check if this is an SRT transcript
-  var isSRT: Bool {
-    let typeLC = type.lowercased()
-    return typeLC.contains("srt") || typeLC == "application/srt"
-  }
-
-  /// Check if this is a plain text transcript
-  var isPlainText: Bool {
-    let typeLC = type.lowercased()
-    return typeLC == "text/plain"
-  }
-
-  /// Get the URL as a URL object
-  var urlObject: URL? {
-    URL(string: url)
-  }
-}

@@ -148,9 +148,6 @@ struct TrendingEpisodeContextMenu: View {
         Label("Cancel Download", systemImage: "xmark.circle")
       }
 
-    case .finishing:
-      Label("Saving...", systemImage: "arrow.down.circle.dotted")
-
     case .downloaded:
       Button(role: .destructive) {
         deleteDownload()

@@ -166,12 +166,6 @@ final class HomeViewModel {
     )
   }
 
-  /// Storefronts Home offers, in the user's order. Only the ticked ones — the
-  /// full catalogue is 174 entries and belongs in Settings, not in a switcher.
-  var availableRegions: [Storefront] {
-    DiscoveryRegions.shared.enabledStorefronts
-  }
-
   var selectedStorefront: Storefront {
     DiscoveryRegions.shared.storefront(for: selectedRegion)
   }

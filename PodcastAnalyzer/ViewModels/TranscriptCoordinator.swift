@@ -180,11 +180,6 @@ final class TranscriptCoordinator {
     return false
   }
 
-  var hasDownloadedRSSTranscript: Bool {
-    if case .downloaded = rssTranscriptState { return true }
-    return false
-  }
-
   var transcriptSentences: [TranscriptSentence] { groupedSentences }
 
   // MARK: - Episode key

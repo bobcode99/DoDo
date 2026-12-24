@@ -78,11 +78,6 @@ actor FileStorageManager {
     documentsDirectory.appendingPathComponent("Logs", isDirectory: true)
   }
 
-  // Temporary downloads
-  private var tempDirectory: URL {
-    fileManager.temporaryDirectory.appendingPathComponent("Downloads", isDirectory: true)
-  }
-
   private init() {
     // Compute directory URLs inline (actor computed properties aren't accessible from nonisolated init)
     let fm = FileManager.default
@@ -98,21 +93,6 @@ actor FileStorageManager {
   }
 
   // MARK: - Directory Management
-
-  private func createDirectories() {
-    let directories = [audioDirectory, logsDirectory, tempDirectory]
-
-    // Only create if it doesn't exist
-    for directory in directories where !fileManager.fileExists(atPath: directory.path) {
-      do {
-        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-        logger.info("Created directory: \(directory.path)")
-      } catch {
-        logger.error(
-          "Failed to create directory \(directory.path): \(error.localizedDescription)")
-      }
-    }
-  }
 
   // MARK: - Audio File Management
   // `nonisolated`: the download delegate must file a download before it returns.
@@ -218,14 +198,6 @@ actor FileStorageManager {
     return totalSize
   }
 
-  /// Formats bytes to human-readable string
-  func formatBytes(_ bytes: Int64) -> String {
-    let formatter = ByteCountFormatter()
-    formatter.allowedUnits = [.useGB, .useMB, .useKB]
-    formatter.countStyle = .file
-    return formatter.string(fromByteCount: bytes)
-  }
-
   /// Calculates total audio size (async wrapper)
   func calculateTotalAudioSize() -> Int64 {
     getTotalAudioSize()
@@ -243,19 +215,6 @@ actor FileStorageManager {
       logger.info("Cleared all audio files (\(contents.count) files)")
     } catch {
       logger.error("Failed to clear audio files: \(error.localizedDescription, privacy: .public)")
-    }
-  }
-
-  /// Clears all log files from storage
-  func clearAllLogFiles() {
-    do {
-      let contents = try fileManager.contentsOfDirectory(at: logsDirectory, includingPropertiesForKeys: nil)
-      for fileURL in contents {
-        try fileManager.removeItem(at: fileURL)
-      }
-      logger.info("Cleared all log files (\(contents.count) files)")
-    } catch {
-      logger.error("Failed to clear log files: \(error.localizedDescription, privacy: .public)")
     }
   }
 

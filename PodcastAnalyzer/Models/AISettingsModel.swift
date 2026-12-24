@@ -349,11 +349,6 @@ nonisolated enum CloudAIProvider: String, CaseIterable, Codable, Sendable {
         default: return "Billed per token by the provider, against your own API key."
         }
     }
-
-    /// Whether this provider uses Shortcuts for AI processing
-    var usesShortcuts: Bool {
-        self == .applePCC
-    }
 }
 
 // MARK: - AI Settings Manager

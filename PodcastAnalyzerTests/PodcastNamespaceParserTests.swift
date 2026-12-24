@@ -235,33 +235,4 @@ struct PodcastNamespaceParserTests {
         #expect(combined.showPeople.count == 1)
         #expect(combined.episodePeople["ep-001"]?.count == 1)
     }
-
-    // MARK: - TranscriptInfo helpers
-
-    @Test("MIME types are classified into the formats the app can actually read")
-    func classifiesTranscriptTypes() {
-        let vtt = TranscriptInfo(url: "https://example.com/a.vtt", type: "text/vtt",
-                                 language: nil, rel: nil)
-        let srt = TranscriptInfo(url: "https://example.com/a.srt", type: "application/srt",
-                                 language: nil, rel: nil)
-        let text = TranscriptInfo(url: "https://example.com/a.txt", type: "text/plain",
-                                  language: nil, rel: nil)
-
-        #expect(vtt.isVTT)
-        #expect(vtt.isSRT == false)
-        #expect(srt.isSRT)
-        #expect(srt.isVTT == false)
-        #expect(text.isPlainText)
-        #expect(text.isVTT == false)
-    }
-
-    @Test("A transcript URL that isn't a URL comes back nil instead of crashing later")
-    func rejectsUnusableURLs() {
-        let good = TranscriptInfo(url: "https://example.com/a.vtt", type: "text/vtt",
-                                  language: nil, rel: nil)
-        let bad = TranscriptInfo(url: "", type: "text/vtt", language: nil, rel: nil)
-
-        #expect(good.urlObject != nil)
-        #expect(bad.urlObject?.absoluteString.isEmpty ?? true)
-    }
 }
