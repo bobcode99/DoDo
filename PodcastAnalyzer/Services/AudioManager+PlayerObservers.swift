@@ -170,11 +170,11 @@ extension AudioManager {
     let message: String
     switch (error as NSError?)?.code {
     case NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost:
-      message = "Lost the connection while playing \"\(episode.title)\". Download it to listen offline."
+      message = String(localized: "Lost the connection while playing \"\(episode.title)\". Download it to listen offline.")
     case NSURLErrorFileDoesNotExist, NSURLErrorResourceUnavailable, NSURLErrorBadServerResponse:
-      message = "\"\(episode.title)\" is no longer available from this podcast's server."
+      message = String(localized: "\"\(episode.title)\" is no longer available from this podcast's server.")
     default:
-      message = "Couldn't play \"\(episode.title)\". The audio may be corrupt or unavailable."
+      message = String(localized: "Couldn't play \"\(episode.title)\". The audio may be corrupt or unavailable.")
     }
     NotificationCenter.default.post(
       name: .audioPlaybackUnavailable,

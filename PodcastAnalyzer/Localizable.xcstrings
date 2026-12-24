@@ -17,6 +17,22 @@
         }
       }
     },
+    "\"%@\" is no longer available from this podcast's server." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此播客的服务器已不再提供“%@”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個 Podcast 的伺服器已不再提供「%@」。"
+          }
+        }
+      }
+    },
     "%@, from %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -45,6 +61,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "資料庫裡已有節目使用這個網址。"
+          }
+        }
+      }
+    },
+    "Can't reach the internet right now. Download \"%@\" while you're on Wi-Fi to listen offline." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前无法连接网络。请在有 Wi-Fi 时下载“%@”，即可离线收听。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前無法連上網路。請在有 Wi-Fi 時下載「%@」，就能離線收聽。"
           }
         }
       }
@@ -141,6 +173,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法更改 RSS 網址"
+          }
+        }
+      }
+    },
+    "Couldn't play \"%@\". The audio may be corrupt or unavailable." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法播放“%@”。音频可能已损坏或无法获取。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法播放「%@」。音訊可能已損毀或無法取得。"
+          }
+        }
+      }
+    },
+    "Lost the connection while playing \"%@\". Download it to listen offline." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放“%@”时网络中断。下载后即可离线收听。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放「%@」時網路中斷。下載後就能離線收聽。"
           }
         }
       }
@@ -301,6 +365,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在播放什麼"
+          }
+        }
+      }
+    },
+    "Your queue is full at %lld episodes. Remove something from Up Next to add more." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待播列表已满（%lld 集）。请先移除几集再添加。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待播清單已滿（%lld 集）。請先移除幾集再加入。"
           }
         }
       }

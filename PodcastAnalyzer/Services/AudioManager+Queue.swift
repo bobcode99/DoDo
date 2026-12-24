@@ -89,8 +89,8 @@ extension AudioManager {
       name: .queueLimitReached,
       object: nil,
       userInfo: [
-        "message":
-          "Your queue is full at \(maxQueueSize) episodes. Remove something from Up Next to add more."
+        "message": String(
+          localized: "Your queue is full at \(maxQueueSize) episodes. Remove something from Up Next to add more.")
       ]
     )
   }

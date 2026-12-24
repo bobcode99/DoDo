@@ -172,8 +172,8 @@ class AudioManager: NSObject {
     } else {
       let monitor = NetworkMonitor.shared
       if monitor.hasReceivedFirstUpdate && !monitor.isConnected {
-        let message =
-          "Can't reach the internet right now. Download \"\(episode.title)\" while you're on Wi-Fi to listen offline."
+        let message = String(
+          localized: "Can't reach the internet right now. Download \"\(episode.title)\" while you're on Wi-Fi to listen offline.")
         logger.warning(
           "Refusing playback: NWPathMonitor reports offline and no local copy for \(episode.title)")
         NotificationCenter.default.post(
