@@ -34,12 +34,14 @@ extension AudioManager {
           return
         }
 
+        let previousTime = self.currentTime
         if abs(newTime - self.currentTime) > 0.2 {
           self.currentTime = newTime
         }
         self.restampNowPlayingIfDrifted()
 
         self.updateCurrentCaption()
+        self.endSleepTimerIfChapterEnded(from: previousTime, to: newTime)
 
         let currentSecond = Int(newTime)
         let previousSecond = Int(newTime - 0.25)
@@ -199,7 +201,8 @@ extension AudioManager {
       removeFromAutoPlayCandidates(currentId)
     }
 
-    if sleepTimerOption == .endOfEpisode {
+    // The last chapter ends with the episode.
+    if sleepTimerOption == .endOfEpisode || sleepTimerOption == .endOfChapter {
       logger.info("Sleep timer: end of episode reached - stopping playback")
       sleepTimerOption = .off
       sleepTimerRemaining = 0

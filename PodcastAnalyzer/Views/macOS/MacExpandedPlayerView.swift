@@ -166,6 +166,16 @@ struct MacExpandedPlayerView: View {
 
         Spacer()
 
+        if !viewModel.chapters.isEmpty {
+          PlayerChapterButton(
+            chapters: viewModel.chapters, time: viewModel.currentTime, onSelect: viewModel.play(chapter:)
+          )
+          .font(.caption)
+          .foregroundStyle(.secondary)
+
+          Spacer()
+        }
+
         Text(viewModel.remainingTimeString)
           .font(.caption)
           .foregroundStyle(.secondary)

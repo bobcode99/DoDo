@@ -85,6 +85,16 @@ class PlaybackStateCoordinator {
     return url
   }
 
+  /// The feed's own copy of `episode`; nil when its show isn't stored.
+  func storedEpisode(for episode: PlaybackEpisode) -> PodcastEpisodeInfo? {
+    let title = episode.podcastTitle
+    var descriptor = FetchDescriptor<PodcastInfoModel>(
+      predicate: #Predicate { $0.title == title }
+    )
+    descriptor.fetchLimit = 1
+    return (try? modelContext?.fetch(descriptor))?.first?.episode(titled: episode.title)
+  }
+
   /// Per-show playback overrides, or nil when the show isn't stored.
   /// Same rationale as `feedURL`: the audio manager stays free of SwiftData.
   func playbackOverrides(forPodcastTitle title: String) -> PodcastPlaybackOverrides? {

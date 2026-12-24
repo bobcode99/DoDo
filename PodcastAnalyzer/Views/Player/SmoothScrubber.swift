@@ -8,8 +8,11 @@ struct SmoothScrubber: View {
     let currentTime: TimeInterval
     let duration: TimeInterval
     let isDurationLoading: Bool
+    let chapters: [EpisodeChapter]
     let onSeek: (Double) -> Void
+    let onSelectChapter: (EpisodeChapter) -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var scrubTime: TimeInterval = 0
     @State private var isInteracting = false
     // Target written by the user's last seek. While set, ignore stale
@@ -47,15 +50,36 @@ struct SmoothScrubber: View {
                 }
 
             let displayTime = isInteracting ? scrubTime : currentTime
-            HStack {
-                Text(Formatters.formatPlaybackTime(displayTime))
-                Spacer()
-                Text("-" + Formatters.formatPlaybackTime(effectiveDuration - displayTime))
+            // Between the clocks there is no room for a title in the largest text sizes.
+            let chapterOnOwnLine = dynamicTypeSize.isAccessibilitySize
+            VStack(spacing: 8) {
+                HStack(spacing: 12) {
+                    Text(Formatters.formatPlaybackTime(displayTime))
+                        .fixedSize()
+                    Spacer(minLength: 0)
+                    if !chapterOnOwnLine {
+                        chapterButton(at: displayTime)
+                        Spacer(minLength: 0)
+                    }
+                    Text("-" + Formatters.formatPlaybackTime(effectiveDuration - displayTime))
+                        .fixedSize()
+                }
+                if chapterOnOwnLine {
+                    chapterButton(at: displayTime)
+                }
             }
             .font(.caption.monospacedDigit())
             .foregroundStyle(isInteracting ? .primary : .secondary)
             .padding(.top, isInteracting ? 4 : 0)
             .animation(.easeOut(duration: 0.15), value: isInteracting)
+        }
+    }
+
+    /// Follows the thumb, so a drag shows which chapter it lands in.
+    @ViewBuilder
+    private func chapterButton(at time: TimeInterval) -> some View {
+        if !chapters.isEmpty {
+            PlayerChapterButton(chapters: chapters, time: time, onSelect: onSelectChapter)
         }
     }
 

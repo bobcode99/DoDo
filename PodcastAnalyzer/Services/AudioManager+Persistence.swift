@@ -24,7 +24,9 @@ extension AudioManager {
     duration = state.duration
 
     if let url = resolvePlayableURL(for: state.episode) {
-      loadRealDuration(from: url)
+      let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: url.isFileURL])
+      loadRealDuration(from: asset)
+      loadChapters(for: state.episode, from: asset)
     }
 
     logger.info("Restored last episode: \(state.episode.title) at \(state.time)s / \(state.duration)s")
@@ -44,9 +46,8 @@ extension AudioManager {
     return URL(string: episode.audioURL)
   }
 
-  func loadRealDuration(from url: URL) {
+  func loadRealDuration(from asset: AVURLAsset) {
     durationLoadTask?.cancel()
-    let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: url.isFileURL])
     durationLoadTask = Task { [weak self] in
       guard let loaded = try? await asset.load(.duration) else { return }
       let seconds = loaded.seconds

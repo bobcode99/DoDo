@@ -12,7 +12,9 @@ struct PlayerScrubberBar: View {
             currentTime: viewModel.currentTime,
             duration: viewModel.duration,
             isDurationLoading: viewModel.isDurationLoading,
-            onSeek: viewModel.seekToProgress
+            chapters: viewModel.chapters,
+            onSeek: viewModel.seekToProgress,
+            onSelectChapter: viewModel.play(chapter:)
         )
         .padding(.horizontal, 32)
     }

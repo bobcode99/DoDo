@@ -43,6 +43,10 @@ class AudioManager: NSObject {
   var currentCaption: String = ""
   var captionSegments: [CaptionSegment] = []
 
+  /// Of the current episode, in order. Empty while loading and when it has none.
+  var chapters: [EpisodeChapter] = []
+  var chapterLoadTask: Task<Void, Never>?
+
   var queue: [PlaybackEpisode] = [] {
     didSet { upNextDidChange() }
   }
@@ -71,6 +75,8 @@ class AudioManager: NSObject {
   var sleepTimerOption: SleepTimerOption = .off
   var sleepTimerRemaining: TimeInterval = 0
   var sleepTimerTask: Task<Void, Never>?
+  /// The timer that last paused playback, until playback starts again.
+  @ObservationIgnored var endedSleepTimer: (option: SleepTimerOption, date: Date)?
 
   var wasPlayingBeforeInterruption: Bool = false
 
@@ -80,6 +86,8 @@ class AudioManager: NSObject {
   @ObservationIgnored var timeControlObservation: NSKeyValueObservation?
 
   var suppressTimeObserverUntilSeekLands = false
+  /// The time observer can report the new position before the seek completes.
+  @ObservationIgnored var seeksInFlight = 0
 
   var playbackStateGeneration: UInt64 = 0
 
@@ -204,6 +212,8 @@ class AudioManager: NSObject {
     guard let url = resolvePlaybackURL(for: episode, requested: initialURL) else { return }
 
     cancelItemTasks()
+    if currentEpisode?.id != episode.id { chapters = [] }
+    endedSleepTimer = nil
 
     activateAudioSession()
 
@@ -258,7 +268,8 @@ class AudioManager: NSObject {
     markNowPlayingPosition()
     claimNowPlaying(toSystem: true)
 
-    loadRealDuration(from: url)
+    loadRealDuration(from: asset)
+    loadChapters(for: episode, from: asset)
 
     let effectiveStart = startTime > 0 ? startTime : overrides.skipIntro
     if effectiveStart > 0 {
@@ -305,11 +316,12 @@ class AudioManager: NSObject {
 
   func resume() {
     playbackStateGeneration &+= 1
+    let missedInFade = takeUpEndedSleepTimer()
     if let pausedAt {
       self.pausedAt = nil
-      let rewind = Self.resumeRewind(afterPause: Date().timeIntervalSince(pausedAt))
+      let rewind = max(Self.resumeRewind(afterPause: Date().timeIntervalSince(pausedAt)), missedInFade)
       if rewind > 0, currentTime > 0 {
-        logger.info("Resuming after a long pause — rewinding \(Int(rewind))s")
+        logger.info("Resuming after a pause — rewinding \(Int(rewind))s")
         let target = max(currentTime - rewind, 0)
         if player == nil { currentTime = target } else { seek(to: target) }
       }
@@ -358,6 +370,7 @@ class AudioManager: NSObject {
     isPlaying = false
     currentCaption = ""
     captionSegments = []
+    chapters = []
     mediaSession = nil
 
     deactivateAudioSession()
@@ -383,9 +396,11 @@ class AudioManager: NSObject {
     // Without this, AVPlayer defaults to kCMTimePositiveInfinity tolerances and
     // may snap to a nearby keyframe — causing transcript taps to jump to the
     // wrong timestamp.
+    seeksInFlight += 1
     player?.seek(to: cmTime, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] finished in
       Task { @MainActor in
         guard let self else { return }
+        self.seeksInFlight = max(self.seeksInFlight - 1, 0)
         let landed = self.player?.currentTime().seconds ?? .nan
         let target = String(format: "%.3f", time)
         let landedText = String(format: "%.3f", landed)
@@ -465,5 +480,8 @@ class AudioManager: NSObject {
     playerFailedTask = nil
     durationLoadTask?.cancel()
     durationLoadTask = nil
+    chapterLoadTask?.cancel()
+    chapterLoadTask = nil
+    seeksInFlight = 0
   }
 }

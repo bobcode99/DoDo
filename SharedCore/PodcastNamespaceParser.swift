@@ -54,6 +54,8 @@ public nonisolated struct PodcastPerson: Sendable, Equatable, Hashable, Codable 
 public nonisolated struct PodcastNamespaceData: Sendable {
   /// Episode GUID → transcript.
   public let transcripts: [String: TranscriptInfo]
+  /// Episode GUID → URL of its JSON chapters file.
+  public let chapterURLs: [String: String]
   /// Channel-level people — the show's regular cast.
   public let showPeople: [PodcastPerson]
   /// Episode GUID → people credited on that episode, typically guests.
@@ -99,11 +101,13 @@ private nonisolated final class TranscriptXMLParser: NSObject, XMLParserDelegate
 
   // Results
   private var transcripts: [String: TranscriptInfo] = [:]
+  private var chapterURLs: [String: String] = [:]
   private var showPeople: [PodcastPerson] = []
   private var episodePeople: [String: [PodcastPerson]] = [:]
 
   // Temporary storage for current item's transcript
   private var currentItemTranscript: TranscriptInfo?
+  private var currentItemChaptersURL: String?
 
   // podcast:person carries its name as element text, so the attributes are held
   // while the characters accumulate and are combined on the closing tag.
@@ -122,6 +126,7 @@ private nonisolated final class TranscriptXMLParser: NSObject, XMLParserDelegate
     _ = runParse()
     return PodcastNamespaceData(
       transcripts: transcripts,
+      chapterURLs: chapterURLs,
       showPeople: showPeople,
       episodePeople: episodePeople
     )
@@ -159,6 +164,7 @@ private nonisolated final class TranscriptXMLParser: NSObject, XMLParserDelegate
       insideItem = true
       currentItemGuid = ""
       currentItemTranscript = nil
+      currentItemChaptersURL = nil
       currentItemPeople = []
     }
 
@@ -177,6 +183,11 @@ private nonisolated final class TranscriptXMLParser: NSObject, XMLParserDelegate
     // Handle guid inside item
     if elementName == "guid" && insideItem {
       currentGuid = ""
+    }
+
+    // Podlove's own chapters element shares the name but has no url.
+    if insideItem, elementName == "chapters", let url = attributeDict["url"] {
+      currentItemChaptersURL = url
     }
 
     // Handle podcast:transcript element
@@ -260,12 +271,16 @@ private nonisolated final class TranscriptXMLParser: NSObject, XMLParserDelegate
         transcripts[currentItemGuid] = transcript
         logger.debug("Stored transcript for guid: \(self.currentItemGuid)")
       }
+      if let chaptersURL = currentItemChaptersURL, !currentItemGuid.isEmpty {
+        chapterURLs[currentItemGuid] = chaptersURL
+      }
       if !currentItemPeople.isEmpty, !currentItemGuid.isEmpty {
         episodePeople[currentItemGuid] = currentItemPeople
       }
       insideItem = false
       currentItemGuid = ""
       currentItemTranscript = nil
+      currentItemChaptersURL = nil
       currentItemPeople = []
     }
   }

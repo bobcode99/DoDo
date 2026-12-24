@@ -61,6 +61,7 @@ final class ExpandedPlayerViewModel {
   }
   var sleepTimerRemaining: TimeInterval { audioManager.sleepTimerRemaining }
   var queue: [PlaybackEpisode] { audioManager.queue }
+  var chapters: [EpisodeChapter] { audioManager.chapters }
   var displayMode: SubtitleDisplayMode { subtitleSettings.displayMode }
 
   var imageURL: URL? {
@@ -220,6 +221,10 @@ final class ExpandedPlayerViewModel {
   func seekToProgress(_ progress: Double) {
     let newTime = progress * duration
     audioManager.seek(to: newTime)
+  }
+
+  func play(chapter: EpisodeChapter) {
+    audioManager.play(chapter: chapter)
   }
 
   func setPlaybackSpeed(_ speed: Float) {

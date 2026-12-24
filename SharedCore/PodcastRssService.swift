@@ -155,7 +155,8 @@ public actor PodcastRssService {
 
       logger.info("Parsed RSS feed bytes: \(data.count) from \(rssUrl, privacy: .public)")
       // FeedKit's podcast namespace covers guid and transcript only, so
-      // <podcast:person> needs its own pass over the same bytes.
+      // <podcast:person> and <podcast:chapters> need their own pass over the
+      // same bytes.
       let namespace = PodcastNamespaceParser().parse(from: data)
       return buildPodcastInfo(from: channel, rssUrl: rssUrl, namespace: namespace)
     } catch let error as PodcastServiceError {
@@ -170,7 +171,7 @@ public actor PodcastRssService {
   private func buildPodcastInfo(
     from channel: RSSFeedChannel,
     rssUrl: String,
-    namespace: PodcastNamespaceData = PodcastNamespaceData(transcripts: [:], showPeople: [], episodePeople: [:])
+    namespace: PodcastNamespaceData = PodcastNamespaceData(transcripts: [:], chapterURLs: [:], showPeople: [], episodePeople: [:])
   ) -> PodcastInfo {
     let items = channel.items ?? []
     let episodes = items.compactMap { item -> PodcastEpisodeInfo? in
@@ -180,7 +181,6 @@ public actor PodcastRssService {
         durationSeconds = parseDuration(duration)
       }
       let transcript = selectBestTranscript(from: item.podcast?.transcripts)
-      let chaptersURL: String? = nil  // podcast:chapters not exposed by FeedKit; parsed separately if needed
       return PodcastEpisodeInfo(
         title: title,
         podcastEpisodeDescription: item.description,
@@ -191,7 +191,7 @@ public actor PodcastRssService {
         guid: item.guid?.text,
         transcriptURL: transcript?.url,
         transcriptType: transcript?.type,
-        chaptersURL: chaptersURL
+        chaptersURL: item.guid?.text.flatMap { namespace.chapterURLs[$0] }
       )
     }
     let transcriptCount = episodes.filter { $0.transcriptURL != nil }.count
