@@ -14,7 +14,12 @@ final class AIAnalysisUIState {
   var showSettingsSheet = false
   var formatHintDraft: String = ""
   var formatHintSaved: Bool = false
-  var isRegenerating: Bool = false
+  var showRegenerateSheet = false
   var promptCopied: Bool = false
   var showPromptPreview: Bool = false
+
+  /// The show-format draft as a run takes it.
+  var formatHint: String? {
+    formatHintDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : formatHintDraft
+  }
 }

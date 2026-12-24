@@ -44,6 +44,8 @@ final class AIModelFetchState {
     /// the "auto-fetch when it makes sense" behavior on appear and on
     /// provider change.
     func autoFetchIfNeeded(for provider: CloudAIProvider) {
+        // One error slot for all providers: don't show the last one's under this one.
+        modelFetchError = nil
         guard fetchedModels[provider] == nil else { return }
         if provider.usesLocalServer || !settings.apiKey(for: provider).isEmpty {
             fetchModels(for: provider)

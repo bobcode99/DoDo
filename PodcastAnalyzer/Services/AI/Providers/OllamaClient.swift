@@ -39,7 +39,7 @@ nonisolated struct OllamaClient: AIProviderClient {
         guard httpResponse.statusCode == 200 else {
             throw CloudAIError.apiError(
                 statusCode: httpResponse.statusCode,
-                message: "Ollama returned HTTP \(httpResponse.statusCode) from /v1/models."
+                message: String(format: String.appLocalizedNonisolated("%@ returned HTTP %lld from %@."), "Ollama", httpResponse.statusCode, "/v1/models")
             )
         }
 
@@ -64,7 +64,7 @@ nonisolated struct OllamaClient: AIProviderClient {
         guard httpResponse.statusCode == 200 else {
             throw CloudAIError.apiError(
                 statusCode: httpResponse.statusCode,
-                message: "Cannot reach Ollama at \(baseURL.absoluteString). Is Ollama running?"
+                message: String(format: String.appLocalizedNonisolated("Cannot reach %@ at %@. Is the server running?"), "Ollama", baseURL.absoluteString)
             )
         }
 

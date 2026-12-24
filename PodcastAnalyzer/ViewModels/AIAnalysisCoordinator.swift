@@ -41,6 +41,10 @@ final class AIAnalysisCoordinator {
 
   var cloudQuestionState: AnalysisState = .idle
   var cloudAnalysisCache = CachedCloudAnalysis()
+  /// The question awaiting its answer; nothing else can be asked until then.
+  private(set) var pendingQuestion: String?
+  /// A question that failed or was stopped, for the view to put back in the field.
+  private(set) var returnedQuestion: String?
 
   @ObservationIgnored
   private var _localCloudAnalysisState: AnalysisState = .idle
@@ -58,8 +62,8 @@ final class AIAnalysisCoordinator {
     set { _localCloudAnalysisState = newValue }
   }
 
-  var streamingText: String {
-    CloudAnalysisJobCoordinator.shared.snapshot(for: cloudJobKey)?.streamingText ?? ""
+  var receivedCharacterCount: Int {
+    CloudAnalysisJobCoordinator.shared.snapshot(for: cloudJobKey)?.characterCount ?? 0
   }
 
   var isStreaming: Bool {
@@ -95,7 +99,12 @@ final class AIAnalysisCoordinator {
   @ObservationIgnored private var cloudQuestionTask: Task<Void, Never>?
   @ObservationIgnored private var cloudJobObserverTask: Task<Void, Never>?
 
-  @ObservationIgnored private var aiAnalysisModel: EpisodeAIAnalysis?
+  typealias Asker = (
+    _ question: String, _ transcript: String, _ episodeTitle: String, _ podcastLanguage: String?
+  ) async throws -> CloudQAResult
+
+  @ObservationIgnored private let isProviderConfigured: () -> Bool
+  @ObservationIgnored private let ask: Asker
 
   private var cloudJobKey: String { episode.audioURL ?? "" }
 
@@ -104,8 +113,15 @@ final class AIAnalysisCoordinator {
   init(
     episode: PodcastEpisodeInfo,
     podcastTitle: String,
-    podcastLanguage: String
+    podcastLanguage: String,
+    isProviderConfigured: @escaping () -> Bool = { AISettingsManager.shared.hasConfiguredProvider },
+    ask: @escaping Asker = {
+      try await CloudAIService.shared.askQuestion(
+        $0, transcript: $1, episodeTitle: $2, podcastLanguage: $3)
+    }
   ) {
+    self.isProviderConfigured = isProviderConfigured
+    self.ask = ask
     self.episode = episode
     self.podcastTitle = podcastTitle
     self.podcastLanguage = podcastLanguage
@@ -153,7 +169,7 @@ final class AIAnalysisCoordinator {
   ///
   /// Delegates the actual work to `CloudAnalysisJobCoordinator.shared`, which
   /// owns the in-flight Task and the live snapshot. The computed properties
-  /// `cloudAnalysisState` / `streamingText` / `isStreaming` /
+  /// `cloudAnalysisState` / `receivedCharacterCount` / `isStreaming` /
   /// `currentStreamingType` are computed against that snapshot, so popping
   /// the detail view does not interrupt the request, and reopening the same
   /// episode resumes the streaming UI mid-flight.
@@ -202,13 +218,11 @@ final class AIAnalysisCoordinator {
 
   /// Ask a question about the episode using cloud AI
   func askCloudQuestion(_ question: String) {
-    let settings = AISettingsManager.shared
+    guard pendingQuestion == nil,
+          !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    else { return }
 
-    guard !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-      return
-    }
-
-    guard settings.hasConfiguredProvider else {
+    guard isProviderConfigured() else {
       cloudQuestionState = .error(String(localized: "No API key configured. Go to Settings > AI Settings."))
       return
     }
@@ -223,7 +237,9 @@ final class AIAnalysisCoordinator {
 
     let episodeTitle = episode.title
 
-    cloudQuestionTask?.cancel()
+    pendingQuestion = question
+    returnedQuestion = nil
+    cloudQuestionState = .analyzing(progress: 0, message: "")
     cloudQuestionTask = Task { [weak self] in
       guard let self else { return }
       #if os(iOS)
@@ -242,23 +258,11 @@ final class AIAnalysisCoordinator {
       #endif
 
       do {
-        self.cloudQuestionState = .analyzing(progress: 0, message: String(localized: "Processing question..."))
-
-        let service = CloudAIService.shared
-
-        let result = try await service.askQuestion(
-          question,
-          transcript: transcriptSnapshot,
-          episodeTitle: episodeTitle,
-          podcastLanguage: podcastLanguageSnapshot,
-          progressCallback: { [weak self] message, progress in
-            Task { @MainActor in
-              self?.cloudQuestionState = .analyzing(progress: progress, message: message)
-            }
-          }
-        )
+        let result = try await self.ask(
+          question, transcriptSnapshot, episodeTitle, podcastLanguageSnapshot)
 
         guard !Task.isCancelled else { return }
+        self.pendingQuestion = nil
         self.cloudAnalysisCache.questionAnswers.append(result)
         self.cloudQuestionState = .completed
 
@@ -267,34 +271,29 @@ final class AIAnalysisCoordinator {
         logger.info("Cloud Q&A completed successfully - Provider: \(result.provider.displayName), Model: \(result.model)")
       } catch {
         guard !Task.isCancelled else { return }
+        self.returnQuestion()
         self.cloudQuestionState = .error(error.localizedDescription)
         logger.error("Cloud Q&A failed: \(error.localizedDescription, privacy: .public)")
       }
     }
   }
 
+  /// Stop waiting for an answer and give the question back.
+  func stopCloudQuestion() {
+    cloudQuestionTask?.cancel()
+    returnQuestion()
+    cloudQuestionState = .idle
+  }
+
+  private func returnQuestion() {
+    returnedQuestion = pendingQuestion
+    pendingQuestion = nil
+  }
+
   /// Stop an in-flight analysis without discarding an already-saved result.
   func cancelCloudAnalysis() {
     CloudAnalysisJobCoordinator.shared.cancel(audioURL: cloudJobKey)
     cloudAnalysisState = .idle
-  }
-
-  /// Clear a specific cloud analysis result
-  func clearCloudAnalysis(type: CloudAnalysisType) {
-    switch type {
-    case .analysis:
-      cloudAnalysisCache.analysis = nil
-    }
-    CloudAnalysisJobCoordinator.shared.cancel(audioURL: cloudJobKey)
-    cloudAnalysisState = .idle
-  }
-
-  /// Clear all AI results
-  func clearAllAIResults() {
-    cloudAnalysisCache.clearAll()
-    CloudAnalysisJobCoordinator.shared.cancel(audioURL: cloudJobKey)
-    cloudAnalysisState = .idle
-    cloudQuestionState = .idle
   }
 
   // MARK: - SwiftData Persistence
@@ -334,7 +333,6 @@ final class AIAnalysisCoordinator {
       }
     }
     if let cloudModel {
-      aiAnalysisModel = cloudModel
       restoreCloudAnalysisFromModel(cloudModel)
     }
 
@@ -384,7 +382,7 @@ final class AIAnalysisCoordinator {
     if let parsed = model.parsedAnalysis {
       cloudAnalysisCache.analysis = CloudAnalysisResult(
         type: .analysis,
-        content: model.analysisJSON ?? formatAnalysisAsText(parsed),
+        content: model.analysisJSON ?? "",
         parsedAnalysis: parsed,
         provider: CloudAIProvider(rawValue: model.provider ?? "") ?? .openai,
         model: model.model ?? "",
@@ -431,36 +429,12 @@ final class AIAnalysisCoordinator {
       }
 
       model.addQA(result)
-      aiAnalysisModel = model
 
       try context.save()
       logger.info("Q&A saved to SwiftData - Provider: \(result.provider.displayName), Model: \(result.model)")
     } catch {
       logger.error("Failed to save Q&A: \(error.localizedDescription, privacy: .public)")
     }
-  }
-
-  // MARK: - Format Helpers
-
-  private func formatAnalysisAsText(_ analysis: ParsedEpisodeAnalysisResponse) -> String {
-    var parts: [String] = []
-    if !analysis.overview.isEmpty { parts.append(analysis.overview) }
-    if !analysis.keyTakeaways.isEmpty { parts.append("Key Takeaways:\n• " + analysis.keyTakeaways.joined(separator: "\n• ")) }
-    if !analysis.people.isEmpty { parts.append("People: \(analysis.people.joined(separator: ", "))") }
-    if !analysis.organizations.isEmpty { parts.append("Organizations: \(analysis.organizations.joined(separator: ", "))") }
-    if !analysis.products.isEmpty { parts.append("Products: \(analysis.products.joined(separator: ", "))") }
-    if !analysis.locations.isEmpty { parts.append("Locations: \(analysis.locations.joined(separator: ", "))") }
-    if !analysis.resources.isEmpty { parts.append("Resources: \(analysis.resources.joined(separator: ", "))") }
-    if !analysis.highlights.isEmpty { parts.append("Highlights:\n• " + analysis.highlights.joined(separator: "\n• ")) }
-    if !analysis.actionItems.isEmpty { parts.append("Action Items:\n• " + analysis.actionItems.joined(separator: "\n• ")) }
-    if let controversial = analysis.controversialPoints, !controversial.isEmpty {
-      parts.append("Controversial Points:\n• " + controversial.joined(separator: "\n• "))
-    }
-    if let entertaining = analysis.entertainingMoments, !entertaining.isEmpty {
-      parts.append("Entertaining Moments:\n• " + entertaining.joined(separator: "\n• "))
-    }
-    if !analysis.conclusion.isEmpty { parts.append("Conclusion: \(analysis.conclusion)") }
-    return parts.joined(separator: "\n\n")
   }
 
   // MARK: - Cleanup

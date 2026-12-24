@@ -47,6 +47,11 @@ class ShortcutsAIService {
     // Continuation for async/await support
     private var pendingContinuation: CheckedContinuation<String, Error>?
     private var timeoutTask: Task<Void, Never>?
+    /// Which run owns `pendingContinuation`, so a late timeout, cancellation or
+    /// failed open can't end the run that replaced it.
+    private var currentRun: UUID?
+
+    @ObservationIgnored private let openURL: @MainActor (URL) async -> Bool
 
     // The input we wrote to the clipboard for the in-flight shortcut run.
     // Used to reject the clipboard fallback when it still contains our own
@@ -58,7 +63,8 @@ class ShortcutsAIService {
     // Default shortcut name
     static let defaultShortcutName = "DoDo-WithAIViaGpt" // matches the example in the repo's Shortcuts folder
 
-    private init() {
+    init(openURL: @escaping @MainActor (URL) async -> Bool = ShortcutsAIService.open) {
+        self.openURL = openURL
         // Load the saved list, falling back to the legacy single-name key.
         // Use a local variable so the assignment to shortcutName below
         // never reads self.shortcutNames through @Observable during init.
@@ -79,6 +85,14 @@ class ShortcutsAIService {
         self.shortcutName = loadedNames.contains(saved) ? saved : loadedNames[0]
 
         setupNotificationObserver()
+    }
+
+    private static func open(_ url: URL) async -> Bool {
+        #if os(iOS)
+        await UIApplication.shared.open(url)
+        #else
+        NSWorkspace.shared.open(url)
+        #endif
     }
 
     // MARK: - Shortcut List Management
@@ -136,15 +150,15 @@ class ShortcutsAIService {
         if url.host == "shortcut-result" {
             // Parse result from URL
             if let resultItem = components.queryItems?.first(where: { $0.name == "result" }),
-               let result = resultItem.value?.removingPercentEncoding {
+               let result = resultItem.value {
                 handleResult(result)
             } else if let outputItem = components.queryItems?.first(where: { $0.name == "output" }),
-                      let result = outputItem.value?.removingPercentEncoding {
+                      let result = outputItem.value {
                 handleResult(result)
             }
         } else if url.host == "shortcut-error" {
             if let errorItem = components.queryItems?.first(where: { $0.name == "error" }),
-               let error = errorItem.value?.removingPercentEncoding {
+               let error = errorItem.value {
                 handleError(error)
             }
         } else if url.host == "x-callback-url" {
@@ -161,8 +175,7 @@ class ShortcutsAIService {
         case "/success":
             let queryResult = components.queryItems?
                 .first(where: { $0.name == "result" || $0.name == "output" })?
-                .value?
-                .removingPercentEncoding
+                .value
             let trimmedQuery = queryResult?.trimmingCharacters(in: .whitespacesAndNewlines)
 
             if let value = trimmedQuery, !value.isEmpty {
@@ -185,10 +198,10 @@ class ShortcutsAIService {
                 self.resolveFromClipboardFallback()
             }
         case "/error":
-            let errorMsg = components.queryItems?.first(where: { $0.name == "errorMessage" })?.value?.removingPercentEncoding ?? "Shortcut failed"
+            let errorMsg = components.queryItems?.first(where: { $0.name == "errorMessage" })?.value ?? String.appLocalized("Shortcut failed")
             handleError(errorMsg)
         case "/cancel":
-            handleError("Shortcut was cancelled")
+            handleError(String.appLocalized("Shortcut was cancelled."))
         default:
             resolveFromClipboardFallback()
         }
@@ -201,12 +214,12 @@ class ShortcutsAIService {
         guard let clipboardContent = PlatformClipboard.string,
               !clipboardContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else {
-            handleError("Shortcut returned no output. Add a 'Save Analysis Result' action at the end of your shortcut (recommended), or end with 'Copy to Clipboard'.")
+            handleError(String.appLocalized("Shortcut returned no output. Add a 'Save Analysis Result' action at the end of your shortcut (recommended), or end with 'Copy to Clipboard'."))
             return
         }
 
         if let input = pendingClipboardInput, clipboardContent == input {
-            handleError("Shortcut didn't write its result back. Add a 'Save Analysis Result' action at the end of your shortcut, or end with 'Copy to Clipboard'.")
+            handleError(String.appLocalized("Shortcut didn't write its result back. Add a 'Save Analysis Result' action at the end of your shortcut, or end with 'Copy to Clipboard'."))
             return
         }
 
@@ -215,13 +228,9 @@ class ShortcutsAIService {
 
     private func handleResult(_ result: String) {
         logger.info("Received shortcut result: \(result.prefix(100))...")
-        isProcessing = false
         lastResult = result
         lastError = nil
-        timeoutTask?.cancel()
-        pendingClipboardInput = nil
-        pendingContinuation?.resume(returning: result)
-        pendingContinuation = nil
+        finish(.success(result))
 
         // Bring our app back to foreground
         activateApp()
@@ -242,15 +251,21 @@ class ShortcutsAIService {
 
     private func handleError(_ error: String) {
         logger.error("Shortcut error: \(error, privacy: .public)")
-        isProcessing = false
         lastError = error
-        timeoutTask?.cancel()
-        pendingClipboardInput = nil
-        pendingContinuation?.resume(throwing: ShortcutsError.shortcutFailed(error))
-        pendingContinuation = nil
+        finish(.failure(ShortcutsError.shortcutFailed(error)))
 
         // Bring our app back to foreground
         activateApp()
+    }
+
+    /// The one place a URL-scheme run ends.
+    private func finish(_ result: Result<String, Error>) {
+        isProcessing = false
+        timeoutTask?.cancel()
+        pendingClipboardInput = nil
+        currentRun = nil
+        pendingContinuation?.resume(with: result)
+        pendingContinuation = nil
     }
 
     // MARK: - Run Shortcut Directly
@@ -260,6 +275,8 @@ class ShortcutsAIService {
         input: String,
         timeout: TimeInterval = 120
     ) async throws -> String {
+        // Callbacks don't say which run they answer, so only one can wait.
+        guard !isProcessing else { throw ShortcutsError.busy }
         #if os(macOS)
         // On macOS, use AppleScript for smoother experience (runs in background)
         return try await runShortcutViaAppleScript(input: input, timeout: timeout)
@@ -273,7 +290,7 @@ class ShortcutsAIService {
 
     #if os(macOS)
     /// Runs shortcut via command-line tool - background execution on macOS
-    /// Falls back to URL scheme if CLI fails (e.g., sandbox restrictions)
+    /// Falls back to URL scheme if the CLI can't be launched
     private func runShortcutViaAppleScript(
         input: String,
         timeout: TimeInterval = 120
@@ -281,8 +298,9 @@ class ShortcutsAIService {
         // Try CLI method first (runs in background)
         do {
             return try await runShortcutViaCLI(input: input, timeout: timeout)
-        } catch {
-            // CLI failed - fall back to URL scheme (opens Shortcuts app briefly)
+        } catch where !(error is ShortcutsError || error is CancellationError) {
+            // Only a CLI that never launched: after a failure, timeout or Stop,
+            // falling back would run the shortcut a second time.
             logger.warning("CLI method failed: \(error.localizedDescription, privacy: .public). Falling back to URL scheme.")
             return try await runShortcutViaURLScheme(input: input, timeout: timeout)
         }
@@ -295,6 +313,7 @@ class ShortcutsAIService {
     ) async throws -> String {
         isProcessing = true
         lastError = nil
+        lastResult = nil
 
         // Use clipboard for input - shortcut should use "Get Clipboard" action.
         // Put back what the user had copied once the result has been read.
@@ -327,6 +346,7 @@ class ShortcutsAIService {
                 throw ShortcutsError.noResult
             }
             group.cancelAll()
+            try Task.checkCancellation()
 
             // Process the result
             if let error = result.error {
@@ -335,6 +355,9 @@ class ShortcutsAIService {
             } else if let output = result.output {
                 self.lastResult = output
                 return output
+            } else if let delivered = self.lastResult {
+                // "Save Analysis Result" hands it to the app, not to stdout.
+                return delivered
             } else {
                 throw ShortcutsError.noResult
             }
@@ -442,114 +465,33 @@ class ShortcutsAIService {
         }
 
         guard let url = URL(string: urlString) else {
+            finish(.failure(ShortcutsError.invalidURL))
             throw ShortcutsError.invalidURL
         }
 
         logger.info("Running shortcut via URL: \(self.shortcutName)")
 
-        // Use withCheckedThrowingContinuation for async/await
-        return try await withCheckedThrowingContinuation { continuation in
-            self.pendingContinuation = continuation
+        let run = UUID()
+        currentRun = run
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                pendingContinuation = continuation
+                guard !Task.isCancelled else { return finish(.failure(CancellationError())) }
 
-            // Set timeout
-            self.timeoutTask = Task {
-                try? await Task.sleep(for: .seconds(timeout))
-                if self.pendingContinuation != nil {
-                    self.isProcessing = false
-                    self.pendingContinuation?.resume(throwing: ShortcutsError.timeout)
-                    self.pendingContinuation = nil
+                timeoutTask = Task {
+                    try? await Task.sleep(for: .seconds(timeout))
+                    if !Task.isCancelled { finish(.failure(ShortcutsError.timeout)) }
+                }
+                Task {
+                    if await !openURL(url), currentRun == run {
+                        finish(.failure(ShortcutsError.failedToOpen))
+                    }
                 }
             }
-
-            // Open the shortcut URL
-            #if os(iOS)
-            UIApplication.shared.open(url) { success in
-                if !success {
-                    self.isProcessing = false
-                    self.timeoutTask?.cancel()
-                    self.pendingContinuation?.resume(throwing: ShortcutsError.failedToOpen)
-                    self.pendingContinuation = nil
-                }
+        } onCancel: {
+            Task { @MainActor in
+                if self.currentRun == run { self.finish(.failure(CancellationError())) }
             }
-            #else
-            // macOS fallback: Use NSWorkspace to open URLs
-            let success = NSWorkspace.shared.open(url)
-            if !success {
-                self.isProcessing = false
-                self.timeoutTask?.cancel()
-                self.pendingContinuation?.resume(throwing: ShortcutsError.failedToOpen)
-                self.pendingContinuation = nil
-            }
-            #endif
-        }
-    }
-
-    // MARK: - Analyze Transcript
-
-    /// Analyze transcript using Shortcuts
-    func analyzeTranscript(
-        transcript: String,
-        episodeTitle: String,
-        podcastTitle: String,
-        analysisType: CloudAnalysisType,
-        timeout: TimeInterval? = nil
-    ) async throws -> CloudAnalysisResult {
-        let timeout = timeout ?? (AISettingsManager.shared.shortcutsTimeout * 1.5)
-        let prompt = buildPrompt(
-            transcript: transcript,
-            episodeTitle: episodeTitle,
-            podcastTitle: podcastTitle,
-            analysisType: analysisType
-        )
-
-        let result = try await runShortcut(input: prompt, timeout: timeout)
-
-        return CloudAnalysisResult(
-            type: analysisType,
-            content: result,
-            parsedAnalysis: nil,
-            provider: .applePCC,
-            model: "Shortcuts",
-            timestamp: Date()
-        )
-    }
-
-    // MARK: - Build Prompts
-
-    private func buildPrompt(
-        transcript: String,
-        episodeTitle: String,
-        podcastTitle: String,
-        analysisType: CloudAnalysisType
-    ) -> String {
-        let settings = AISettingsManager.shared
-        let languageInstruction = settings.analysisLanguage.getLanguageInstruction(customLanguageName: settings.customAnalysisLanguageName)
-
-        switch analysisType {
-        case .analysis:
-            return """
-            Please provide one complete analysis of this podcast episode.
-
-            Podcast: \(podcastTitle)
-            Episode: \(episodeTitle)
-
-            \(languageInstruction)
-
-            Transcript:
-            \(transcript)
-
-            Provide:
-            1. Executive Summary (2-3 paragraphs)
-            2. Main Topics Discussed
-            3. Key Takeaways
-            4. Key Insights and Learnings
-            5. Target Audience and engagement level
-            6. People, organizations, products, locations, and resources mentioned
-            7. Highlights and notable quotes
-            8. Action items or actionable advice
-            9. Controversial or entertaining moments if present
-            10. Conclusion
-            """
         }
     }
 
@@ -564,40 +506,32 @@ class ShortcutsAIService {
             #endif
         }
     }
-
-    func createShortcutURL() -> URL? {
-        // Deep link to create a new shortcut
-        URL(string: "shortcuts://create-shortcut")
-    }
 }
 
 // MARK: - Shortcuts Errors
 
 enum ShortcutsError: LocalizedError {
-    case shortcutNotFound(name: String)
     case failedToOpen
     case noResult
     case timeout
-    case cancelled
     case invalidURL
     case shortcutFailed(String)
+    case busy
 
     var errorDescription: String? {
         switch self {
-        case .shortcutNotFound(let name):
-            return "Shortcut '\(name)' not found. Please create it in the Shortcuts app."
         case .failedToOpen:
-            return "Failed to open Shortcuts app. Please make sure it's installed."
+            return String.appLocalizedNonisolated("Failed to open Shortcuts app. Please make sure it's installed.")
         case .noResult:
-            return "No result received from the shortcut."
+            return String.appLocalizedNonisolated("No result received from the shortcut.")
         case .timeout:
-            return "Shortcut took too long to respond. Please try again."
-        case .cancelled:
-            return "Shortcut was cancelled."
+            return String.appLocalizedNonisolated("Shortcut took too long to respond. Please try again.")
         case .invalidURL:
-            return "Invalid shortcut URL."
+            return String.appLocalizedNonisolated("Invalid shortcut URL.")
         case .shortcutFailed(let message):
-            return "Shortcut failed: \(message)"
+            return String(format: String.appLocalizedNonisolated("Shortcut failed: %@"), message)
+        case .busy:
+            return String.appLocalizedNonisolated("A shortcut is already running. Wait for it to finish, or stop it first.")
         }
     }
 }

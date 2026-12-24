@@ -69,7 +69,7 @@ struct AISettingsLocalServerSection: View {
                     // old copy recommended this "for DeepSeek-R1", which dates
                     // the setting to January 2025 and says nothing useful to
                     // anyone running a reasoning model released since.
-                    Text("Sends think: false, so models with a thinking mode answer directly. No effect on models without one.")
+                    Text("Asks the server to skip thinking, so reasoning models answer directly. No effect on models without a thinking mode.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

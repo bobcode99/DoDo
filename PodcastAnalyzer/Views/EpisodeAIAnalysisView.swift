@@ -61,7 +61,6 @@ struct EpisodeAIAnalysisView: View {
     }
     .onAppear {
       uiState.formatHintDraft = settings.formatHint(for: viewModel.podcastTitle)
-      uiState.isRegenerating = false
     }
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
@@ -73,6 +72,15 @@ struct EpisodeAIAnalysisView: View {
         }
         .labelStyle(.iconOnly)
       }
+      if uiState.selectedTab == .analysis,
+         viewModel.aiAnalysis.cloudAnalysisCache.analysis != nil || viewModel.aiAnalysis.isStreaming {
+        ToolbarItem(placement: toolbarPlacement) {
+          AnalysisActionsMenu(viewModel: viewModel, uiState: uiState)
+        }
+      }
+    }
+    .sheet(isPresented: $uiState.showRegenerateSheet) {
+      RegenerateAnalysisSheet(viewModel: viewModel, uiState: uiState)
     }
     .sheet(isPresented: $uiState.showSettingsSheet) {
       NavigationStack {
@@ -93,8 +101,7 @@ struct EpisodeAIAnalysisView: View {
         episodeTitle: viewModel.episode.title,
         podcastLanguage: viewModel.podcastLanguage,
         transcript: viewModel.transcript.transcriptText,
-        formatHint: uiState.formatHintDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-          ? nil : uiState.formatHintDraft,
+        formatHint: uiState.formatHint,
         onCopied: {
           uiState.promptCopied = true
           Task { @MainActor in

@@ -117,18 +117,29 @@ nonisolated enum AIProviderHelpers {
     /// Shown when the response hit the output limit before any visible text —
     /// on reasoning models the thinking tokens count against the same limit.
     static func outputBudgetExhausted(_ provider: CloudAIProvider) -> CloudAIError {
-        .apiError(
-            statusCode: 200,
-            message: "\(provider.displayName) used its whole output limit before writing an answer — usually on reasoning. Try a non-reasoning model or a shorter episode."
-        )
+        let format = String.appLocalizedNonisolated("%@ used its whole output limit before writing an answer — usually on reasoning. Try a non-reasoning model or a shorter episode.")
+        return .apiError(statusCode: 200, message: String(format: format, provider.displayName))
     }
 
-    /// Read error body from a byte stream (up to 500 chars)
+    static func emptyResponse(_ provider: CloudAIProvider) -> CloudAIError {
+        let format = String.appLocalizedNonisolated("%@ returned an empty response. The prompt may exceed the model's context window — try a shorter episode or a model with a larger context.")
+        return .apiError(statusCode: 200, message: String(format: format, provider.displayName))
+    }
+
+    /// A failed status, reduced to the provider's own message where the body has one.
+    static func httpError(status: Int, body: String) -> CloudAIError {
+        let json = (try? JSONSerialization.jsonObject(with: Data(body.utf8))) as? [String: Any]
+        let message = json.flatMap(extractStreamError(from:))
+            ?? (body.isEmpty ? HTTPURLResponse.localizedString(forStatusCode: status) : body)
+        return .apiError(statusCode: status, message: message)
+    }
+
+    /// Read error body from a byte stream, enough of it to still parse as JSON
     static func readStreamError(from bytes: URLSession.AsyncBytes) async throws -> String {
         var errorMessage = ""
         for try await line in bytes.lines {
             errorMessage += line
-            if errorMessage.count > 500 { break }
+            if errorMessage.count > 4000 { break }
         }
         return errorMessage
     }

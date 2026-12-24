@@ -69,21 +69,6 @@ enum CloudAnalysisTab: String, CaseIterable, Identifiable {
         case .askQuestion: return "questionmark.bubble"
         }
     }
-
-    var description: String {
-        switch self {
-        case .analysis: return "Unified summary, entities, highlights, quotes, and takeaways"
-        case .askQuestion: return "Ask questions about the episode content"
-        }
-    }
-
-    /// Convert to CloudAnalysisType for the service
-    var analysisType: CloudAnalysisType? {
-        switch self {
-        case .analysis: return .analysis
-        case .askQuestion: return nil // Q&A is handled separately
-        }
-    }
 }
 
 // MARK: - Cached Analysis Results
@@ -92,24 +77,4 @@ enum CloudAnalysisTab: String, CaseIterable, Identifiable {
 struct CachedCloudAnalysis {
     var analysis: CloudAnalysisResult?
     var questionAnswers: [CloudQAResult] = []
-
-    /// Check if a specific analysis type has been completed
-    func hasResult(for type: CloudAnalysisType) -> Bool {
-        switch type {
-        case .analysis: return analysis != nil
-        }
-    }
-
-    /// Get result for a specific type
-    func result(for type: CloudAnalysisType) -> CloudAnalysisResult? {
-        switch type {
-        case .analysis: return analysis
-        }
-    }
-
-    /// Clear all cached results
-    mutating func clearAll() {
-        analysis = nil
-        questionAnswers = []
-    }
 }

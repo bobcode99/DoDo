@@ -100,7 +100,7 @@ struct AISettingsLanguageSection: View {
             }
             return Text("Will respond in: \(trimmed)")
         default:
-            return Text("Will respond in: \(settings.analysisLanguage.rawValue)")
+            return Text("Will respond in: \(Text(settings.analysisLanguage.displayName))")
         }
     }
 }

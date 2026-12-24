@@ -37,7 +37,8 @@ final class CloudAnalysisJobCoordinator {
     /// as the streaming Task mutates the dictionary.
     struct JobSnapshot {
         var state: AnalysisState
-        var streamingText: String
+        /// Length of the reply so far. The reply is JSON, so only its size is shown.
+        var characterCount = 0
         var currentType: CloudAnalysisType
         var isStreaming: Bool
         /// When the job started, so the UI can show elapsed time — a long
@@ -98,8 +99,7 @@ final class CloudAnalysisJobCoordinator {
         tasks[audioURL]?.cancel()
 
         let snapshot = JobSnapshot(
-            state: .analyzing(progress: 0, message: "Preparing..."),
-            streamingText: "",
+            state: .analyzing(progress: 0, message: String.appLocalized("Preparing...")),
             currentType: type,
             isStreaming: true
         )
@@ -135,9 +135,10 @@ final class CloudAnalysisJobCoordinator {
                     speakerBlock: speakerBlock,
                     transcriptSegments: transcriptSegments,
                     onChunk: { [weak self] text in
+                        let count = text.count
                         Task { @MainActor in
                             guard self?.isLive(audioURL, runID) == true else { return }
-                            self?.jobs[audioURL]?.streamingText = text
+                            self?.jobs[audioURL]?.characterCount = count
                         }
                     },
                     // Both callbacks hop to the main actor, so an update emitted
@@ -157,7 +158,7 @@ final class CloudAnalysisJobCoordinator {
 
                 // Persist the result before flipping state to .completed so any
                 // observer reading SwiftData after seeing .completed sees the row.
-                self.saveToSwiftData(
+                let kept = !self.saveToSwiftData(
                     result: result,
                     audioURL: audioURL,
                     episodeTitle: episodeTitle,
@@ -169,8 +170,9 @@ final class CloudAnalysisJobCoordinator {
                 // Same runID: the drop check below must recognise this as the
                 // run it started, not a newer one.
                 self.jobs[audioURL] = JobSnapshot(
-                    state: .completed,
-                    streamingText: "",
+                    state: kept
+                        ? .error(String.appLocalized("The reply couldn't be read, so the saved analysis was kept."))
+                        : .completed,
                     currentType: type,
                     isStreaming: false,
                     runID: runID
@@ -197,7 +199,6 @@ final class CloudAnalysisJobCoordinator {
                 guard let self, self.isLive(audioURL, runID) else { return }
                 self.jobs[audioURL] = JobSnapshot(
                     state: .error(error.localizedDescription),
-                    streamingText: "",
                     currentType: type,
                     isStreaming: false,
                     runID: runID
@@ -222,20 +223,26 @@ final class CloudAnalysisJobCoordinator {
 
     // MARK: - SwiftData Persistence
 
-    private func saveToSwiftData(
+    /// Returns false when an unreadable reply was discarded to protect the
+    /// analysis already saved for this episode.
+    @discardableResult
+    func saveToSwiftData(
         result: CloudAnalysisResult,
         audioURL: String,
         episodeTitle: String,
         podcastTitle: String,
         type: CloudAnalysisType,
         context: ModelContext
-    ) {
+    ) -> Bool {
         let descriptor = FetchDescriptor<EpisodeAIAnalysis>(
             predicate: #Predicate { $0.episodeAudioURL == audioURL }
         )
 
         do {
             let existing = try context.fetch(descriptor)
+            if result.parsedAnalysis == nil, existing.first?.analysisJSON != nil {
+                return false
+            }
             let model: EpisodeAIAnalysis
             if let first = existing.first {
                 model = first
@@ -264,5 +271,6 @@ final class CloudAnalysisJobCoordinator {
         } catch {
             logger.error("Coordinator save failed: \(error.localizedDescription, privacy: .public)")
         }
+        return true
     }
 }

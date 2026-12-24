@@ -33,6 +33,40 @@
         }
       }
     },
+    "%@ returned an empty response. The prompt may exceed the model's context window — try a shorter episode or a model with a larger context." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 返回了空白响应。提示词可能超出模型的上下文范围，请改试较短的单集或上下文较大的模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 傳回空白回應。提示詞可能超出模型的上下文範圍，請改試較短的單集或上下文較大的模型。"
+          }
+        }
+      }
+    },
+    "%@ returned HTTP %lld from %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 返回 HTTP %2$lld（%3$@）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 傳回 HTTP %2$lld（%3$@）。"
+          }
+        }
+      }
+    },
     "%@ stalled — no progress for %lld minutes." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -46,6 +80,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ 已停滯：%2$lld 分鐘沒有進度。"
+          }
+        }
+      }
+    },
+    "%@ used its whole output limit before writing an answer — usually on reasoning. Try a non-reasoning model or a shorter episode." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 在写出答案前就用完了输出上限，通常是用在推理上。请改用非推理模型或较短的单集。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 在寫出答案前就用完了輸出上限，通常是用在推理上。請改用非推理模型或較短的單集。"
           }
         }
       }
@@ -79,6 +130,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已新增 %lld 個 · %lld 個已訂閱 · %lld 個失敗"
+          }
+        }
+      }
+    },
+    "%lld characters received" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已接收 %lld 个字符"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已接收 %lld 個字元"
           }
         }
       }
@@ -117,6 +185,23 @@
         }
       }
     },
+    "A shortcut is already running. Wait for it to finish, or stop it first." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有快捷指令正在运行。请等它完成，或先停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有捷徑正在執行。請等它完成，或先停止。"
+          }
+        }
+      }
+    },
     "A show in your library already uses this address." : {
       "localizations" : {
         "zh-Hans" : {
@@ -129,6 +214,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "資料庫裡已有節目使用這個網址。"
+          }
+        }
+      }
+    },
+    "Access denied. Your API key may not have permission for this model." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "访问被拒。你的 API 密钥可能没有使用此模型的权限。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存取遭拒。你的 API 金鑰可能沒有使用此模型的權限。"
+          }
+        }
+      }
+    },
+    "AI service temporarily unavailable. Please try again later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 服务暂时不可用。请稍后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 服務暫時無法使用。請稍後再試。"
+          }
+        }
+      }
+    },
+    "Always respond in %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始终以%@回复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一律以%@回覆"
+          }
+        }
+      }
+    },
+    "Analyzed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已分析"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已分析"
+          }
+        }
+      }
+    },
+    "API error (%lld): %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API 错误（%1$lld）：%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API 錯誤（%1$lld）：%2$@"
+          }
+        }
+      }
+    },
+    "API quota exceeded. Please check your billing limits or upgrade your plan." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已超过 API 配额。请检查账单上限或升级方案。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已超過 API 配額。請檢查帳單上限或升級方案。"
           }
         }
       }
@@ -163,6 +350,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在套用設定…"
+          }
+        }
+      }
+    },
+    "Asks the server to skip thinking, so reasoning models answer directly. No effect on models without a thinking mode." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要求服务器跳过思考，让推理模型直接回答。对没有思考模式的模型无效。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要求伺服器略過思考，讓推理模型直接回答。對沒有思考模式的模型無效。"
           }
         }
       }
@@ -334,6 +538,23 @@
         }
       }
     },
+    "Cannot reach %@ at %@. Is the server running?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接位于 %2$@ 的 %1$@。服务器是否正在运行？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連接位於 %2$@ 的 %1$@。伺服器是否正在執行？"
+          }
+        }
+      }
+    },
     "Change" : {
       "localizations" : {
         "zh-Hans" : {
@@ -378,6 +599,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更改 RSS 網址…"
+          }
+        }
+      }
+    },
+    "Chinese (Simplified)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文（简体）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文（簡體）"
+          }
+        }
+      }
+    },
+    "Chinese (Traditional)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文（繁体）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文（繁體）"
+          }
+        }
+      }
+    },
+    "Connecting to %@..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在连接 %@…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在連接 %@⋯"
           }
         }
       }
@@ -465,6 +737,23 @@
         }
       }
     },
+    "Custom…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂⋯"
+          }
+        }
+      }
+    },
     "DoDo — server error" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -512,6 +801,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "雙語（譯文在上）"
+          }
+        }
+      }
+    },
+    "Dutch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "荷兰语"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "荷蘭文"
           }
         }
       }
@@ -567,6 +873,23 @@
         }
       }
     },
+    "Failed to open Shortcuts app. Please make sure it's installed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开“快捷指令”App。请确认已安装。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法打開「捷徑」App。請確認已安裝。"
+          }
+        }
+      }
+    },
     "Failed to refresh: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -618,6 +941,23 @@
         }
       }
     },
+    "Formatting result..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在整理结果…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在整理結果⋯"
+          }
+        }
+      }
+    },
     "Gathering library…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -631,6 +971,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在收集資料庫…"
+          }
+        }
+      }
+    },
+    "Generating response..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在生成回复…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在產生回覆⋯"
           }
         }
       }
@@ -805,6 +1162,74 @@
         }
       }
     },
+    "Invalid or expired API key. Please check your API key in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API 密钥无效或已过期。请到“设置”检查你的 API 密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API 金鑰無效或已過期。請到「設定」檢查你的 API 金鑰。"
+          }
+        }
+      }
+    },
+    "Invalid request: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求无效：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要求無效：%@"
+          }
+        }
+      }
+    },
+    "Invalid response from AI provider." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 提供商返回了无效的响应。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 供應商傳回無效的回應。"
+          }
+        }
+      }
+    },
+    "Invalid shortcut URL." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷指令 URL 无效。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捷徑 URL 無效。"
+          }
+        }
+      }
+    },
     "Job failed: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -856,6 +1281,23 @@
         }
       }
     },
+    "LM Studio rejected the API token. Check Server Settings › Manage Tokens." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LM Studio 拒绝了 API 令牌。请检查 Server Settings › Manage Tokens。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LM Studio 拒絕了 API 權杖。請檢查 Server Settings › Manage Tokens。"
+          }
+        }
+      }
+    },
     "Lost the connection while playing \"%@\". Download it to listen offline." : {
       "localizations" : {
         "zh-Hans" : {
@@ -885,6 +1327,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "低"
+          }
+        }
+      }
+    },
+    "Match Podcast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匹配节目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比照節目"
+          }
+        }
+      }
+    },
+    "Match the podcast's language" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匹配节目的语言"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比照節目的語言"
           }
         }
       }
@@ -957,6 +1433,23 @@
         }
       }
     },
+    "Model not found. Please select a different model in Settings > AI Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到模型。请到“设置 > AI 设置”选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到模型。請到「設定 > AI 設定」選擇其他模型。"
+          }
+        }
+      }
+    },
     "Network error: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -987,6 +1480,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新單集"
+          }
+        }
+      }
+    },
+    "No API key configured. Please add your API key in Settings > AI Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未设置 API 密钥。请到“设置 > AI 设置”添加你的 API 密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未設定 API 金鑰。請到「設定 > AI 設定」加入你的 API 金鑰。"
           }
         }
       }
@@ -1042,6 +1552,23 @@
         }
       }
     },
+    "No model selected for %@. Open Settings > AI Settings and pick one — the list loads from the provider once your API key is in." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未选择 %@ 的模型。请到“设置 > AI 设置”选择一个；输入 API 密钥后，列表会从提供商载入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未選擇 %@ 的模型。請到「設定 > AI 設定」選擇一個；輸入 API 金鑰後，清單會從供應商載入。"
+          }
+        }
+      }
+    },
     "No podcast feed loaded from this address." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1054,6 +1581,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法從這個網址載入 Podcast。"
+          }
+        }
+      }
+    },
+    "No result received from the shortcut." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未收到快捷指令的结果。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未收到捷徑的結果。"
           }
         }
       }
@@ -1293,6 +1837,23 @@
         }
       }
     },
+    "Preparing..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "准备中…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "準備中⋯"
+          }
+        }
+      }
+    },
     "Quit DoDo" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1306,6 +1867,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "結束 DoDo"
+          }
+        }
+      }
+    },
+    "Rate limit exceeded. Please wait a moment and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已超过速率限制。请稍候再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已超過速率限制。請稍候再試。"
           }
         }
       }
@@ -1357,6 +1935,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "透過區域網路上的 yap HTTP 伺服器以 Apple Speech 轉錄。不需下載模型。"
+          }
+        }
+      }
+    },
+    "Resource not found. Please try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到资源。请再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到資源。請再試一次。"
           }
         }
       }
@@ -1429,6 +2024,23 @@
         }
       }
     },
+    "Running shortcut..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在运行快捷指令…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在執行捷徑⋯"
+          }
+        }
+      }
+    },
     "Save failed: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1459,6 +2071,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜尋失敗"
+          }
+        }
+      }
+    },
+    "Shortcut didn't write its result back. Add a 'Save Analysis Result' action at the end of your shortcut, or end with 'Copy to Clipboard'." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷指令没有写回结果。请在快捷指令结尾添加“Save Analysis Result”操作，或以“拷贝至剪贴板”结束。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捷徑沒有寫回結果。請在捷徑結尾加入「Save Analysis Result」動作，或以「拷貝到剪貼板」結束。"
+          }
+        }
+      }
+    },
+    "Shortcut failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷指令运行失败"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捷徑執行失敗"
+          }
+        }
+      }
+    },
+    "Shortcut failed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷指令运行失败：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捷徑執行失敗：%@"
+          }
+        }
+      }
+    },
+    "Shortcut returned no output. Add a 'Save Analysis Result' action at the end of your shortcut (recommended), or end with 'Copy to Clipboard'." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷指令没有返回任何输出。请在快捷指令结尾添加“Save Analysis Result”操作（推荐），或以“拷贝至剪贴板”结束。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捷徑沒有傳回任何輸出。請在捷徑結尾加入「Save Analysis Result」動作（建議），或以「拷貝到剪貼板」結束。"
+          }
+        }
+      }
+    },
+    "Shortcut took too long to respond. Please try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷指令响应时间过长。请再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捷徑回應時間過長。請再試一次。"
+          }
+        }
+      }
+    },
+    "Shortcut was cancelled." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷指令已取消。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捷徑已取消。"
           }
         }
       }
@@ -1700,6 +2414,23 @@
         }
       }
     },
+    "The model's reply wasn't valid JSON, so it's shown as plain text. This usually means the response was cut short — try Regenerate, or switch to a model with a larger output limit." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型的回复不是有效的 JSON，因此以纯文本显示。这通常表示回复被截断，请重新生成，或改用输出上限较大的模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型的回覆不是有效的 JSON，因此以純文字顯示。這通常表示回覆遭到截斷，請重新產生，或改用輸出上限較大的模型。"
+          }
+        }
+      }
+    },
     "The publisher removed this feed." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1712,6 +2443,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "發布者已移除這個 RSS 訂閱來源。"
+          }
+        }
+      }
+    },
+    "The reply couldn't be read, so the saved analysis was kept." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取回复，因此保留已储存的分析。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取回覆，因此保留已儲存的分析。"
+          }
+        }
+      }
+    },
+    "The reply wasn't in the expected format, so it's shown as received." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回复不是预期的格式，因此按原样显示。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回覆不是預期的格式，因此依原樣顯示。"
           }
         }
       }
@@ -1917,6 +2682,23 @@
         }
       }
     },
+    "Transcript too long. Try a shorter episode or use a model with larger context." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿太长。请改试较短的单集，或使用上下文较大的模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿太長。請改試較短的單集，或使用上下文較大的模型。"
+          }
+        }
+      }
+    },
     "Transcription produced no content" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1951,6 +2733,23 @@
         }
       }
     },
+    "Type any language you want responses in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入你希望回复使用的任何语言"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入你希望回覆使用的任何語言"
+          }
+        }
+      }
+    },
     "Unauthorized — check API key" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1981,6 +2780,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未知的錯誤"
+          }
+        }
+      }
+    },
+    "Use your device's language settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用设备的语言设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用裝置的語言設定"
           }
         }
       }
@@ -2995,24 +3811,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld%%"
-          }
-        }
-      }
-    },
-    "%lld%% complete" : {
-      "comment" : "A label showing the percentage of the analysis that has been completed. The argument is the percentage of completion, as a percentage.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已完成 %lld%%"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已完成 %lld%%"
           }
         }
       }
@@ -7326,24 +8124,6 @@
         }
       }
     },
-    "Copy Prompt for External LLM" : {
-      "comment" : "A button that copies a prompt for an external large language model.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "为外部 LLM 复制提示词"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "為外部 LLM 複製提示詞"
-          }
-        }
-      }
-    },
     "Copy RSS URL" : {
       "comment" : "A button that copies a podcast's RSS URL to the clipboard.",
       "isCommentAutoGenerated" : true,
@@ -7611,24 +8391,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "建立一個新的捷徑"
-          }
-        }
-      }
-    },
-    "Current Result" : {
-      "comment" : "A label displayed above the current analysis result.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当前结果"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目前結果"
           }
         }
       }
@@ -18807,24 +19569,6 @@
         }
       }
     },
-    "Sends think: false, so models with a thinking mode answer directly. No effect on models without one." : {
-      "comment" : "A description of the \"Disable Thinking\" setting.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "发送 think: false，让具备思考模式的模型直接回答。对没有思考模式的模型没有影响。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "傳送 think: false，讓具備思考模式的模型直接回答。對沒有思考模式的模型沒有影響。"
-          }
-        }
-      }
-    },
     "Sensitivity" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -24093,24 +24837,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "等待下載"
-          }
-        }
-      }
-    },
-    "Waiting for response..." : {
-      "comment" : "A placeholder text displayed when waiting for a response from the AI service.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "等待响应中…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "等待回應中…"
           }
         }
       }

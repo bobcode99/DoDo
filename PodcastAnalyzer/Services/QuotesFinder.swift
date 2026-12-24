@@ -10,8 +10,9 @@
 //    1. Normalize the quote and each segment (lowercase, strip punctuation,
 //       collapse whitespace) so paraphrased capitalisation / punctuation
 //       differences don't block a match.
-//    2. Look for a substring match in a concatenated normalized transcript,
-//       carrying a per-character map back to the originating segment.
+//    2. Look for a substring match in the transcript with all spaces removed
+//       (Chinese and Japanese have none, and a sentence runs across subtitle
+//       lines), carrying a per-character map back to the originating segment.
 //    3. If no substring match (the model paraphrased), fall back to
 //       token-overlap scoring across all segments and pick the highest.
 //
@@ -72,7 +73,7 @@ nonisolated struct QuotesFinder {
         let segments: [Segment]
         let concatenated: String
         /// For each character index in `concatenated`, the index in `segments`
-        /// that contributed it. -1 marks the separator between two segments.
+        /// that contributed it.
         let ownership: [Int]
         let segmentTokens: [Set<String>]
 
@@ -87,11 +88,9 @@ nonisolated struct QuotesFinder {
 
             for (idx, segment) in segments.enumerated() {
                 let normalized = Self.normalize(segment.text)
-                if !pieces.isEmpty {
-                    owner.append(-1) // separator
-                }
-                owner.append(contentsOf: Array(repeating: idx, count: normalized.count))
-                pieces.append(normalized)
+                let joined = Self.withoutSpaces(normalized)
+                owner.append(contentsOf: Array(repeating: idx, count: joined.count))
+                pieces.append(joined)
                 tokens.append(
                     Set(
                         normalized
@@ -102,7 +101,7 @@ nonisolated struct QuotesFinder {
                 )
             }
 
-            self.concatenated = pieces.joined(separator: " ")
+            self.concatenated = pieces.joined()
             self.ownership = owner
             self.segmentTokens = tokens
         }
@@ -113,16 +112,16 @@ nonisolated struct QuotesFinder {
 
             // Try progressively shorter prefixes — the model often shortens
             // or trims the quote. Anything under ~24 chars risks false hits.
+            let joined = Self.withoutSpaces(normalized)
             let prefixes = [60, 40, 24]
             for length in prefixes {
-                guard normalized.count >= length else { continue }
-                let needle = String(normalized.prefix(length))
-                if let segment = scanSubstring(needle) {
+                guard joined.count >= length else { continue }
+                if let segment = scanSubstring(String(joined.prefix(length))) {
                     return segment
                 }
             }
             // Whole-quote substring (in case quote ≤ 24 chars)
-            if normalized.count < 24, let segment = scanSubstring(normalized) {
+            if joined.count < 24, let segment = scanSubstring(joined) {
                 return segment
             }
 
@@ -133,15 +132,7 @@ nonisolated struct QuotesFinder {
             guard let range = concatenated.range(of: needle) else { return nil }
             let startCharIndex = concatenated.distance(from: concatenated.startIndex, to: range.lowerBound)
             guard startCharIndex < ownership.count else { return nil }
-            // Walk forward through separator characters until we find a real owner.
-            var idx = startCharIndex
-            while idx < ownership.count, ownership[idx] == -1 {
-                idx += 1
-            }
-            guard idx < ownership.count else { return nil }
-            let segmentIdx = ownership[idx]
-            guard segmentIdx >= 0, segmentIdx < segments.count else { return nil }
-            return segments[segmentIdx]
+            return segments[ownership[startCharIndex]]
         }
 
         private func tokenOverlapMatch(for normalizedQuote: String) -> Segment? {
@@ -167,6 +158,10 @@ nonisolated struct QuotesFinder {
             // Require at least two overlapping tokens to call it a match.
             guard let idx = bestIndex, bestScore >= 2 else { return nil }
             return segments[idx]
+        }
+
+        private static func withoutSpaces(_ normalized: String) -> String {
+            normalized.replacing(" ", with: "")
         }
 
         /// Lowercase, strip diacritics, replace non-alphanumeric with a space,

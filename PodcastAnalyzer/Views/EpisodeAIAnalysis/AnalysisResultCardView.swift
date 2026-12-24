@@ -2,8 +2,8 @@
 //  AnalysisResultCardView.swift
 //  PodcastAnalyzer
 //
-//  Renders a completed CloudAnalysisResult: structured sections, metadata,
-//  and share/regenerate/copy-prompt actions.
+//  Renders a completed CloudAnalysisResult: structured sections
+//  and metadata. Actions on it are in `AnalysisActionsMenu`.
 //
 
 import SwiftUI
@@ -11,7 +11,6 @@ import SwiftUI
 struct AnalysisResultCardView: View {
   let result: CloudAnalysisResult
   let viewModel: EpisodeDetailViewModel
-  let uiState: AIAnalysisUIState
 
   @Environment(\.openURL) private var openURL
 
@@ -62,43 +61,6 @@ struct AnalysisResultCardView: View {
         Text(Formatters.formatDate(result.timestamp, time: .shortened))
           .font(.caption)
           .foregroundStyle(.secondary)
-      }
-
-      // Share & Regenerate buttons
-      HStack {
-        if let parsed = result.parsedAnalysis {
-          Button(action: {
-            let text = parsed.formatAsShareableText(
-              episodeTitle: viewModel.episode.title,
-              podcastTitle: viewModel.podcastTitle
-            )
-            PlatformShareSheet.share(items: [text])
-          }) {
-            Label("Share", systemImage: "square.and.arrow.up")
-              .font(.caption)
-          }
-          .buttonStyle(.bordered)
-        }
-
-        Button(action: {
-          uiState.isRegenerating = true
-        }) {
-          Label("Regenerate", systemImage: "arrow.clockwise")
-            .font(.caption)
-        }
-        .buttonStyle(.bordered)
-
-        Spacer(minLength: 0)
-
-        if viewModel.hasTranscript {
-          Button {
-            uiState.showPromptPreview = true
-          } label: {
-            Label("Copy Prompt", systemImage: "doc.on.doc")
-              .font(.caption)
-          }
-          .buttonStyle(.bordered)
-        }
       }
     }
     .padding()

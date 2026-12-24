@@ -64,15 +64,30 @@ struct QuestionAnswerTabView: View {
         .clipShape(.rect(cornerRadius: 10))
         .opacity(viewModel.hasTranscript ? 1 : 0.55)
 
-        Button(action: submitQuestion) {
-          Label("Ask", systemImage: "paperplane.fill")
-            .labelStyle(.iconOnly)
-            .font(.title3)
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(.rect)
+        if viewModel.aiAnalysis.pendingQuestion == nil {
+          Button(action: submitQuestion) {
+            Label("Ask", systemImage: "paperplane.fill")
+              .labelStyle(.iconOnly)
+              .font(.title3)
+              .frame(minWidth: 44, minHeight: 44)
+              .contentShape(.rect)
+          }
+          .disabled(
+            uiState.questionInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !canAnalyze)
+        } else {
+          Button(action: viewModel.aiAnalysis.stopCloudQuestion) {
+            Label("Stop", systemImage: "stop.circle.fill")
+              .labelStyle(.iconOnly)
+              .font(.title3)
+              .frame(minWidth: 44, minHeight: 44)
+              .contentShape(.rect)
+          }
         }
-        .disabled(
-          uiState.questionInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !canAnalyze)
+      }
+      .onChange(of: viewModel.aiAnalysis.returnedQuestion, initial: true) { _, question in
+        if let question, uiState.questionInput.isEmpty {
+          uiState.questionInput = question
+        }
       }
       #if os(iOS)
       .submitLabel(.send)
@@ -107,9 +122,10 @@ struct QuestionAnswerTabView: View {
       }
 
       // Chat-style conversation: oldest at top, newest at bottom,
-      // followed by a typing indicator while a new answer is in flight.
+      // followed by the question in flight and a typing indicator.
       let conversation = viewModel.aiAnalysis.cloudAnalysisCache.questionAnswers
-      if !conversation.isEmpty || cloudQuestionIsAnalyzing {
+      let pending = viewModel.aiAnalysis.pendingQuestion
+      if !conversation.isEmpty || pending != nil {
         VStack(alignment: .leading, spacing: 12) {
           if !conversation.isEmpty {
             Text("Conversation")
@@ -121,7 +137,8 @@ struct QuestionAnswerTabView: View {
             aiAnswerBubble(qa)
           }
 
-          if cloudQuestionIsAnalyzing {
+          if let pending {
+            userQuestionBubble(pending)
             typingIndicatorBubble
           }
         }
@@ -134,15 +151,12 @@ struct QuestionAnswerTabView: View {
     }
   }
 
-  var cloudQuestionIsAnalyzing: Bool {
-    if case .analyzing = viewModel.aiAnalysis.cloudQuestionState { return true }
-    return false
-  }
-
   private func submitQuestion() {
     let trimmed = uiState.questionInput.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty, canAnalyze else { return }
     viewModel.aiAnalysis.askCloudQuestion(uiState.questionInput)
+    // Not accepted (one is in flight, or setup is missing): keep the text.
+    guard viewModel.aiAnalysis.pendingQuestion != nil else { return }
     uiState.questionInput = ""
     isQuestionFocused = false
   }

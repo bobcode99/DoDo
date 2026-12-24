@@ -138,19 +138,6 @@ struct QAEntry: Codable, Sendable {
             jsonParseWarning: jsonParseWarning
         )
     }
-
-    // Legacy initializer for backward compatibility with old data
-    init(question: String, answer: String, timestamp: Date) {
-        self.question = question
-        self.answer = answer
-        self.confidence = "unknown"
-        self.relatedTopics = nil
-        self.sources = nil
-        self.providerRawValue = CloudAIProvider.gemini.rawValue
-        self.model = "Unknown"
-        self.timestamp = timestamp
-        self.jsonParseWarning = nil
-    }
 }
 
 // MARK: - Q&A Highlight
