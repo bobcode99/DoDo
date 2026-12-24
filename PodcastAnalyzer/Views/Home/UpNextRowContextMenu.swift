@@ -17,6 +17,7 @@ struct UpNextRowContextMenu: View {
 
   var body: some View {
     let checker = EpisodeStatusChecker(episode: episode)
+    let isNowPlaying = AudioManager.shared.currentEpisode?.id == episode.id
     let isQueued = AudioManager.shared.queue.contains { $0.id == episode.id }
     EpisodeMenuActions(
       goToShow: {
@@ -54,11 +55,11 @@ struct UpNextRowContextMenu: View {
           audioURL: episode.episodeInfo.audioURL
         )
       },
-      onPlayNext: {
+      onPlayNext: isNowPlaying ? nil : {
         guard let playbackEpisode = PlaybackEpisode(episode) else { return }
         AudioManager.shared.playNext(playbackEpisode)
       },
-      onAddToQueue: {
+      onAddToQueue: isNowPlaying || isQueued ? nil : {
         guard let playbackEpisode = PlaybackEpisode(episode) else { return }
         AudioManager.shared.addToQueue(playbackEpisode)
       },
@@ -68,7 +69,8 @@ struct UpNextRowContextMenu: View {
           AudioManager.shared.removeFromQueue(playbackEpisode)
         }
         : nil,
-      onDismissSuggestion: { viewModel.dismissFromUpNext(episode) }
+      // A playing or queued episode stays in Up Next whatever was dismissed.
+      onDismissSuggestion: isNowPlaying || isQueued ? nil : { viewModel.dismissFromUpNext(episode) }
     )
   }
 }

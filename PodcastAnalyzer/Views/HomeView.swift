@@ -111,27 +111,7 @@ struct HomeScreen: View {
       .clipped()
     }
     .navigationDestination(for: UpNextListRoute.self) { _ in
-      // Bind to the live VM array (not the route's frozen snapshot) so
-      // dismiss / play / completion updates immediately reflect on this page.
-      UpNextListView(
-        episodes: viewModel.upNextEpisodes,
-        onToggleStar: { viewModel.toggleStar(for: $0) },
-        onTogglePlayed: { viewModel.togglePlayed(for: $0) },
-        onDownload: {
-          DownloadManager.shared.downloadEpisode(
-            episode: $0.episodeInfo,
-            podcastTitle: $0.podcastTitle,
-            language: $0.language
-          )
-        },
-        onDeleteDownload: {
-          DownloadManager.shared.deleteDownload(
-            episodeTitle: $0.episodeInfo.title,
-            podcastTitle: $0.podcastTitle
-          )
-        },
-        onDismiss: { viewModel.dismissFromUpNext($0) }
-      )
+      UpNextListView(viewModel: viewModel)
     }
     .navigationDestination(for: AppleRSSPodcast.self) { podcast in
       EpisodeListView(
