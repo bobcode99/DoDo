@@ -10,7 +10,7 @@ import SwiftData
 import SwiftUI
 
 struct MacLibraryLatestView: View {
-  @State private var viewModel = LibraryViewModel(modelContext: nil)
+  @State private var viewModel = LibraryViewModel()
   @Environment(\.modelContext) private var modelContext
   @State private var episodeModels: [String: EpisodeDownloadModel] = [:]
 
@@ -24,18 +24,18 @@ struct MacLibraryLatestView: View {
       modelContext: modelContext,
       episodeModels: $episodeModels,
       onChange: {
-        Task { await viewModel.refreshLatestEpisodes() }
+        Task { viewModel.refreshLatestEpisodes() }
       }
     )
     .navigationTitle("Latest Episodes")
     .onAppear {
       viewModel.setModelContext(modelContext)
       episodeModels = LibraryEpisodeActions.batchFetchEpisodeModels(from: modelContext)
-      Task { await viewModel.refreshLatestEpisodesIfNeeded() }
+      Task { viewModel.refreshLatestEpisodesIfNeeded() }
     }
     .task {
       for await _ in NotificationCenter.default.notifications(named: .podcastSyncCompleted) {
-        await viewModel.refreshLatestEpisodes()
+        viewModel.refreshLatestEpisodes()
       }
     }
   }

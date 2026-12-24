@@ -10,7 +10,7 @@ import SwiftData
 import SwiftUI
 
 struct MacLibraryPodcastsView: View {
-  @State private var viewModel = LibraryViewModel(modelContext: nil)
+  @State private var viewModel = LibraryViewModel()
   @Environment(\.modelContext) private var modelContext
   @State private var errorMessage: String?
 

@@ -7,7 +7,7 @@ import Testing
 @Suite(.serialized) struct LibraryViewModelTests {
   private let show = "Library Show \(UUID().uuidString)"
   private let container: ModelContainer
-  private let viewModel = LibraryViewModel(modelContext: nil)
+  private let viewModel = LibraryViewModel()
 
   private var context: ModelContext { container.mainContext }
 
@@ -40,12 +40,12 @@ import Testing
     let row = addRow("One", starred: true)
     try context.save()
     viewModel.setModelContext(context)
-    await viewModel.refreshSavedEpisodes()
+    viewModel.refreshSavedEpisodes()
     #expect(viewModel.savedEpisodes.map(\.isCompleted) == [false])
 
     row.isCompleted = true
     try context.save()
-    await viewModel.refreshSavedEpisodes()
+    viewModel.refreshSavedEpisodes()
     #expect(viewModel.savedEpisodes.map(\.isCompleted) == [true])
   }
 
@@ -54,17 +54,17 @@ import Testing
     let podcast = context.insertPodcast(feed(["One"]))
     try context.save()
     viewModel.setModelContext(context)
-    await viewModel.refreshLatestEpisodesIfNeeded()
+    viewModel.refreshLatestEpisodesIfNeeded()
     #expect(viewModel.latestEpisodes.map(\.episodeInfo.title) == ["One"])
 
     _ = try podcast.mergeFeed(feed(["Two", "One"]), preservedKeys: [])
     try context.save()
-    await viewModel.refreshLatestEpisodesIfNeeded()
+    viewModel.refreshLatestEpisodesIfNeeded()
     #expect(viewModel.latestEpisodes.map(\.episodeInfo.title) == ["Two", "One"])
 
     podcast.isSubscribed = false
     try context.save()
-    await viewModel.refreshLatestEpisodesIfNeeded()
+    viewModel.refreshLatestEpisodesIfNeeded()
     #expect(viewModel.latestEpisodes.isEmpty)
   }
 
@@ -107,5 +107,24 @@ import Testing
     let rows = try context.fetch(FetchDescriptor<EpisodeDownloadModel>())
     #expect(rows.map(\.episodeTitle) == ["One"])
     #expect(viewModel.downloadedEpisodes.map(\.episodeInfo.title) == ["One"])
+  }
+
+  @Test("Saved keeps an episode whose show is gone or whose feed dropped it")
+  func savedEpisodeOutlivesItsShow() async throws {
+    let podcast = context.insertPodcast(feed(["Listed"]))
+    _ = addRow("Listed", starred: true)
+    _ = addRow("Dropped", starred: true)
+    try context.save()
+    viewModel.setModelContext(context)
+    await viewModel.refreshDownloadedEpisodes()
+    viewModel.refreshSavedEpisodes()
+    #expect(Set(viewModel.savedEpisodes.map(\.episodeInfo.title)) == ["Listed", "Dropped"])
+    #expect(viewModel.savedEpisodes.allSatisfy { $0.imageURL == "https://example.com/a.jpg" })
+
+    context.deletePodcast(podcast)
+    try context.save()
+    viewModel.refreshData()
+    #expect(Set(viewModel.savedEpisodes.compactMap(\.episodeInfo.audioURL))
+      == ["https://example.com/Listed.mp3", "https://example.com/Dropped.mp3"])
   }
 }

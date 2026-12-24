@@ -10,7 +10,7 @@ import SwiftData
 import SwiftUI
 
 struct LibraryView: View {
-  @State private var viewModel = LibraryViewModel(modelContext: nil)
+  @State private var viewModel = LibraryViewModel()
   @State private var showTranscriptProgressSheet = false
   /// Episode picked in the transcript sheet, pushed once the sheet is gone.
   @State private var pendingTranscriptEpisode: TranscriptJobRoute?
@@ -41,11 +41,6 @@ struct LibraryView: View {
   /// The delayed work `onAppear` schedules after a pop-back. Cancelled on
   /// disappear so it can't reopen the `@Query` gate behind a pushed screen.
   @State private var popBackTask: Task<Void, Never>?
-  /// Built grid items keyed by podcast id, tagged with the `lastUpdated` stamp
-  /// they were derived from. Lets `applyPodcastsIfChanged` reuse items for
-  /// podcasts that haven't changed and decode the (expensive) `podcastInfo`
-  /// blob only for podcasts whose feed actually changed since the last build.
-  @State private var gridItemCache: [PodcastInfoModel.ID: CachedGridItem] = [:]
   @State private var errorMessage: String?
   /// Whether this tab is the screen on top. LibraryView is a NavigationStack
   /// root, so it stays subscribed to its `@Query` while EpisodeListView is
@@ -160,7 +155,7 @@ struct LibraryView: View {
         // quick out-and-back would otherwise refetch both sections twice.
         guard shouldRefreshSections else { return }
         lastAppearRefresh = .now
-        await viewModel.refreshSavedEpisodes()
+        viewModel.refreshSavedEpisodes()
         await viewModel.refreshDownloadedEpisodes()
       }
     }
@@ -265,30 +260,9 @@ struct LibraryView: View {
     guard currentSignature != lastProcessedSignature else { return }
     lastProcessedSignature = currentSignature
     podcastModelByID = Dictionary(uniqueKeysWithValues: podcasts.map { ($0.id, $0) })
-    Task { await viewModel.refreshLatestEpisodesIfNeeded() }
+    Task { viewModel.refreshLatestEpisodesIfNeeded() }
 
-    // Build grid items, reusing the cached item whenever a podcast's
-    // (id, lastUpdated) signature is unchanged. `PodcastGridItem(from:)` decodes
-    // the SwiftData `podcastInfo` Codable blob AND scans the full episode array
-    // for the latest pubDate — doing that for every podcast on the main thread,
-    // on every Library appearance / SwiftData write, was the source of the
-    // navigation hangs (Instruments: LibraryView.body up to ~280 ms/eval).
-    // Caching means we pay that cost only for podcasts that actually changed.
-    var rebuiltCache: [PodcastInfoModel.ID: CachedGridItem] = [:]
-    rebuiltCache.reserveCapacity(podcasts.count)
-    let items: [PodcastGridItem] = podcasts.map { model in
-      let stamp = CachedGridItem.Stamp(model)
-      if let cached = gridItemCache[model.id], cached.stamp == stamp {
-        rebuiltCache[model.id] = cached
-        return cached.item
-      }
-      let item = PodcastGridItem(from: model)
-      rebuiltCache[model.id] = CachedGridItem(stamp: stamp, item: item)
-      return item
-    }
-    gridItemCache = rebuiltCache
-
-    sortedPodcasts = ordered(items)
+    sortedPodcasts = ordered(podcasts.map(PodcastGridItem.init))
   }
 
   private func ordered(_ items: [PodcastGridItem]) -> [PodcastGridItem] {
@@ -333,29 +307,6 @@ enum LibraryShowSort: String, CaseIterable {
     case .title: "Title"
     }
   }
-}
-
-/// A `PodcastGridItem` tagged with the recency stamp it was built from, so
-/// `LibraryView` can reuse it across appearances without re-decoding the
-/// podcast's `podcastInfo` blob when nothing changed.
-private struct CachedGridItem {
-  /// All of these, not just `lastUpdated`: a refresh started from
-  /// EpisodeListView moves `latestEpisodeDate` on its own, and stamping only
-  /// on the sync timestamp served a stale cached cell for that show.
-  struct Stamp: Equatable {
-    let lastUpdated: Date
-    let latestEpisodeDate: Date?
-    let feedProblem: FeedProblem?
-
-    init(_ model: PodcastInfoModel) {
-      self.lastUpdated = model.lastUpdated
-      self.latestEpisodeDate = model.latestEpisodeDate
-      self.feedProblem = model.feedProblem
-    }
-  }
-
-  let stamp: Stamp
-  let item: PodcastGridItem
 }
 
 // MARK: - Isolated transcript toolbar badge

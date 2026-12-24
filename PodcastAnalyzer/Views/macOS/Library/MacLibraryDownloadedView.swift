@@ -10,7 +10,7 @@ import SwiftData
 import SwiftUI
 
 struct MacLibraryDownloadedView: View {
-  @State private var viewModel = LibraryViewModel(modelContext: nil)
+  @State private var viewModel = LibraryViewModel()
   @Environment(\.modelContext) private var modelContext
   @State private var episodeModels: [String: EpisodeDownloadModel] = [:]
 

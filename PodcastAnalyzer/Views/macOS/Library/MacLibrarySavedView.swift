@@ -10,7 +10,7 @@ import SwiftData
 import SwiftUI
 
 struct MacLibrarySavedView: View {
-  @State private var viewModel = LibraryViewModel(modelContext: nil)
+  @State private var viewModel = LibraryViewModel()
   @Environment(\.modelContext) private var modelContext
   @State private var episodeModels: [String: EpisodeDownloadModel] = [:]
 
@@ -24,7 +24,7 @@ struct MacLibrarySavedView: View {
       modelContext: modelContext,
       episodeModels: $episodeModels,
       onChange: {
-        Task { await viewModel.refreshSavedEpisodes() }
+        Task { viewModel.refreshSavedEpisodes() }
       }
     )
     .navigationTitle("Saved")
@@ -35,7 +35,7 @@ struct MacLibrarySavedView: View {
       // circuits it). Without an explicit refresh here, a star toggled in
       // EpisodeDetailView — including on episodes from unsubscribed podcasts —
       // wouldn't show up until the next app launch.
-      await viewModel.refreshSavedEpisodes()
+      viewModel.refreshSavedEpisodes()
     }
   }
 }

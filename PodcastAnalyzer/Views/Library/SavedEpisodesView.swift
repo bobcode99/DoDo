@@ -30,21 +30,21 @@ struct SavedEpisodesView: View {
             onToggleStar: {
               LibraryEpisodeActions.toggleStar(episode, episodeModels: &episodeModels, context: modelContext)
               refreshTask?.cancel()
-              refreshTask = Task { await viewModel.refreshSavedEpisodes() }
+              refreshTask = Task { viewModel.refreshSavedEpisodes() }
             },
             onDownload: { LibraryEpisodeActions.downloadEpisode(episode) },
             onDeleteRequested: { episodeToDelete = episode },
             onTogglePlayed: {
               LibraryEpisodeActions.togglePlayed(episode, episodeModels: &episodeModels, context: modelContext)
               refreshTask?.cancel()
-              refreshTask = Task { await viewModel.refreshSavedEpisodes() }
+              refreshTask = Task { viewModel.refreshSavedEpisodes() }
             }
           )
           .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
         }
         .listStyle(.plain)
         .refreshable {
-          await viewModel.refreshSavedEpisodes()
+          viewModel.refreshSavedEpisodes()
         }
       }
     }
@@ -62,7 +62,7 @@ struct SavedEpisodesView: View {
       // doesn't help here because NavigationStack preserves this view's
       // identity across the push, so the task never re-fires on pop-back.
       refreshTask?.cancel()
-      refreshTask = Task { await viewModel.refreshSavedEpisodes() }
+      refreshTask = Task { viewModel.refreshSavedEpisodes() }
     }
     .onDisappear {
       refreshTask?.cancel()
@@ -71,7 +71,7 @@ struct SavedEpisodesView: View {
       Button("Delete", role: .destructive) {
         LibraryEpisodeActions.deleteDownload(episode, episodeModels: episodeModels, context: modelContext)
         refreshTask?.cancel()
-        refreshTask = Task { await viewModel.refreshSavedEpisodes() }
+        refreshTask = Task { viewModel.refreshSavedEpisodes() }
       }
       Button("Cancel", role: .cancel) {}
     } message: { _ in

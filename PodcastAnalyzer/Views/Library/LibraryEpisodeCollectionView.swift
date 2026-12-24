@@ -93,6 +93,6 @@ struct LibraryEpisodeCollectionView: View {
   private func reload() async {
     viewModel.setModelContext(modelContext)
     episodeModels = LibraryEpisodeActions.batchFetchEpisodeModels(from: modelContext)
-    episodes = await viewModel.loadEpisodes(collection)
+    episodes = viewModel.loadEpisodes(collection)
   }
 }

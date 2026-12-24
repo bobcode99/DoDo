@@ -28,13 +28,13 @@ struct LatestEpisodesView: View {
             showArtwork: showEpisodeArtwork,
             onToggleStar: {
               LibraryEpisodeActions.toggleStar(episode, episodeModels: &episodeModels, context: modelContext, createIfMissing: true)
-              Task { await viewModel.refreshLatestEpisodes() }
+              Task { viewModel.refreshLatestEpisodes() }
             },
             onDownload: { LibraryEpisodeActions.downloadEpisode(episode) },
             onDeleteRequested: { episodeToDelete = episode },
             onTogglePlayed: {
               LibraryEpisodeActions.togglePlayed(episode, episodeModels: &episodeModels, context: modelContext, createIfMissing: true)
-              Task { await viewModel.refreshLatestEpisodes() }
+              Task { viewModel.refreshLatestEpisodes() }
             }
           )
           .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
@@ -53,18 +53,18 @@ struct LatestEpisodesView: View {
     .onAppear {
       viewModel.setModelContext(modelContext)
       episodeModels = LibraryEpisodeActions.batchFetchEpisodeModels(from: modelContext)
-      Task { await viewModel.refreshLatestEpisodesIfNeeded() }
+      Task { viewModel.refreshLatestEpisodesIfNeeded() }
     }
     .task {
       // LibraryView's own observer stops while this page covers it.
       for await _ in NotificationCenter.default.notifications(named: .podcastSyncCompleted) {
-        await viewModel.refreshLatestEpisodes()
+        viewModel.refreshLatestEpisodes()
       }
     }
     .confirmationDialog("Delete Download", item: $episodeToDelete, titleVisibility: .visible) { episode in
       Button("Delete", role: .destructive) {
         LibraryEpisodeActions.deleteDownload(episode, episodeModels: episodeModels, context: modelContext)
-        Task { await viewModel.refreshLatestEpisodes() }
+        Task { viewModel.refreshLatestEpisodes() }
       }
       Button("Cancel", role: .cancel) {}
     } message: { _ in

@@ -2,11 +2,8 @@
 //  LibraryViewModel.swift
 //  PodcastAnalyzer
 //
-//  ViewModel for Library tab - manages subscribed podcasts, saved, downloaded, and latest episodes
+//  ViewModel for Library tab - manages saved, downloaded, and latest episodes
 //
-// swiftlint:disable file_length
-// TODO: split disk reconciliation and the saved/downloaded/latest loaders into
-// their own files; until then this type and file exceed the size limits.
 
 import SwiftUI
 import Foundation
@@ -21,62 +18,16 @@ private let signpostLog = OSLog(subsystem: "com.podcast.analyzer", category: "Po
 
 @MainActor
 @Observable
-// swiftlint:disable:next type_body_length
 final class LibraryViewModel {
   var savedEpisodes: [LibraryEpisode] = []
   var downloadedEpisodes: [LibraryEpisode] = []
   var latestEpisodes: [LibraryEpisode] = []
+  /// True while `refreshAllPodcasts` checks the feeds.
   var isLoading = false
-  var error: String?
-
-  // Private DTO for background processing
-  private struct EpisodeDownloadData: Sendable {
-    let id: String
-    let isStarred: Bool
-    let localAudioPath: String?
-    let isCompleted: Bool
-    let lastPlaybackPosition: TimeInterval
-    let duration: TimeInterval
-  }
-
-  /// Sendable snapshot of all EpisodeDownloadModel fields needed for background LibraryEpisode construction.
-  private struct FullEpisodeSnapshot: Sendable {
-    let id: String
-    let podcastTitle: String
-    let episodeTitle: String
-    let audioURL: String?
-    let imageURL: String?
-    let pubDate: Date?
-    let localAudioPath: String?
-    let isStarred: Bool
-    let isCompleted: Bool
-    let lastPlaybackPosition: TimeInterval
-    let duration: TimeInterval
-
-    init(from model: EpisodeDownloadModel) {
-      self.id = model.id
-      self.podcastTitle = model.podcastTitle
-      self.episodeTitle = model.episodeTitle
-      self.audioURL = model.audioURL
-      self.imageURL = model.imageURL
-      self.pubDate = model.pubDate
-      self.localAudioPath = model.localAudioPath
-      self.isStarred = model.isStarred
-      self.isCompleted = model.isCompleted
-      self.lastPlaybackPosition = model.lastPlaybackPosition
-      self.duration = model.duration
-    }
-  }
-
-  // Simplified loading state
-  // We only track generally if background operations are happening,
-  // but we don't block the UI with specific flags for each section anymore.
-  // The UI should show whatever data is available.
-  var isRefreshing = false
 
   /// True once setModelContext has been called and the initial load has been kicked off.
   /// Views can use this to skip redundant refreshes on re-appearance.
-  var isLoaded: Bool { isAlreadyLoaded }
+  var isLoaded: Bool { modelContext != nil }
 
   // Search state for subpages
   var savedSearchText: String = ""
@@ -165,23 +116,14 @@ final class LibraryViewModel {
 
   // All podcasts (subscribed + browsed) for episode lookups
   private var allPodcasts: [PodcastInfoModel] = []
+  // Cache for O(1) lookups
+  private var podcastTitleMap: [String: PodcastInfoModel] = [:]
 
   /// Newest episode date of each followed show when Latest was last built.
   @ObservationIgnored private var latestBuiltFrom: [UUID: Date]?
 
-  // Flag to prevent redundant loads
-  private var isAlreadyLoaded = false
-
   // Flag to prevent redundant disk sync operations
-  private var hasSyncedDownloads = false
-
-  // Use Unit Separator (U+001F) as delimiter
-  private static let episodeKeyDelimiter = "\u{1F}"
-
-  nonisolated private static func hasLocalAudioFile(_ path: String?) -> Bool {
-    guard let path, !path.isEmpty else { return false }
-    return FileManager.default.fileExists(atPath: path)
-  }
+  @ObservationIgnored private var hasSyncedDownloads = false
 
   nonisolated private static func podcastDedupKey(for podcast: PodcastInfoModel) -> String {
     let rss = podcast.rssUrl.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -189,41 +131,13 @@ final class LibraryViewModel {
     return "title:\(podcast.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())"
   }
 
-  // Cache for O(1) lookups
-  private var podcastTitleMap: [String: PodcastInfoModel] = [:]
-
-  /// The stored shows behind `snapshots`, each holding only the episodes the
-  /// snapshots name: one small fetch per show instead of every catalog.
-  private func podcastInfoMap(for snapshots: [FullEpisodeSnapshot]) -> [String: PodcastInfo] {
-    Dictionary(grouping: snapshots, by: \.podcastTitle).reduce(into: [:]) { map, group in
-      guard let podcast = podcastTitleMap[group.key] else { return }
-      map[group.key] = podcast.podcastInfo(with: podcast.episodes(titled: Set(group.value.map(\.episodeTitle))))
-    }
-  }
-
-  @ObservationIgnored private var initTask: Task<Void, Never>?
-  /// The latest unstructured refresh, so a newer one can replace it.
-  @ObservationIgnored private var refreshTask: Task<Void, Never>?
-  /// Observes episodeDownloadCompleted notifications for optimistic UI updates.
-  @ObservationIgnored private var downloadCompletionTask: Task<Void, Never>?
-  /// Observes playbackPositionDidUpdate so list rows reflect current "X left"
-  /// without waiting for the user to back out and re-enter the tab.
-  @ObservationIgnored private var playbackPositionTask: Task<Void, Never>?
-
-  init(modelContext: ModelContext?) {
-    self.modelContext = modelContext
-    if modelContext != nil {
-      initTask = Task {
-        await loadAll()
-      }
-    }
+  init() {
     observeDownloadCompletions()
     observePlaybackPositionUpdates()
   }
 
   private func observePlaybackPositionUpdates() {
-    playbackPositionTask?.cancel()
-    playbackPositionTask = Task { [weak self] in
+    Task { [weak self] in
       for await notification in NotificationCenter.default.notifications(named: .playbackPositionDidUpdate) {
         guard let self else { return }
         guard let update = notification.userInfo?["update"] as? PlaybackPositionUpdate else {
@@ -235,7 +149,7 @@ final class LibraryViewModel {
   }
 
   private func applyPlaybackUpdate(_ update: PlaybackPositionUpdate) {
-    let id = "\(update.podcastTitle)\(Self.episodeKeyDelimiter)\(update.episodeTitle)"
+    let id = EpisodeKeyUtils.makeKey(podcastTitle: update.podcastTitle, episodeTitle: update.episodeTitle)
     // Mirror PlaybackStateCoordinator's completion threshold so the row's
     // replay icon appears as soon as SwiftData would flip it.
     let isCompleted = update.duration > 0 && (update.duration - update.position) < 30
@@ -280,130 +194,98 @@ final class LibraryViewModel {
   }
 
   private func observeDownloadCompletions() {
-    downloadCompletionTask = Task { [weak self] in
-      for await notification in NotificationCenter.default.notifications(named: .episodeDownloadCompleted) {
+    Task { [weak self] in
+      for await _ in NotificationCenter.default.notifications(named: .episodeDownloadCompleted) {
         guard let self else { return }
-        guard let episodeTitle = notification.userInfo?["episodeTitle"] as? String,
-              let podcastTitle = notification.userInfo?["podcastTitle"] as? String,
-              let localPath = notification.userInfo?["localPath"] as? String else { continue }
-        self.handleDownloadCompletion(
-          episodeTitle: episodeTitle,
-          podcastTitle: podcastTitle,
-          localPath: localPath
-        )
+        await self.refreshDownloadedEpisodes()
       }
     }
   }
 
-  private func handleDownloadCompletion(episodeTitle: String, podcastTitle: String, localPath: String) {
-    guard let context = modelContext else { return }
-
-    let episodeKey = "\(podcastTitle)\(Self.episodeKeyDelimiter)\(episodeTitle)"
-
-    // Check if model already exists
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
-      predicate: #Predicate { $0.id == episodeKey }
-    )
-
-    do {
-      let updatedModel: EpisodeDownloadModel
-      if let existingModel = try context.fetch(descriptor).first {
-        existingModel.localAudioPath = localPath
-        existingModel.downloadedDate = Date.now
-        if let attrs = try? FileManager.default.attributesOfItem(atPath: localPath),
-           let size = attrs[.size] as? Int64 {
-          existingModel.fileSize = size
-        }
-        try context.save()
-        updatedModel = existingModel
-      } else {
-        // Find the episode from allPodcasts using O(1) lookup
-        guard let podcast = podcastTitleMap[podcastTitle],
-              let episode = podcast.episode(titled: episodeTitle),
-              let audioURL = episode.audioURL else { return }
-
-        let model = EpisodeDownloadModel(
-          episodeTitle: episodeTitle,
-          podcastTitle: podcastTitle,
-          audioURL: audioURL,
-          localAudioPath: localPath,
-          downloadedDate: Date.now,
-          imageURL: episode.imageURL ?? podcast.imageURL,
-          pubDate: episode.pubDate
-        )
-        if let attrs = try? FileManager.default.attributesOfItem(atPath: localPath),
-           let size = attrs[.size] as? Int64 {
-          model.fileSize = size
-        }
-        context.insert(model)
-        try context.save()
-        updatedModel = model
-      }
-
-      // Optimistic update: immediately add to downloadedEpisodes so the episode
-      // appears in the list in the same render cycle as it leaves downloadingEpisodes.
-      // This prevents a visible flicker where the episode briefly seems to vanish.
-      let libraryEpisode = createLibraryEpisode(from: updatedModel)
-      if !downloadedEpisodes.contains(where: { $0.id == updatedModel.id }) {
-        downloadedEpisodes.insert(libraryEpisode, at: 0)
-      } else if let idx = downloadedEpisodes.firstIndex(where: { $0.id == updatedModel.id }) {
-        downloadedEpisodes[idx] = libraryEpisode
-      }
-
-      // Full async reload for proper sorting and deduplication.
-      refreshTask?.cancel()
-      refreshTask = Task { await loadDownloadedEpisodesQuick() }
-    } catch {
-      logger.error("Failed to update download model: \(error.localizedDescription, privacy: .public)")
-    }
-  }
-
+  /// Starts the first load. Later calls do nothing.
   func setModelContext(_ context: ModelContext) {
-    self.modelContext = context
-
-    // Prevent redundant reloading if data is already loaded
-    if isAlreadyLoaded {
-      return
-    }
-
-    // Start loading in parallel without blocking UI flags.
-    // Each section loads independently and updates its own state.
-    isRefreshing = true
-    isAlreadyLoaded = true
-
-    // Podcasts must complete before latest (dependency), then saved/downloaded run in parallel.
-    refreshTask = Task {
-      // Chain podcasts -> latest to ensure dependencies are met without polling.
-      await loadPodcastsSection()
-      async let savedTask: () = loadSavedSection()
-      async let downloadedTask: () = loadDownloadedSection()
-      async let latestTask: () = loadLatestSection()
-      _ = await (savedTask, downloadedTask, latestTask)
-      isRefreshing = false
+    guard modelContext == nil else { return }
+    modelContext = context
+    Task {
+      deduplicatePodcastModels()
+      refreshData()
+      await syncDownloadedFilesWithSwiftData()
+      loadDownloadedEpisodes()
     }
   }
 
-  /// Refresh all data sections - called from notification observers.
+  // MARK: - Refreshing
+
+  /// Reloads every list from the store.
   func refreshData() {
-    guard modelContext != nil else { return }
-    // Cancel any in-flight refresh before starting a new one.
-    refreshTask?.cancel()
-    refreshTask = Task {
-      await loadSavedSection()
-      await loadDownloadedSection()
-      await refreshLatestEpisodes()
+    #if DEBUG
+    let signpostID = OSSignpostID(log: signpostLog)
+    os_signpost(.begin, log: signpostLog, name: "LibraryViewModel.loadAll", signpostID: signpostID)
+    defer { os_signpost(.end, log: signpostLog, name: "LibraryViewModel.loadAll", signpostID: signpostID) }
+    #endif
+
+    loadAllPodcasts()
+    refreshSavedEpisodes()
+    loadDownloadedEpisodes()
+    loadLatestEpisodes()
+  }
+
+  func refreshSavedEpisodes() {
+    let rows = fetchRows(FetchDescriptor(
+      predicate: #Predicate { $0.isStarred == true },
+      sortBy: [SortDescriptor(\.pubDate, order: .reverse)]))
+    // Assign only on real change — an unconditional write invalidates every
+    // observer (Library body, link counts) even when nothing moved.
+    if let episodes = rows.map(libraryEpisodes), episodes != savedEpisodes {
+      savedEpisodes = episodes
     }
   }
 
-  // MARK: - Independent Section Loaders
-
-  /// Load podcasts section independently
-  private func loadPodcastsSection() async {
-    await deduplicatePodcastModels()
-    await loadAllPodcasts()
+  func refreshDownloadedEpisodes() async {
+    // Downloads can belong to shows browsed since the last load.
+    loadAllPodcasts()
+    await syncDownloadedFilesWithSwiftData()
+    loadDownloadedEpisodes()
   }
 
-  private func deduplicatePodcastModels() async {
+  func refreshLatestEpisodes() {
+    loadAllPodcasts()
+    loadLatestEpisodes()
+  }
+
+  /// For screens coming back into view: rebuilds Latest only when a show was
+  /// added, removed or published since the last build, because a build runs
+  /// one fetch per show.
+  func refreshLatestEpisodesIfNeeded() {
+    loadAllPodcasts()
+    guard Self.newestEpisodeDates(allPodcasts.filter(\.isSubscribed)) != latestBuiltFrom else { return }
+    loadLatestEpisodes()
+  }
+
+  /// Checks every feed through the background sync, so what a pull finds is
+  /// auto-downloaded and queued like any other new episode, and an unchanged
+  /// feed costs one 304.
+  func refreshAllPodcasts() async {
+    isLoading = true
+    let sync = BackgroundSyncManager.shared
+    if sync.isSyncing {
+      // One is already checking the same feeds.
+      while sync.isSyncing, !Task.isCancelled {
+        try? await Task.sleep(for: .milliseconds(200))
+      }
+    } else {
+      await sync.syncNow(notifies: false)
+    }
+
+    refreshData()
+
+    isLoading = false
+    logger.info("Finished refreshing all podcasts")
+  }
+
+  // MARK: - Shows
+
+  private func deduplicatePodcastModels() {
     guard let context = modelContext else { return }
 
     let descriptor = FetchDescriptor<PodcastInfoModel>(
@@ -439,98 +321,7 @@ final class LibraryViewModel {
     logger.warning("Removed \(duplicates.count) duplicate PodcastInfoModel entries")
   }
 
-  /// Load saved episodes section independently
-  private func loadSavedSection() async {
-    // Load immediately - EpisodeDownloadModel has all the data we need
-    await loadSavedEpisodes()
-  }
-
-  /// Load downloaded episodes section independently
-  private func loadDownloadedSection() async {
-    // Load downloaded episodes immediately from SwiftData (fast)
-    await loadDownloadedEpisodesQuick()
-
-    guard !hasSyncedDownloads else { return }
-
-    // Sync with disk in the background. Both methods are @MainActor but each
-    // performs its own off-main disk I/O via inner Task.detached blocks, so
-    // a plain Task here is correct — Task.detached would have only renamed
-    // the priority hint without moving any of the heavy work off MainActor.
-    Task { [weak self] in
-      await self?.syncDownloadedFilesWithSwiftData()
-      // Reload to pick up any newly synced episodes
-      await self?.loadDownloadedEpisodesQuick()
-    }
-  }
-
-  /// Load latest episodes section independently
-  private func loadLatestSection() async {
-    await loadLatestEpisodes()
-  }
-
-  /// Load all sections — shows cached data immediately, syncs disk in background
-  private func loadAll() async {
-    #if DEBUG
-    let signpostID = OSSignpostID(log: signpostLog)
-    os_signpost(.begin, log: signpostLog, name: "LibraryViewModel.loadAll", signpostID: signpostID)
-    #endif
-
-    isLoading = true
-
-    // First, load all podcasts (needed by other loaders)
-    await loadAllPodcasts()
-
-    // Then load the rest using async let for parallelism while staying on MainActor
-    // Use loadDownloadedSection (fast path) instead of loadDownloadedEpisodes (slow disk sync)
-    async let savedTask: () = loadSavedEpisodes()
-    async let downloadedTask: () = loadDownloadedSection()
-    async let latestTask: () = loadLatestEpisodes()
-    _ = await (savedTask, downloadedTask, latestTask)
-
-    isLoading = false
-
-    #if DEBUG
-    os_signpost(.end, log: signpostLog, name: "LibraryViewModel.loadAll", signpostID: signpostID)
-    #endif
-  }
-  // MARK: - Public Refresh Methods
-
-  func refreshSavedEpisodes() async {
-    // Non-blocking refresh
-    await loadSavedEpisodes()
-  }
-
-  func refreshDownloadedEpisodes() async {
-    // Downloaded podcasts can include browsed/unsubscribed shows. LibraryView's
-    // @Query only tracks subscribed podcasts, so refresh the full lookup here
-    // instead of relying on the subscribed snapshot to invalidate this map.
-    await loadAllPodcasts()
-
-    await syncDownloadedFilesWithSwiftData()
-    await loadDownloadedEpisodesQuick()
-  }
-
-  func refreshLatestEpisodes() async {
-    await loadAllPodcasts()
-    await loadLatestEpisodes()
-  }
-
-  /// For screens coming back into view: rebuilds Latest only when a show was
-  /// added, removed or published since the last build, because a build runs
-  /// one fetch per show.
-  func refreshLatestEpisodesIfNeeded() async {
-    await loadAllPodcasts()
-    guard Self.newestEpisodeDates(allPodcasts.filter(\.isSubscribed)) != latestBuiltFrom else { return }
-    await loadLatestEpisodes()
-  }
-
-  private static func newestEpisodeDates(_ shows: [PodcastInfoModel]) -> [UUID: Date] {
-    shows.reduce(into: [:]) { $0[$1.id] = $1.latestEpisodeDate ?? .distantPast }
-  }
-
-  // MARK: - Load All Podcasts (for episode lookups)
-
-  private func loadAllPodcasts() async {
+  private func loadAllPodcasts() {
     guard let context = modelContext else { return }
 
     // Load ALL podcasts (subscribed + browsed) for episode lookups
@@ -539,23 +330,21 @@ final class LibraryViewModel {
     )
 
     do {
-      let podcasts = try context.fetch(descriptor)
-
-      self.allPodcasts = podcasts
-      podcastTitleMap = Dictionary(podcasts.map { ($0.title, $0) }, uniquingKeysWith: { _, later in later })
-
-      logger.info("Loaded \(self.allPodcasts.count) total podcasts for episode lookups")
+      allPodcasts = try context.fetch(descriptor)
+      podcastTitleMap = Dictionary(allPodcasts.map { ($0.title, $0) }, uniquingKeysWith: { _, later in later })
     } catch {
       logger.error("Failed to load all podcasts: \(error.localizedDescription, privacy: .public)")
     }
   }
 
-  // MARK: - Episode Collections
+  private static func newestEpisodeDates(_ shows: [PodcastInfoModel]) -> [UUID: Date] {
+    shows.reduce(into: [:]) { $0[$1.id] = $1.latestEpisodeDate ?? .distantPast }
+  }
 
-  /// In Progress, History and Transcribed: one fetch of stored episode rows,
-  /// mapped off the main actor the same way Saved is.
-  func loadEpisodes(_ collection: LibraryEpisodeCollection) async -> [LibraryEpisode] {
-    guard let context = modelContext else { return [] }
+  // MARK: - Episode Lists
+
+  /// In Progress, History and Transcribed.
+  func loadEpisodes(_ collection: LibraryEpisodeCollection) -> [LibraryEpisode] {
     var descriptor: FetchDescriptor<EpisodeDownloadModel>
     switch collection {
     case .inProgress:
@@ -573,126 +362,112 @@ final class LibraryViewModel {
         predicate: #Predicate { ids.contains($0.id) },
         sortBy: [SortDescriptor(\.pubDate, order: .reverse)])
     }
-    let snapshots = ((try? context.fetch(descriptor)) ?? []).map { FullEpisodeSnapshot(from: $0) }
-    let infoMap = podcastInfoMap(for: snapshots)
-    let delimiter = Self.episodeKeyDelimiter
-    return await Task.detached(priority: .userInitiated) {
-      snapshots.map { Self.makeLibraryEpisode(from: $0, podcastInfoMap: infoMap, delimiter: delimiter) }
-    }.value
+    return fetchRows(descriptor).map(libraryEpisodes) ?? []
   }
 
-  // MARK: - Load Saved Episodes
-
-  private func loadSavedEpisodes() async {
-    guard let context = modelContext else { return }
-
-    // Predicate filters to only starred rows — avoids full table scan
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
-      predicate: #Predicate { $0.isStarred == true },
-      sortBy: [SortDescriptor(\.pubDate, order: .reverse)]
-    )
-
-    do {
-      let models = try context.fetch(descriptor)
-      // Extract Sendable snapshots on MainActor (ModelContext boundary)
-      let snapshots = models.map { FullEpisodeSnapshot(from: $0) }
-      let infoMap = podcastInfoMap(for: snapshots)
-      let delimiter = Self.episodeKeyDelimiter
-
-      // Dedup + map off the MainActor
-      let results = await Task.detached(priority: .userInitiated) { () -> [LibraryEpisode] in
-        var seenIds = Set<String>()
-        return snapshots.compactMap { snap in
-          guard seenIds.insert(snap.id).inserted else { return nil }
-          return Self.makeLibraryEpisode(from: snap, podcastInfoMap: infoMap, delimiter: delimiter)
-        }
-      }.value
-
-      // Assign only on real change — an unconditional write invalidates every
-      // observer (Library body, QuickAccess counts) even when nothing moved.
-      if results != self.savedEpisodes {
-        self.savedEpisodes = results
-      }
-      logger.info("Loaded \(self.savedEpisodes.count) saved episodes")
-    } catch {
-      logger.error("Failed to load saved episodes: \(error.localizedDescription, privacy: .public)")
-    }
-  }
-
-  // MARK: - Load Downloaded Episodes
-
-  /// Quick load from SwiftData without disk sync (for responsive UI)
-  private func loadDownloadedEpisodesQuick() async {
-    guard let context = modelContext else { return }
-
-    // Predicate filters to only rows with a local path — avoids full table scan
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
+  private func loadDownloadedEpisodes() {
+    let rows = fetchRows(FetchDescriptor(
       predicate: #Predicate { $0.localAudioPath != nil },
-      sortBy: [SortDescriptor(\.pubDate, order: .reverse)]
-    )
+      sortBy: [SortDescriptor(\.pubDate, order: .reverse)]))
+    guard let rows else { return }
+    let episodes = libraryEpisodes(rows.filter(\.hasLocalAudioFile))
+    if episodes != downloadedEpisodes { downloadedEpisodes = episodes }
+  }
 
+  /// The newest 50 of each followed show's first five episodes.
+  private func loadLatestEpisodes() {
+    let shows = allPodcasts.filter(\.isSubscribed)
+    let newest = shows
+      .flatMap { show in show.latestEpisodes(5).map { (show: show, info: $0) } }
+      .sorted { ($0.info.pubDate ?? .distantPast) > ($1.info.pubDate ?? .distantPast) }
+      .prefix(50)
+    let ids = newest.map { EpisodeKeyUtils.makeKey(podcastTitle: $0.show.title, episodeTitle: $0.info.title) }
+    guard let rows = fetchRows(FetchDescriptor(predicate: #Predicate { ids.contains($0.id) })) else { return }
+    let rowsByID = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
+
+    let episodes = zip(ids, newest).map { id, episode in
+      Self.libraryEpisode(id: id, info: episode.info, podcastTitle: episode.show.title, show: episode.show, row: rowsByID[id])
+    }
+    latestBuiltFrom = Self.newestEpisodeDates(shows)
+    if episodes != latestEpisodes { latestEpisodes = episodes }
+    updateAutoPlayCandidates()
+  }
+
+  /// Nil when the store couldn't be read, so a failed read doesn't empty a list.
+  private func fetchRows(_ descriptor: FetchDescriptor<EpisodeDownloadModel>) -> [EpisodeDownloadModel]? {
     do {
-      let models = try context.fetch(descriptor)
-      // Extract Sendable snapshots on MainActor (ModelContext boundary)
-      let snapshots = models.map { FullEpisodeSnapshot(from: $0) }
-      let infoMap = podcastInfoMap(for: snapshots)
-      let delimiter = Self.episodeKeyDelimiter
-
-      // Dedup + map off the MainActor
-      let results = await Task.detached(priority: .userInitiated) { () -> [LibraryEpisode] in
-        var seenIds = Set<String>()
-        return snapshots.compactMap { snap in
-          guard Self.hasLocalAudioFile(snap.localAudioPath) else { return nil }
-          guard seenIds.insert(snap.id).inserted else { return nil }
-          return Self.makeLibraryEpisode(from: snap, podcastInfoMap: infoMap, delimiter: delimiter)
-        }
-      }.value
-
-      // Assign only on real change — an unconditional write invalidates every
-      // observer (Library body, QuickAccess counts) even when nothing moved.
-      if results != self.downloadedEpisodes {
-        self.downloadedEpisodes = results
-      }
-      logger.info("Quick loaded \(self.downloadedEpisodes.count) downloaded episodes")
+      return try modelContext?.fetch(descriptor)
     } catch {
-      logger.error("Download fetch failed: \(error, privacy: .public)")
+      logger.error("Episode fetch failed: \(error, privacy: .public)")
+      return nil
     }
   }
 
-  /// Full load with disk sync (for refresh operations)
-  private func loadDownloadedEpisodes() async {
-    guard let context = modelContext else { return }
+  /// List entries for stored rows, each id once, with the feed's details where
+  /// the show still has the episode: one small fetch per show instead of every
+  /// catalog. An episode whose show was removed, or whose feed dropped it, is
+  /// listed from its row alone.
+  private func libraryEpisodes(_ rows: [EpisodeDownloadModel]) -> [LibraryEpisode] {
+    var infoByTitle: [String: [String: PodcastEpisodeInfo]] = [:]
+    for (podcastTitle, rows) in Dictionary(grouping: rows, by: \.podcastTitle) {
+      guard let show = podcastTitleMap[podcastTitle] else { continue }
+      let episodes = show.episodes(titled: Set(rows.map(\.episodeTitle)))
+      infoByTitle[podcastTitle] = Dictionary(episodes.map { ($0.title, $0) }, uniquingKeysWith: { newest, _ in newest })
+    }
 
-    // First, sync SwiftData with actual files on disk
-    // This handles cases where downloads completed while no observer was listening
-    await syncDownloadedFilesWithSwiftData()
-
-    // Fetch ALL EpisodeDownloadModel and filter in memory
-    // This avoids potential SwiftData predicate issues with Unicode strings
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
-      sortBy: [SortDescriptor(\.pubDate, order: .reverse)]
-    )
-
-    do {
-      let allModels = try context.fetch(descriptor)
-      logger.info("Fetched \(allModels.count) total EpisodeDownloadModel entries")
-
-      // Filter for downloaded episodes in memory (localAudioPath is not nil and not empty)
-      let downloadedModels = allModels.filter { model in
-        return model.hasLocalAudioFile
-      }
-      logger.info("Found \(downloadedModels.count) models with localAudioPath")
-
-      // Map to LibraryEpisode - always succeeds due to fallback
-      let results = downloadedModels.map { model in
-        self.createLibraryEpisode(from: model)
-      }
-      self.downloadedEpisodes = results
-      logger.info("Loaded \(self.downloadedEpisodes.count) downloaded episodes")
-    } catch {
-      logger.error("Download fetch failed: \(error, privacy: .public)")
+    var seenIDs = Set<String>()
+    return rows.filter { seenIDs.insert($0.id).inserted }.map { row in
+      Self.libraryEpisode(
+        id: row.id,
+        info: infoByTitle[row.podcastTitle]?[row.episodeTitle] ?? PodcastEpisodeInfo(
+          title: row.episodeTitle,
+          pubDate: row.pubDate,
+          audioURL: row.audioURL,
+          imageURL: row.imageURL,
+          duration: row.duration > 0 ? Int(row.duration) : nil
+        ),
+        podcastTitle: row.podcastTitle,
+        show: podcastTitleMap[row.podcastTitle],
+        row: row
+      )
     }
   }
+
+  private static func libraryEpisode(
+    id: String, info: PodcastEpisodeInfo, podcastTitle: String, show: PodcastInfoModel?, row: EpisodeDownloadModel?
+  ) -> LibraryEpisode {
+    LibraryEpisode(
+      id: id,
+      podcastTitle: podcastTitle,
+      imageURL: info.imageURL ?? show?.imageURL,
+      language: show?.feedLanguage ?? "",
+      episodeInfo: info,
+      isStarred: row?.isStarred ?? false,
+      isDownloaded: row?.hasLocalAudioFile ?? false,
+      isCompleted: row?.isCompleted ?? false,
+      lastPlaybackPosition: row?.lastPlaybackPosition ?? 0,
+      savedDuration: row?.duration ?? 0
+    )
+  }
+
+  /// Update the audio manager's auto-play candidates with unplayed episodes.
+  /// Sorted: in-progress first (by saved position desc), then newest by pubDate.
+  /// HomeViewModel will replace this list with the fully-scored Up Next order
+  /// once the Home tab loads; this acts as a sensible fallback.
+  private func updateAutoPlayCandidates() {
+    let unplayedEpisodes = latestEpisodes
+      .filter { !$0.isCompleted }
+      .sorted { lhs, rhs in
+        let aInProgress = lhs.lastPlaybackPosition > 60
+        let bInProgress = rhs.lastPlaybackPosition > 60
+        if aInProgress != bInProgress { return aInProgress }
+        if aInProgress && bInProgress { return lhs.lastPlaybackPosition > rhs.lastPlaybackPosition }
+        return (lhs.episodeInfo.pubDate ?? .distantPast) > (rhs.episodeInfo.pubDate ?? .distantPast)
+      }
+    AudioManager.shared.updateAutoPlayCandidates(unplayedEpisodes.compactMap { PlaybackEpisode($0) })
+  }
+
+  // MARK: - Downloads on Disk
 
   /// Lowercased basename → full path for every file in the audio directory,
   /// read off the main actor.
@@ -746,14 +521,7 @@ final class LibraryViewModel {
     hasSyncedDownloads = true
 
     // 1. Fetch every download row.
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>()
-    let allModels: [EpisodeDownloadModel]
-    do {
-      allModels = try context.fetch(descriptor)
-    } catch {
-      logger.error("Failed to fetch models for sync: \(error, privacy: .public)")
-      return
-    }
+    guard let allModels = fetchRows(FetchDescriptor()) else { return }
 
     // 1b. De-duplicate rows that share an id.
     let modelsById = Dictionary(allModels.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
@@ -818,7 +586,7 @@ final class LibraryViewModel {
 
       for (basename, fullPath) in orphans {
         guard let (info, episode) = episodesByBasename[basename] else { continue }
-        let modelKey = "\(info.title)\(Self.episodeKeyDelimiter)\(episode.title)"
+        let modelKey = EpisodeKeyUtils.makeKey(podcastTitle: info.title, episodeTitle: episode.title)
         guard modelsById[modelKey] == nil, let audioURL = episode.audioURL else { continue }
         let newModel = EpisodeDownloadModel(
           episodeTitle: episode.title,
@@ -838,330 +606,5 @@ final class LibraryViewModel {
       context.saveOrLog()
       logger.info("Sync: updated \(pathChanges) paths, discovered \(discoveredCount) new models")
     }
-  }
-
-  /// Construct a LibraryEpisode from a Sendable snapshot; safe to call from any isolation context.
-  nonisolated private static func makeLibraryEpisode(
-    from snap: FullEpisodeSnapshot,
-    podcastInfoMap: [String: PodcastInfo],
-    delimiter: String
-  ) -> LibraryEpisode {
-    // Try to enrich with live podcast info
-    if let delimiterRange = snap.id.range(of: delimiter) {
-      let podcastTitle = String(snap.id[..<delimiterRange.lowerBound])
-      let episodeTitle = String(snap.id[delimiterRange.upperBound...])
-      if podcastTitle == snap.podcastTitle && episodeTitle == snap.episodeTitle,
-         let podcast = podcastInfoMap[podcastTitle],
-         let episode = podcast.episodes.first(where: { $0.title == episodeTitle }) {
-        return LibraryEpisode(
-          id: snap.id,
-          podcastTitle: podcastTitle,
-          imageURL: episode.imageURL ?? podcast.imageURL,
-          language: podcast.language,
-          episodeInfo: episode,
-          isStarred: snap.isStarred,
-          isDownloaded: Self.hasLocalAudioFile(snap.localAudioPath),
-          isCompleted: snap.isCompleted,
-          lastPlaybackPosition: snap.lastPlaybackPosition,
-          savedDuration: snap.duration
-        )
-      }
-    }
-    // Fallback: build from stored data (handles unsubscribed podcasts, special characters, etc.)
-    let durationSeconds: Int? = snap.duration > 0 ? Int(snap.duration) : nil
-    let episodeInfo = PodcastEpisodeInfo(
-      title: snap.episodeTitle,
-      podcastEpisodeDescription: nil,
-      pubDate: snap.pubDate,
-      audioURL: snap.audioURL,
-      imageURL: snap.imageURL,
-      duration: durationSeconds,
-      guid: nil
-    )
-    return LibraryEpisode(
-      id: snap.id,
-      podcastTitle: snap.podcastTitle,
-      imageURL: snap.imageURL,
-      language: "",
-      episodeInfo: episodeInfo,
-      isStarred: snap.isStarred,
-      isDownloaded: Self.hasLocalAudioFile(snap.localAudioPath),
-      isCompleted: snap.isCompleted,
-      lastPlaybackPosition: snap.lastPlaybackPosition,
-      savedDuration: snap.duration
-    )
-  }
-
-  // MARK: - Load Latest Episodes
-
-  private func loadLatestEpisodes() async {
-    guard let context = modelContext else { return }
-    let shows = allPodcasts.filter(\.isSubscribed)
-    latestBuiltFrom = Self.newestEpisodeDates(shows)
-
-    // 1. Gather all necessary data on MainActor (where ModelContext lives)
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>()
-    let episodeDataDict: [String: EpisodeDownloadData]
-    do {
-      let allModels = try context.fetch(descriptor)
-      // Map to Sendable DTOs
-      let keyValues = allModels.map { model in
-        (model.id, EpisodeDownloadData(
-          id: model.id,
-          isStarred: model.isStarred,
-          localAudioPath: model.localAudioPath,
-          isCompleted: model.isCompleted,
-          lastPlaybackPosition: model.lastPlaybackPosition,
-          duration: model.duration
-        ))
-      }
-      episodeDataDict = Dictionary(keyValues, uniquingKeysWith: { _, latest in latest })
-    } catch {
-      logger.error("Failed to fetch episode models: \(error, privacy: .public)")
-      return
-    }
-
-    let podcasts = shows.map { $0.podcastInfo(with: $0.latestEpisodes(5)) }
-
-    // 2. Perform heavy processing in background
-    let delimiter = Self.episodeKeyDelimiter
-
-    let sortedEpisodes = await Task.detached(priority: .userInitiated) { () -> [LibraryEpisode] in
-      var allEpisodes: [LibraryEpisode] = []
-
-      for podcastInfo in podcasts {
-        // Get latest 5 episodes from each podcast
-        for episode in podcastInfo.episodes {
-          let episodeKey = "\(podcastInfo.title)\(delimiter)\(episode.title)"
-          let data = episodeDataDict[episodeKey]
-
-          allEpisodes.append(LibraryEpisode(
-            id: episodeKey,
-            podcastTitle: podcastInfo.title,
-            imageURL: episode.imageURL ?? podcastInfo.imageURL,
-            language: podcastInfo.language,
-            episodeInfo: episode,
-            isStarred: data?.isStarred ?? false,
-            isDownloaded: Self.hasLocalAudioFile(data?.localAudioPath),
-            isCompleted: data?.isCompleted ?? false,
-            lastPlaybackPosition: data?.lastPlaybackPosition ?? 0,
-            savedDuration: data?.duration ?? 0
-          ))
-        }
-      }
-
-      // Sort by date and take latest 50
-      return allEpisodes
-        .sorted { ($0.episodeInfo.pubDate ?? .distantPast) > ($1.episodeInfo.pubDate ?? .distantPast) }
-        .prefix(50)
-        .map { $0 } // Convert SubSequence back to Array
-    }.value
-
-    // 3. Update UI on MainActor
-    self.latestEpisodes = sortedEpisodes
-    logger.info("Loaded \(self.latestEpisodes.count) latest episodes (background processed)")
-
-    // Update auto-play candidates
-    updateAutoPlayCandidates()
-  }
-
-  /// Update the audio manager's auto-play candidates with unplayed episodes.
-  /// Sorted: in-progress first (by saved position desc), then newest by pubDate.
-  /// HomeViewModel will replace this list with the fully-scored Up Next order
-  /// once the Home tab loads; this acts as a sensible fallback.
-  private func updateAutoPlayCandidates() {
-    let unplayedEpisodes = latestEpisodes
-      .filter { !$0.isCompleted }
-      .sorted { lhs, rhs in
-        let aInProgress = lhs.lastPlaybackPosition > 60
-        let bInProgress = rhs.lastPlaybackPosition > 60
-        if aInProgress != bInProgress { return aInProgress }
-        if aInProgress && bInProgress { return lhs.lastPlaybackPosition > rhs.lastPlaybackPosition }
-        return (lhs.episodeInfo.pubDate ?? .distantPast) > (rhs.episodeInfo.pubDate ?? .distantPast)
-      }
-    let playbackEpisodes = unplayedEpisodes.compactMap { episode -> PlaybackEpisode? in
-      guard let audioURL = episode.episodeInfo.audioURL else { return nil }
-      return PlaybackEpisode(
-        id: episode.id,
-        title: episode.episodeInfo.title,
-        podcastTitle: episode.podcastTitle,
-        audioURL: audioURL,
-        imageURL: episode.imageURL,
-        episodeDescription: episode.episodeInfo.podcastEpisodeDescription,
-        pubDate: episode.episodeInfo.pubDate,
-        duration: episode.episodeInfo.duration,
-        guid: episode.episodeInfo.guid
-      )
-    }
-    AudioManager.shared.updateAutoPlayCandidates(playbackEpisodes)
-    logger.info("Updated auto-play candidates with \(playbackEpisodes.count) unplayed episodes")
-  }
-
-  // MARK: - Helper Methods
-
-  /// Create a LibraryEpisode from EpisodeDownloadModel - always succeeds using stored data
-  private func createLibraryEpisode(from model: EpisodeDownloadModel) -> LibraryEpisode {
-    // Try to find full episode info from podcasts first
-    if let (podcastTitle, episodeTitle) = parseEpisodeKey(model.id) {
-      // Verify parsed titles match stored titles (catches mis-parsing due to | in episode titles)
-      if podcastTitle == model.podcastTitle && episodeTitle == model.episodeTitle {
-        // Try to find full podcast info for richer data using O(1) lookup.
-        if let podcast = podcastTitleMap[podcastTitle] {
-          if let episode = podcast.episode(titled: episodeTitle) {
-            return LibraryEpisode(
-              id: model.id,
-              podcastTitle: podcastTitle,
-              imageURL: episode.imageURL ?? podcast.imageURL,
-              language: podcast.feedLanguage,
-              episodeInfo: episode,
-              isStarred: model.isStarred,
-              isDownloaded: Self.hasLocalAudioFile(model.localAudioPath),
-              isCompleted: model.isCompleted,
-              lastPlaybackPosition: model.lastPlaybackPosition,
-              savedDuration: model.duration
-            )
-          }
-        }
-      }
-    }
-
-    // Fallback: use the stored data from EpisodeDownloadModel directly
-    // This handles episodes with special characters, unsubscribed podcasts, etc.
-    let durationSeconds: Int? = model.duration > 0 ? Int(model.duration) : nil
-    let episodeInfo = PodcastEpisodeInfo(
-      title: model.episodeTitle,
-      podcastEpisodeDescription: nil,
-      pubDate: model.pubDate,
-      audioURL: model.audioURL,
-      imageURL: model.imageURL,
-      duration: durationSeconds,
-      guid: nil
-    )
-
-    return LibraryEpisode(
-      id: model.id,
-      podcastTitle: model.podcastTitle,
-      imageURL: model.imageURL,
-      language: "",
-      episodeInfo: episodeInfo,
-      isStarred: model.isStarred,
-      isDownloaded: Self.hasLocalAudioFile(model.localAudioPath),
-      isCompleted: model.isCompleted,
-      lastPlaybackPosition: model.lastPlaybackPosition,
-      savedDuration: model.duration
-    )
-  }
-
-  /// Parse episode key, supporting both new format (Unit Separator) and old format (|) for backward compatibility
-  private func parseEpisodeKey(_ episodeKey: String) -> (podcastTitle: String, episodeTitle: String)? {
-    // Try new format first (Unit Separator)
-    if let delimiterIndex = episodeKey.range(of: Self.episodeKeyDelimiter) {
-      let podcastTitle = String(episodeKey[..<delimiterIndex.lowerBound])
-      let episodeTitle = String(episodeKey[delimiterIndex.upperBound...])
-      return (podcastTitle, episodeTitle)
-    }
-
-    // Fall back to old format (|) for backward compatibility
-    if let lastPipeIndex = episodeKey.lastIndex(of: "|") {
-      let podcastTitle = String(episodeKey[..<lastPipeIndex])
-      let episodeTitle = String(episodeKey[episodeKey.index(after: lastPipeIndex)...])
-      return (podcastTitle, episodeTitle)
-    }
-
-    return nil
-  }
-
-  private func findEpisodeInfo(for model: EpisodeDownloadModel) -> LibraryEpisode? {
-    // Parse the episode key to get podcast title and episode title
-    guard let (podcastTitle, episodeTitle) = parseEpisodeKey(model.id) else {
-      logger.warning("Failed to parse episode key: \(model.id)")
-      // Fallback: use the stored data from EpisodeDownloadModel
-      return createFallbackLibraryEpisode(from: model)
-    }
-
-    // Find the podcast using O(1) lookup
-    if let podcast = podcastTitleMap[podcastTitle] {
-      if let episode = podcast.episode(titled: episodeTitle) {
-        // Found the full episode info
-        return LibraryEpisode(
-          id: model.id,
-          podcastTitle: podcastTitle,
-          imageURL: episode.imageURL ?? podcast.imageURL,
-          language: podcast.feedLanguage,
-          episodeInfo: episode,
-          isStarred: model.isStarred,
-          isDownloaded: Self.hasLocalAudioFile(model.localAudioPath),
-          isCompleted: model.isCompleted,
-          lastPlaybackPosition: model.lastPlaybackPosition,
-          savedDuration: model.duration
-        )
-      }
-    }
-
-    // Fallback: use the stored data from EpisodeDownloadModel
-    // This handles cases where the podcast was unsubscribed or episode removed from RSS
-    return createFallbackLibraryEpisode(from: model)
-  }
-
-  /// Create a LibraryEpisode from EpisodeDownloadModel's stored data when the podcast isn't in the database
-  private func createFallbackLibraryEpisode(from model: EpisodeDownloadModel) -> LibraryEpisode {
-    // Create a minimal PodcastEpisodeInfo from the stored data
-    let durationSeconds: Int? = model.duration > 0 ? Int(model.duration) : nil
-    let episodeInfo = PodcastEpisodeInfo(
-      title: model.episodeTitle,
-      podcastEpisodeDescription: nil,
-      pubDate: model.pubDate,
-      audioURL: model.audioURL,
-      imageURL: model.imageURL,
-      duration: durationSeconds,
-      guid: nil
-    )
-
-    return LibraryEpisode(
-      id: model.id,
-      podcastTitle: model.podcastTitle,
-      imageURL: model.imageURL,
-      language: "en",  // Default language when unknown
-      episodeInfo: episodeInfo,
-      isStarred: model.isStarred,
-      isDownloaded: Self.hasLocalAudioFile(model.localAudioPath),
-      isCompleted: model.isCompleted,
-      lastPlaybackPosition: model.lastPlaybackPosition,
-      savedDuration: model.duration
-    )
-  }
-
-  private func getEpisodeModel(for key: String) -> EpisodeDownloadModel? {
-    guard let context = modelContext else { return nil }
-
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
-      predicate: #Predicate { $0.id == key }
-    )
-
-    return try? context.fetch(descriptor).first
-  }
-
-  // MARK: - Refresh All Podcasts
-
-  /// Checks every feed through the background sync, so what a pull finds is
-  /// auto-downloaded and queued like any other new episode, and an unchanged
-  /// feed costs one 304.
-  func refreshAllPodcasts() async {
-    isLoading = true
-    let sync = BackgroundSyncManager.shared
-    if sync.isSyncing {
-      // One is already checking the same feeds.
-      while sync.isSyncing, !Task.isCancelled {
-        try? await Task.sleep(for: .milliseconds(200))
-      }
-    } else {
-      await sync.syncNow(notifies: false)
-    }
-
-    // Reload all data
-    await loadAll()
-
-    isLoading = false
-    logger.info("Finished refreshing all podcasts")
   }
 }
