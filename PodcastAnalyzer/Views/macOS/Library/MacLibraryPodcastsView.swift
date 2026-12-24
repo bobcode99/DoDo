@@ -64,9 +64,6 @@ struct MacLibraryPodcastsView: View {
       viewModel.setModelContext(modelContext)
       viewModel.setPodcasts(subscribedPodcasts)
     }
-    .onDisappear {
-      viewModel.cleanup()
-    }
     .onChange(of: subscribedPodcasts) { _, newPodcasts in
       viewModel.setPodcasts(newPodcasts)
     }

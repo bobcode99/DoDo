@@ -9,13 +9,6 @@
 import Foundation
 
 struct LibraryEpisode: Identifiable, Hashable {
-  static func == (lhs: LibraryEpisode, rhs: LibraryEpisode) -> Bool {
-    lhs.id == rhs.id
-  }
-  func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
-
   let id: String
   let podcastTitle: String
   let imageURL: String?

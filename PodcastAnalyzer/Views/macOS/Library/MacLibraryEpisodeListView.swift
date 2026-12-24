@@ -12,17 +12,18 @@ import SwiftUI
 
 struct MacLibraryEpisodeListView: View {
   let episodes: [LibraryEpisode]
-  let podcastInfoModelList: [PodcastInfoModel]
   let emptyTitle: LocalizedStringResource
   let emptySystemImage: String
   let emptyDescription: LocalizedStringResource
   let createIfMissing: Bool
   let modelContext: ModelContext
   @Binding var episodeModels: [String: EpisodeDownloadModel]
-  /// Extra hook run after a star toggle (e.g. Saved re-filters its list by star state).
-  var onToggleStar: (() -> Void)?
-  /// Extra hook run after played-toggle / delete (view-model-specific rebind, if needed).
-  var onEpisodeMutated: (() -> Void)?
+  /// Reloads `episodes` after an action.
+  let onChange: () -> Void
+
+  /// Every stored show, for "Go to Show": a saved or downloaded episode may
+  /// belong to one you don't follow.
+  @Query private var podcasts: [PodcastInfoModel]
 
   var body: some View {
     Group {
@@ -36,9 +37,7 @@ struct MacLibraryEpisodeListView: View {
         List(episodes) { episode in
           MacLibraryEpisodeListRow(
             episode: episode,
-            podcastModel: podcastInfoModelList.first {
-              $0.title == episode.podcastTitle
-            },
+            podcastModel: podcasts.first { $0.title == episode.podcastTitle },
             onToggleStar: {
               LibraryEpisodeActions.toggleStar(
                 episode,
@@ -46,7 +45,7 @@ struct MacLibraryEpisodeListView: View {
                 context: modelContext,
                 createIfMissing: createIfMissing
               )
-              onToggleStar?()
+              onChange()
             },
             onTogglePlayed: {
               LibraryEpisodeActions.togglePlayed(
@@ -55,7 +54,7 @@ struct MacLibraryEpisodeListView: View {
                 context: modelContext,
                 createIfMissing: createIfMissing
               )
-              onEpisodeMutated?()
+              onChange()
             },
             onDeleteDownload: {
               LibraryEpisodeActions.deleteDownload(
@@ -63,7 +62,7 @@ struct MacLibraryEpisodeListView: View {
                 episodeModels: episodeModels,
                 context: modelContext
               )
-              onEpisodeMutated?()
+              onChange()
             }
           )
         }

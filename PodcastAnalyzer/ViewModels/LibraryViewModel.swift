@@ -191,7 +191,7 @@ final class LibraryViewModel {
   }
 
   @ObservationIgnored private var initTask: Task<Void, Never>?
-  /// Tracks the latest unstructured refresh task so it can be cancelled in cleanup().
+  /// The latest unstructured refresh, so a newer one can replace it.
   @ObservationIgnored private var refreshTask: Task<Void, Never>?
   /// Observes episodeDownloadCompleted notifications for optimistic UI updates.
   @ObservationIgnored private var downloadCompletionTask: Task<Void, Never>?
@@ -213,20 +213,6 @@ final class LibraryViewModel {
     manageProgressTimer()
     observeDownloadCompletions()
     observePlaybackPositionUpdates()
-  }
-
-  /// Clean up resources. Call this from onDisappear.
-  func cleanup() {
-    initTask?.cancel()
-    initTask = nil
-    refreshTask?.cancel()
-    refreshTask = nil
-    downloadCompletionTask?.cancel()
-    downloadCompletionTask = nil
-    playbackPositionTask?.cancel()
-    playbackPositionTask = nil
-    progressTimer?.invalidate()
-    progressTimer = nil
   }
 
   private func observePlaybackPositionUpdates() {
@@ -486,7 +472,6 @@ final class LibraryViewModel {
     isRefreshing = true
     isAlreadyLoaded = true
 
-    // Single stored task so cleanup() can cancel it.
     // Podcasts must complete before latest (dependency), then saved/downloaded run in parallel.
     refreshTask = Task {
       // Chain podcasts -> latest to ensure dependencies are met without polling.

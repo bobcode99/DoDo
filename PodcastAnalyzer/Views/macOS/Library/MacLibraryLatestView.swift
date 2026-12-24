@@ -26,17 +26,13 @@ struct MacLibraryLatestView: View {
   var body: some View {
     MacLibraryEpisodeListView(
       episodes: viewModel.latestEpisodes,
-      podcastInfoModelList: viewModel.podcastInfoModelList,
       emptyTitle: "No Episodes",
       emptySystemImage: "clock",
       emptyDescription: "Subscribe to podcasts to see latest episodes",
       createIfMissing: true,
       modelContext: modelContext,
       episodeModels: $episodeModels,
-      onToggleStar: {
-        viewModel.refreshData()
-      },
-      onEpisodeMutated: {
+      onChange: {
         viewModel.refreshData()
       }
     )
@@ -45,9 +41,6 @@ struct MacLibraryLatestView: View {
       viewModel.setModelContext(modelContext)
       viewModel.setPodcasts(subscribedPodcasts)
       episodeModels = LibraryEpisodeActions.batchFetchEpisodeModels(from: modelContext)
-    }
-    .onDisappear {
-      viewModel.cleanup()
     }
     .onChange(of: subscribedPodcasts) { _, newPodcasts in
       viewModel.setPodcasts(newPodcasts)

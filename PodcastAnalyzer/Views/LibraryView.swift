@@ -232,9 +232,6 @@ struct LibraryView: View {
       isVisible = false
     }
 
-    // Note: Do NOT call viewModel.cleanup() here — LibraryView is a tab root,
-    // and pushing a NavigationLink fires onDisappear.  Cleaning up would cancel
-    // the download-completion observer while the user is in a sub-page.
     .alert("Error", item: $errorMessage) { _ in
       Button("OK", role: .cancel) {}
     } message: { message in

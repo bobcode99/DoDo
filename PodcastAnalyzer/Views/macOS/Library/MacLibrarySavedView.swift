@@ -17,14 +17,13 @@ struct MacLibrarySavedView: View {
   var body: some View {
     MacLibraryEpisodeListView(
       episodes: viewModel.savedEpisodes,
-      podcastInfoModelList: viewModel.podcastInfoModelList,
       emptyTitle: "No Saved Episodes",
       emptySystemImage: "star",
       emptyDescription: "Star episodes to save them here for later",
       createIfMissing: false,
       modelContext: modelContext,
       episodeModels: $episodeModels,
-      onToggleStar: {
+      onChange: {
         Task { await viewModel.refreshSavedEpisodes() }
       }
     )
@@ -37,9 +36,6 @@ struct MacLibrarySavedView: View {
       // EpisodeDetailView — including on episodes from unsubscribed podcasts —
       // wouldn't show up until the next app launch.
       await viewModel.refreshSavedEpisodes()
-    }
-    .onDisappear {
-      viewModel.cleanup()
     }
   }
 }
