@@ -30,66 +30,42 @@ struct PlayerEpisodeInfoView: View {
                     )
                     .foregroundStyle(.primary)
 
-                    Button(action: onNavigateToPodcast) {
-                        Text(viewModel.podcastTitle)
-                            .font(.subheadline)
-                            .fontWeight(.medium)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .padding(.vertical, 12)
-                            .contentShape(.rect)
+                    // A show played from the charts isn't stored, so it has no
+                    // page to open.
+                    if viewModel.podcastModel == nil {
+                        showName
+                    } else {
+                        Button(action: onNavigateToPodcast) {
+                            showName
+                                .padding(.vertical, 12)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.vertical, -12)
                     }
-                    .buttonStyle(.plain)
-                    .padding(.vertical, -12)
                 }
 
                 Spacer(minLength: 0)
 
                 Menu {
+                    EpisodeMenuActions(
+                        isStarred: viewModel.isStarred,
+                        isCompleted: viewModel.isCompleted,
+                        hasLocalAudio: viewModel.hasLocalAudio,
+                        downloadState: viewModel.downloadState,
+                        audioURL: viewModel.audioURL,
+                        onToggleStar: viewModel.toggleStar,
+                        onTogglePlayed: viewModel.togglePlayed,
+                        onDownload: viewModel.startDownload,
+                        onCancelDownload: viewModel.cancelDownload,
+                        onDeleteDownload: viewModel.deleteDownload,
+                        onShare: viewModel.shareEpisode
+                    )
                     Section {
-                        Button(
-                            "Play Next",
-                            systemImage: "text.line.first.and.arrowtriangle.forward",
-                            action: viewModel.playNextCurrentEpisode
-                        )
-                        Button(
-                            "Share Episode...",
-                            systemImage: "square.and.arrow.up",
-                            action: viewModel.shareEpisode
-                        )
-                    }
-                    Section {
-                        Button(
-                            viewModel.isStarred ? "Unstar Episode" : "Star Episode",
-                            systemImage: viewModel.isStarred ? "star.fill" : "star",
-                            action: viewModel.toggleStar
-                        )
-                        if viewModel.hasLocalAudio {
-                            Button(
-                                "Remove Download",
-                                systemImage: "minus.circle",
-                                role: .destructive,
-                                action: viewModel.deleteDownload
-                            )
-                        } else {
-                            Button(
-                                "Download Episode",
-                                systemImage: "arrow.down.circle",
-                                action: viewModel.startDownload
-                            )
+                        Button("Go to Episode", systemImage: "info.circle", action: onNavigateToEpisodeDetail)
+                        if viewModel.podcastModel != nil {
+                            Button("Go to Show", systemImage: "square.stack", action: onNavigateToPodcast)
                         }
-                    }
-                    Section {
-                        Button(
-                            "View Episode Description",
-                            systemImage: "doc.text",
-                            action: onNavigateToEpisodeDetail
-                        )
-                        Button(
-                            "Go to Show",
-                            systemImage: "square.stack",
-                            action: onNavigateToPodcast
-                        )
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle.fill")
@@ -105,5 +81,13 @@ struct PlayerEpisodeInfoView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 32)
+    }
+
+    private var showName: some View {
+        Text(viewModel.podcastTitle)
+            .font(.subheadline)
+            .fontWeight(.medium)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
     }
 }

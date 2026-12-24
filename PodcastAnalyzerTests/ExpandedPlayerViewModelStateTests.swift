@@ -89,6 +89,23 @@ struct ExpandedPlayerStoredState {
         }
     }
 
+    @Test("The player's menu follows a running download, and can cancel it")
+    func menuFollowsDownload() throws {
+        try withStoredEpisode(language: "en") { context in
+            let downloads = DownloadManager.shared
+            let key = episode().id
+            defer { downloads.downloadStates[key] = nil }
+            let viewModel = ExpandedPlayerViewModel()
+            viewModel.setModelContext(context)
+
+            downloads.downloadStates[key] = .downloading(progress: 0)
+            #expect(viewModel.downloadState == .downloading(progress: 0))
+
+            viewModel.cancelDownload()
+            #expect(viewModel.downloadState == .notDownloaded)
+        }
+    }
+
     @Test("Downloading from the player uses the show's language")
     func downloadLanguageFollowsShow() throws {
         try withStoredEpisode(language: "zh-tw") { context in

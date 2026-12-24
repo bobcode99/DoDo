@@ -23,7 +23,6 @@ final class ExpandedPlayerViewModel {
   // Observable singletons — NOT @ObservationIgnored so SwiftUI can observe through them
   private let audioManager = AudioManager.shared
   private let downloadManager = DownloadManager.shared
-  private let subtitleSettings = SubtitleSettingsManager.shared
 
   @ObservationIgnored
   private let applePodcastService = ApplePodcastService()
@@ -62,7 +61,6 @@ final class ExpandedPlayerViewModel {
   var sleepTimerRemaining: TimeInterval { audioManager.sleepTimerRemaining }
   var queue: [PlaybackEpisode] { audioManager.queue }
   var chapters: [EpisodeChapter] { audioManager.chapters }
-  var displayMode: SubtitleDisplayMode { subtitleSettings.displayMode }
 
   var imageURL: URL? {
     guard let urlString = audioManager.currentEpisode?.imageURL else { return nil }
@@ -70,7 +68,6 @@ final class ExpandedPlayerViewModel {
   }
 
   var episodeDate: Date? { audioManager.currentEpisode?.pubDate }
-  var episodeDescription: String? { audioManager.currentEpisode?.episodeDescription }
 
   var downloadState: DownloadState {
     guard let episode = audioManager.currentEpisode else { return .notDownloaded }
@@ -127,7 +124,7 @@ final class ExpandedPlayerViewModel {
     }
   }
 
-  func loadPodcastModel() {
+  private func loadPodcastModel() {
     guard let context = modelContext else { return }
 
     let podcastName = podcastTitle
@@ -302,11 +299,6 @@ final class ExpandedPlayerViewModel {
   private func shareWithURL(_ urlString: String?) {
     guard let urlString, let url = URL(string: urlString) else { return }
     PlatformShareSheet.share(url: url)
-  }
-
-  func playNextCurrentEpisode() {
-    guard let episode = audioManager.currentEpisode else { return }
-    audioManager.playNext(episode)
   }
 
   // MARK: - Download Actions

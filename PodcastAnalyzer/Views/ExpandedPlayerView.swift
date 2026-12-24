@@ -1,9 +1,6 @@
 #if os(iOS)
 import SwiftData
 import SwiftUI
-import OSLog
-
-private let logger = Logger(subsystem: "com.podcast.analyzer", category: "ExpandedPlayerView")
 
 struct ExpandedPlayerView: View {
     @Environment(\.dismiss) private var dismiss
@@ -78,13 +75,7 @@ struct ExpandedPlayerView: View {
     }
 
     private func navigateToPodcast() {
-        if viewModel.podcastModel == nil {
-            viewModel.loadPodcastModel()
-        }
-        guard let podcastModel = viewModel.podcastModel else {
-            logger.warning("Podcast not found in library for navigation")
-            return
-        }
+        guard let podcastModel = viewModel.podcastModel else { return }
         dismiss()
         onNavigateToPodcast?(podcastModel)
     }

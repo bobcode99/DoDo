@@ -54,7 +54,7 @@ struct MacPlayerMoreMenu: View {
       }
       switch viewModel.downloadState {
       case .notDownloaded:
-        Button("Download Episode", systemImage: "arrow.down.circle", action: viewModel.startDownload)
+        Button("Download", systemImage: "arrow.down.circle", action: viewModel.startDownload)
       case .downloading:
         Button("Cancel Download", systemImage: "xmark.circle", action: viewModel.cancelDownload)
       case .failed:
