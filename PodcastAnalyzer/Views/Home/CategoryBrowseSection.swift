@@ -287,6 +287,7 @@ struct CategoryChartView: View {
       }
       .padding(.vertical)
     }
+    .swipeActionsContainer()
     .navigationTitle("Top Charts")
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
@@ -412,6 +413,7 @@ struct CategoryChartView: View {
         LazyVStack(spacing: 0) {
           ForEach(episodes.prefix(15).enumerated(), id: \.element.id) { index, episode in
             TrendingEpisodeRowWithNav(episode: episode, rank: genre == nil ? index + 1 : nil)
+              .trendingEpisodeSwipeActions(episode)
             Divider().padding(.leading, 60)
           }
         }

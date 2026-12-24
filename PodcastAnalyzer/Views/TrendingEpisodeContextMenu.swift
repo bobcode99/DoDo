@@ -13,7 +13,11 @@ import SwiftData
 import SwiftUI
 
 struct TrendingEpisodeContextMenu: View {
+  /// Which of the actions to show: all of them, or the few behind a swipe.
+  enum Content { case menu, leadingSwipe, trailingSwipe }
+
   let episode: ApplePodcastService.TrendingEpisode
+  var content = Content.menu
 
   @Environment(\.modelContext) private var modelContext
 
@@ -62,6 +66,22 @@ struct TrendingEpisodeContextMenu: View {
     let isCompleted = model?.isCompleted ?? false
     let state = statusChecker.downloadState
 
+    switch content {
+    case .menu: menu(isStarred: isStarred, isCompleted: isCompleted, state: state)
+    case .leadingSwipe:
+      playNextButton
+        .tint(.accentColor)
+        .disabled(audioURL == nil)
+    case .trailingSwipe:
+      starButton(isStarred: isStarred)
+        .tint(.yellow)
+      downloadActions(state: state)
+        .tint(.blue)
+    }
+  }
+
+  @ViewBuilder
+  private func menu(isStarred: Bool, isCompleted: Bool, state: DownloadState) -> some View {
     goToShowSection
     Divider()
     starButton(isStarred: isStarred)
@@ -272,5 +292,17 @@ struct TrendingEpisodeContextMenu: View {
       episodeTitle: episodeTitle,
       podcastTitle: podcastTitle
     )
+  }
+}
+
+extension View {
+  /// Play Next from the leading edge, Star and Download from the trailing one.
+  func trendingEpisodeSwipeActions(_ episode: ApplePodcastService.TrendingEpisode) -> some View {
+    swipeActions(edge: .leading) {
+      TrendingEpisodeContextMenu(episode: episode, content: .leadingSwipe)
+    }
+    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+      TrendingEpisodeContextMenu(episode: episode, content: .trailingSwipe)
+    }
   }
 }
