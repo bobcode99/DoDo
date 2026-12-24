@@ -89,8 +89,10 @@ final class LibraryViewModel {
   /// Newest episode date of each followed show when Latest was last built.
   @ObservationIgnored private var latestBuiltFrom: [UUID: Date]?
 
-  // Flag to prevent redundant disk sync operations
-  @ObservationIgnored private var hasSyncedDownloads = false
+  /// The scan of the audio folder, once per launch. Whoever needs its result
+  /// waits for the same one: two at once would each add a row for a file they
+  /// recover.
+  @ObservationIgnored private var diskSync: Task<Void, Never>?
 
   nonisolated private static func podcastDedupKey(for podcast: PodcastInfoModel) -> String {
     let rss = podcast.rssUrl.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -118,7 +120,7 @@ final class LibraryViewModel {
     Task {
       deduplicatePodcastModels()
       refreshData()
-      await syncDownloadedFilesWithSwiftData()
+      await syncDownloadsOnce()
       loadDownloadedEpisodes()
     }
   }
@@ -153,7 +155,7 @@ final class LibraryViewModel {
   func refreshDownloadedEpisodes() async {
     // Downloads can belong to shows browsed since the last load.
     loadAllPodcasts()
-    await syncDownloadedFilesWithSwiftData()
+    await syncDownloadsOnce()
     loadDownloadedEpisodes()
   }
 
@@ -397,6 +399,13 @@ final class LibraryViewModel {
     }.value
   }
 
+  private func syncDownloadsOnce() async {
+    guard modelContext != nil else { return }
+    let sync = diskSync ?? Task { await syncDownloadedFilesWithSwiftData() }
+    diskSync = sync
+    await sync.value
+  }
+
   /// Reconciles `EpisodeDownloadModel.localAudioPath` against the audio
   /// directory on disk. `EpisodeDownloadModel` is the single source of truth
   /// for download state — this routine only ensures every row's `localAudioPath`
@@ -424,10 +433,7 @@ final class LibraryViewModel {
     defer { os_signpost(.end, log: signpostLog, name: "LibraryViewModel.syncDisk", signpostID: signpostID) }
     #endif
 
-    // Once per launch. Set before the scan suspends: a second pass running
-    // alongside would add a second row for every file it recovers.
-    guard let context = modelContext, !hasSyncedDownloads else { return }
-    hasSyncedDownloads = true
+    guard let context = modelContext else { return }
 
     // 1. Scan the audio directory off the main actor. First, because nothing
     //    after it suspends: rows read before it could miss a download that
