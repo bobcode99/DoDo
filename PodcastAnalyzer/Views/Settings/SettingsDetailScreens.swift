@@ -588,7 +588,9 @@ struct SubscriptionsSettingsScreen: View {
       manager.setModelContext(modelContext)
       Task {
         await manager.importPodcasts(from: feedURLs)
-        opmlImportMessage = Text("Imported ^[\(feedURLs.count) podcast](inflect: true)")
+        guard let results = manager.importResults else { return }
+        opmlImportMessage = Text(
+          "\(results.successful) added · \(results.skipped) already subscribed · \(results.failed) failed")
       }
     }
   }

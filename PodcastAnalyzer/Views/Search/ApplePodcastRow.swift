@@ -11,7 +11,7 @@ import SwiftUI
 struct ApplePodcastRow: View {
     let podcast: Podcast
     let isSubscribed: Bool
-    let onSubscribe: () -> Void
+    let onSubscribe: () async -> Void
 
     @State private var isSubscribing = false
 
@@ -62,10 +62,8 @@ struct ApplePodcastRow: View {
 
     private func subscribe() {
         isSubscribing = true
-        onSubscribe()
-        // Reset after a delay (subscription will update via @Query)
         Task {
-            try? await Task.sleep(for: .seconds(2))
+            await onSubscribe()
             isSubscribing = false
         }
     }

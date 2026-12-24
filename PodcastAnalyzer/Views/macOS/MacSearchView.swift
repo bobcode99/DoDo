@@ -275,11 +275,7 @@ struct MacSearchView: View {
     guard let feedUrl = podcast.feedUrl else { return }
 
     do {
-      let rssService = PodcastRssService()
-      let podcastInfo = try await rssService.fetchPodcast(from: feedUrl)
-      let podcastInfoModel = modelContext.insertPodcast(podcastInfo)
-      modelContext.saveOrLog()
-      SubscriptionSyncCoordinator.shared.sync(from: podcastInfoModel)
+      try modelContext.subscribe(await PodcastRssService().fetchPodcast(from: feedUrl))
     } catch {
       logger.error("Failed to subscribe: \(error.localizedDescription, privacy: .public)")
       subscribeError = error.localizedDescription

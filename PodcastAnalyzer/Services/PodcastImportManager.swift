@@ -59,7 +59,7 @@ class PodcastImportManager {
         isImporting = true
         showImportSheet = true
         importProgress = 0
-        importStatus = "Starting import..."
+        importStatus = String.appLocalized("Starting import...")
         importResults = nil
 
         var successful = 0
@@ -70,7 +70,8 @@ class PodcastImportManager {
         for (index, rssURL) in rssURLs.enumerated() {
             // Update UI
             importProgress = Double(index) / Double(rssURLs.count)
-            importStatus = "Importing \(index + 1) of \(rssURLs.count)..."
+            importStatus = String(
+                format: String.appLocalized("Importing %lld of %lld..."), index + 1, rssURLs.count)
 
             do {
                 // Logic optimization: Use a local helper to keep the loop clean
@@ -95,13 +96,14 @@ class PodcastImportManager {
             failedPodcasts: failedPodcasts
         )
         importProgress = 1.0
-        importStatus = "Import complete!"
+        importStatus = String.appLocalized("Import complete!")
         isImporting = false
     }
 
-    private enum ImportOutcome { case success, skipped }
+    enum ImportOutcome { case success, skipped }
 
-    private func processImport(rssURL: String, context: ModelContext) async throws -> ImportOutcome {
+    /// Subscribes to one feed address. Also what "Add RSS Feed" runs.
+    func processImport(rssURL: String, context: ModelContext) async throws -> ImportOutcome {
         // 1. Check existing URL
         let urlPredicate = #Predicate<PodcastInfoModel> { $0.rssUrl == rssURL }
         let existing = try context.fetch(FetchDescriptor<PodcastInfoModel>(predicate: urlPredicate)).first
@@ -109,25 +111,13 @@ class PodcastImportManager {
         if let existing {
             if existing.isSubscribed { return .skipped }
             existing.setSubscribed(true)
+            try context.save()
             return .success
         }
 
-        // 2. Fetch and check Title (as backup)
+        // 2. Fetch; the show may be stored under another address.
         let podcastInfo = try await rssService.fetchPodcast(from: rssURL)
-        let title = podcastInfo.title
-        let titlePredicate = #Predicate<PodcastInfoModel> { $0.title == title }
-        let existingByTitle = try context.fetch(FetchDescriptor<PodcastInfoModel>(predicate: titlePredicate)).first
-
-        if let existingByTitle {
-            existingByTitle.setSubscribed(true)
-            return .success
-        }
-
-        // 3. New Podcast
-        let model = context.insertPodcast(podcastInfo)
-        try context.save()
-        SubscriptionSyncCoordinator.shared.sync(from: model)
-        return .success
+        return try context.subscribe(podcastInfo).isNew ? .success : .skipped
     }
 
     func dismissImportSheet() {

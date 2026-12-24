@@ -25,7 +25,6 @@ struct PodcastSearchView: View {
     @State private var filteredPodcasts: [PodcastInfoModel] = []
     @State private var filteredEpisodes: [LibrarySearchEpisode] = []
     @State private var transcriptSearchVM = TranscriptSearchViewModel()
-    @State private var subscribeTask: Task<Void, Never>?
     @State private var debounceTask: Task<Void, Never>?
     @State private var subscribeError: String?
 
@@ -116,7 +115,6 @@ struct PodcastSearchView: View {
             }
         }
         .onDisappear {
-            subscribeTask?.cancel()
             debounceTask?.cancel()
             isSearchFocused = false
         }
@@ -204,38 +202,15 @@ struct PodcastSearchView: View {
         subscribedPodcasts.contains { $0.title == podcast.collectionName }
     }
 
-    private func subscribeToPodcast(_ podcast: Podcast) {
+    /// Never cancelled: subscribing to a second show, or leaving the tab, must
+    /// not abort a subscription that is already under way.
+    private func subscribeToPodcast(_ podcast: Podcast) async {
         guard let feedUrl = podcast.feedUrl else { return }
 
-        subscribeTask?.cancel()
-        subscribeTask = Task {
-            do {
-                let rssService = PodcastRssService()
-                let podcastInfo = try await rssService.fetchPodcast(from: feedUrl)
-                let title = podcastInfo.title
-                if let existingByRSS = try? modelContext.fetch(FetchDescriptor<PodcastInfoModel>(
-                    predicate: #Predicate { $0.rssUrl == feedUrl }
-                )).first {
-                    existingByRSS.setSubscribed(true)
-                    existingByRSS.applyPodcastInfo(podcastInfo)
-                    existingByRSS.lastUpdated = Date.now
-                } else if let existingByTitle = try? modelContext.fetch(FetchDescriptor<PodcastInfoModel>(
-                    predicate: #Predicate { $0.title == title }
-                )).first {
-                    existingByTitle.setSubscribed(true)
-                    existingByTitle.applyPodcastInfo(podcastInfo)
-                    existingByTitle.lastUpdated = Date.now
-                } else {
-                    let podcastInfoModel = modelContext.insertPodcast(podcastInfo)
-                    try modelContext.save()
-                    SubscriptionSyncCoordinator.shared.sync(from: podcastInfoModel)
-                    return
-                }
-
-                try modelContext.save()
-            } catch {
-                subscribeError = error.localizedDescription
-            }
+        do {
+            try modelContext.subscribe(await PodcastRssService().fetchPodcast(from: feedUrl))
+        } catch {
+            subscribeError = error.localizedDescription
         }
     }
 

@@ -66,7 +66,6 @@ final class EpisodeListViewModel {
   // MARK: - Dependencies
   private let podcastModel: PodcastInfoModel
   private let downloadManager = DownloadManager.shared
-  private let rssService = PodcastRssService()
   private var modelContext: ModelContext?
   private var downloadCompletionObserver: NSObjectProtocol?
   private var parseDescriptionTask: Task<Void, Never>?
@@ -573,76 +572,17 @@ final class EpisodeListViewModel {
     defer { isRefreshing = false }
 
     do {
-      // Conditional GET, same as BackgroundSyncManager: a feed that hasn't
-      // published answers 304 and costs one round trip and no work at all. The
-      // unconditional fetch this replaced re-parsed, re-merged, re-encoded and
-      // re-saved the entire episode blob on the main actor every time the user
-      // opened a show past the staleness window — for a large backlog that is
-      // the multi-second stall that landed on top of the freshly-drawn list.
-      // A row saved before feed categories were read fetches and saves in
-      // full once, or a 304 or an unchanged feed would never deliver one.
-      let needsCategory = podcastModel.feedCategory == nil
-      let result = try await rssService.fetchPodcastConditional(
-        from: podcastModel.rssUrl, cacheHeader: needsCategory ? nil : podcastModel.httpCacheHeader)
-
-      // Same bookkeeping BackgroundSyncManager does after a refresh: this is a
-      // successful look at the feed, and the Library grid / macOS list treat
-      // `lastUpdated` as "when we last saw this feed".
-      podcastModel.lastUpdated = Date.now
-      podcastModel.recordFeedSuccess()
-
-      guard case .updated(let updatedPodcast, let cacheHeader) = result else {
-        modelContext?.saveOrLog()
-        return
-      }
-      // Merge instead of replace: episodes with user data that aged off the RSS feed
-      // (downloaded, starred, played, or in-progress) are preserved.
-      let preservedKeys: Set<String> = Set(
-        episodeModels
-          .filter { _, model in
-            model.localAudioPath != nil || model.isStarred || model.isCompleted
-              || model.lastPlaybackPosition > 0 || model.playCount > 0
-          }
-          .map { key, _ in key }
-      )
-      let preview = podcastInfo.merging(
-        updatedFrom: updatedPodcast, preservedKeys: preservedKeys)
-
-      // Feeds that serve no ETag still re-serve the same episodes, which is the
-      // common case. Writing that back compares every episode row of the show —
-      // skip it unless something the UI reads actually moved.
-      guard needsCategory || changed(from: podcastInfo, to: preview) else {
-        if let cacheHeader { podcastModel.httpCacheHeader = cacheHeader }
-        modelContext?.saveOrLog()
-        return
-      }
-
-      let merged = try podcastModel.mergeFeed(updatedPodcast, preservedKeys: preservedKeys).merged
-      if let cacheHeader { podcastModel.httpCacheHeader = cacheHeader }
+      // Conditional GET: a feed that hasn't published answers 304 and costs one
+      // round trip and no work at all.
+      guard let merged = try await BackgroundSyncManager.shared.refresh(podcastModel) else { return }
       podcastInfo = merged  // refresh the cache from the value we just built (no re-decode)
       statusSnapshotsBuilt = false  // episodes changed — re-scan status on next use
+      loadEpisodeModels()  // a retitle moves their keys
       recomputeFilteredEpisodes()
       recomputePlayTarget()
-      modelContext?.saveOrLog()
     } catch {
       viewModelLogger.error("Failed to refresh podcast: \(error.localizedDescription, privacy: .public)")
-      podcastModel.recordFeedFailure(error)
-      modelContext?.saveOrLog()
     }
-  }
-
-  /// Whether a merged snapshot differs from the one already on screen, by the
-  /// fields this app renders. Episodes compare on the same identity the merge
-  /// de-duplicates on, so a feed that only reworded a description is treated as
-  /// unchanged.
-  private func changed(from current: PodcastInfo, to merged: PodcastInfo) -> Bool {
-    if merged.title != current.title { return true }
-    if merged.rssUrl != current.rssUrl { return true }
-    if merged.imageURL != current.imageURL { return true }
-    if merged.podcastInfoDescription != current.podcastInfoDescription { return true }
-    if merged.episodes.count != current.episodes.count { return true }
-    let identity = EpisodeIdentity(merged.episodes, current.episodes)
-    return zip(merged.episodes, current.episodes).contains { identity.key($0) != identity.key($1) }
   }
 
   // MARK: - Episode Actions

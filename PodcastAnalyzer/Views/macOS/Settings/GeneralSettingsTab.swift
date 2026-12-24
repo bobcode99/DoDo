@@ -121,9 +121,6 @@ struct GeneralSettingsTab: View {
       }
       .frame(minWidth: 440, minHeight: 480)
     }
-    .onAppear {
-      viewModel.loadFeeds(modelContext: modelContext)
-    }
   }
 }
 

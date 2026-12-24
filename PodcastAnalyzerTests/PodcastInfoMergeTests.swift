@@ -132,18 +132,15 @@ struct PodcastInfoMergeTests {
         #expect(merged.episodes.map(\.title) == ["Episode 1 (Remastered)"])
     }
 
-    @Test("A show that renames itself still matches preserved keys built from the new name")
-    func preservedKeysUseTheUpdatedTitle() {
+    @Test("A show that renames itself keeps episodes touched under either name")
+    func preservedKeysUseEitherTitle() {
         let stored = podcast(title: "Old Name", episodes: [episode("Kept"), episode("Current")])
         let refreshed = podcast(title: "New Name", episodes: [episode("Current")])
 
-        let byNewName = stored.merging(
-            updatedFrom: refreshed, preservedKeys: [key("New Name", "Kept")])
-        #expect(byNewName.episodes.map(\.title) == ["Current", "Kept"])
-
-        let byOldName = stored.merging(
-            updatedFrom: refreshed, preservedKeys: [key("Old Name", "Kept")])
-        #expect(byOldName.episodes.map(\.title) == ["Current"])
+        for name in ["New Name", "Old Name"] {
+            let merged = stored.merging(updatedFrom: refreshed, preservedKeys: [key(name, "Kept")])
+            #expect(merged.episodes.map(\.title) == ["Current", "Kept"])
+        }
     }
 
     // MARK: - Metadata

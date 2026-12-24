@@ -74,6 +74,10 @@ struct PodcastAnalyzerApp: App {
       )
     }
 
+    // Before the container: its first CloudKit events fire at launch, and an
+    // observer added when Settings opens never sees them.
+    _ = CloudSyncStatus.shared
+
     // Local-only store: unchanged from before. Kept off CloudKit because it
     // carries device-specific state (downloaded file paths) that would be
     // meaningless — or actively wrong — synced to another device.
@@ -398,10 +402,12 @@ struct PodcastAnalyzerApp: App {
       do {
         let data = try Data(contentsOf: url)
         let (podcast, episode) = try TranscriptStore.shared.importShareFile(data: data)
-        transcriptImportMessage = "Transcript for “\(episode)” (\(podcast)) imported."
+        transcriptImportMessage = String(
+          format: String.appLocalized("Transcript for “%@” (%@) imported."), episode, podcast)
       } catch {
         logger.error("Transcript import failed: \(error.localizedDescription, privacy: .public)")
-        transcriptImportMessage = "Couldn't import transcript: \(error.localizedDescription)"
+        transcriptImportMessage = String(
+          format: String.appLocalized("Couldn't import transcript: %@"), error.localizedDescription)
       }
       return
     }

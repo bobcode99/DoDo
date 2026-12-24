@@ -37,7 +37,6 @@ final class SettingsViewModel {
   var rssUrlInput: String = ""
   var successMessage: LocalizedStringResource?
   var errorMessage: LocalizedStringResource?
-  var podcastInfoModelList: [PodcastInfoModel] = []
   var isValidating: Bool = false
   var defaultPlaybackSpeed: Float = 1.0
 
@@ -48,7 +47,6 @@ final class SettingsViewModel {
   private var successMessageTask: Task<Void, Never>?
   private var transcriptDownloadTask: Task<Void, Never>?
   private var transcriptModelStatusTask: Task<Void, Never>?
-  private let service = PodcastRssService()
   private let logger = Logger(subsystem: "com.podcast.analyzer", category: "SettingsViewModel")
 
   // Default region for top podcasts
@@ -310,13 +308,6 @@ final class SettingsViewModel {
       return
     }
 
-    // Check for duplicates
-    guard !podcastInfoModelList.contains(where: { $0.rssUrl == trimmedLink }) else {
-      errorMessage = "This feed is already added"
-      successMessage = nil
-      return
-    }
-
     // Start validation
     isValidating = true
     errorMessage = nil
@@ -329,28 +320,18 @@ final class SettingsViewModel {
       do {
         logger.info("Validating RSS feed: \(trimmedLink)")
 
-        // Fetch happens on background thread
-        let podcastInfo = try await service.fetchPodcast(from: trimmedLink)
-        logger.info("RSS feed is valid: \(podcastInfo.title)")
-        logger.debug("image url: \(podcastInfo.imageURL)")
-
-        // Create new podcast feed
-        let podcastInfoModel = modelContext.insertPodcast(podcastInfo)
-
-        // Save to database
-        do {
-          try modelContext.save()
-          SubscriptionSyncCoordinator.shared.sync(from: podcastInfoModel)
-        } catch {
-          modelContext.deletePodcast(podcastInfoModel)
-          throw error
+        let outcome = try await PodcastImportManager.shared.processImport(
+          rssURL: trimmedLink, context: modelContext)
+        guard outcome == .success else {
+          errorMessage = "This feed is already added"
+          isValidating = false
+          return
         }
 
-        podcastInfoModelList.append(podcastInfoModel)
         rssUrlInput = ""
         errorMessage = nil
         successMessage = "Feed added successfully!"
-        logger.info("Feed saved to database: \(podcastInfo.title)")
+        logger.info("Feed saved to database: \(trimmedLink)")
 
         isValidating = false
 
@@ -376,34 +357,6 @@ final class SettingsViewModel {
         successMessage = nil
         isValidating = false
       }
-    }
-  }
-
-  func removePodcastFeed(_ podcastInfoModel: PodcastInfoModel, modelContext: ModelContext) {
-    do {
-      modelContext.deletePodcast(podcastInfoModel)
-      try modelContext.save()
-      podcastInfoModelList.removeAll { $0.id == podcastInfoModel.id }
-      errorMessage = nil
-      self.logger.info("Feed deleted: \(podcastInfoModel.title)")
-    } catch {
-      errorMessage = "Failed to delete feed: \(error.localizedDescription)"
-      self.logger.error("Failed to delete feed: \(error.localizedDescription, privacy: .public)")
-    }
-  }
-
-  func loadFeeds(modelContext: ModelContext) {
-    let descriptor = FetchDescriptor<PodcastInfoModel>(
-      sortBy: [SortDescriptor(\.dateAdded, order: .reverse)]
-    )
-
-    do {
-      podcastInfoModelList = try modelContext.fetch(descriptor)
-      errorMessage = nil
-      self.logger.info("Loaded \(self.podcastInfoModelList.count) feeds")
-    } catch {
-      errorMessage = "Failed to load feeds: \(error.localizedDescription)"
-      self.logger.error("Failed to load feeds: \(error.localizedDescription, privacy: .public)")
     }
   }
 

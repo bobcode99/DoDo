@@ -29,6 +29,9 @@ final class SubscriptionSyncCoordinator {
   /// full feed-refetching pass (the same feeds downloaded dozens of times).
   private var isResubscribing = false
   private var needsResubscribeRecheck = false
+  /// Feeds this launch already tried for nothing: dead, or not subscribable.
+  /// Without this every save refetches them.
+  private var skippedFeeds: Set<String> = []
 
   // Internal (not private) so tests can create an isolated instance against
   // an in-memory container instead of sharing app-wide singleton state.
@@ -108,11 +111,11 @@ final class SubscriptionSyncCoordinator {
     let rssUrl = podcast.rssUrl
 
     do {
-      let descriptor = FetchDescriptor<SubscribedPodcastModel>(predicate: #Predicate { $0.rssUrl == rssUrl })
-      let existing = try context.fetch(descriptor).first
+      // Two devices can each have written a row before the first import.
+      let existing = try mirrorRows(of: rssUrl, in: context)
 
       if podcast.isSubscribed {
-        if let existing {
+        if let existing = existing.first {
           existing.title = podcast.title
           existing.imageURL = podcast.imageURL
           existing.latestEpisodeDate = podcast.latestEpisodeDate
@@ -126,13 +129,29 @@ final class SubscriptionSyncCoordinator {
             )
           )
         }
-      } else if let existing {
-        context.delete(existing)
+      } else {
+        existing.forEach(context.delete)
       }
       try context.save()
     } catch {
       logger.error("Failed to sync subscription: \(error.localizedDescription, privacy: .public)")
     }
+  }
+
+  /// Drops the mirrored row of an address a show has moved away from.
+  func removeMirror(of rssUrl: String) {
+    guard let context else { return }
+    do {
+      try mirrorRows(of: rssUrl, in: context).forEach(context.delete)
+      try context.save()
+    } catch {
+      logger.error("Failed to remove subscription: \(error.localizedDescription, privacy: .public)")
+    }
+  }
+
+  private func mirrorRows(of rssUrl: String, in context: ModelContext) throws -> [SubscribedPodcastModel] {
+    try context.fetch(
+      FetchDescriptor<SubscribedPodcastModel>(predicate: #Predicate { $0.rssUrl == rssUrl }))
   }
 
   // MARK: - Detection (onboarding)
@@ -151,7 +170,7 @@ final class SubscriptionSyncCoordinator {
   func cloudSubscriptionRSSURLs() -> [String] {
     guard let context else { return [] }
     let rows = (try? context.fetch(FetchDescriptor<SubscribedPodcastModel>())) ?? []
-    return rows.map(\.rssUrl)
+    return Array(Set(rows.map(\.rssUrl)))
   }
 
   // MARK: - Pull (CloudKit → local, silent)
@@ -249,7 +268,16 @@ final class SubscriptionSyncCoordinator {
   /// underlying logic but with visible progress for that one-time flow.
   func resubscribeMissingPodcasts() async {
     guard let context else { return }
-    let remoteRows = (try? context.fetch(FetchDescriptor<SubscribedPodcastModel>())) ?? []
+    // Oldest first, so every device keeps the same one of a set of duplicates.
+    let allRows = (try? context.fetch(
+      FetchDescriptor<SubscribedPodcastModel>(sortBy: [SortDescriptor(\.dateSubscribed)]))) ?? []
+    var seen: Set<String> = []
+    let remoteRows = allRows.filter { row in
+      if seen.insert(row.rssUrl).inserted { return true }
+      context.delete(row)
+      return false
+    }
+    if remoteRows.count < allRows.count { context.saveOrLog() }
     guard !remoteRows.isEmpty else { return }
 
     // One fetch, not two per row: this runs on the main actor every time
@@ -267,33 +295,29 @@ final class SubscriptionSyncCoordinator {
 
     for row in remoteRows {
       guard !subscribedURLs.contains(row.rssUrl),
-            !subscribedTitles.contains(row.title) else { continue }
+            !subscribedTitles.contains(row.title),
+            !skippedFeeds.contains(row.rssUrl) else { continue }
       await subscribeSilently(rssUrl: row.rssUrl, context: context)
     }
   }
 
-  /// Same fetch → dedupe-by-title → create-or-mark-subscribed steps as
-  /// `PodcastImportManager.processImport`, without its sheet/progress state.
   private func subscribeSilently(rssUrl: String, context: ModelContext) async {
     do {
       let podcastInfo = try await rssService.fetchPodcast(from: rssUrl)
-      let title = podcastInfo.title
-      let titleDescriptor = FetchDescriptor<PodcastInfoModel>(predicate: #Predicate { $0.title == title })
-      if let existingByTitle = try context.fetch(titleDescriptor).first {
-        // Already subscribed → nothing to persist; saving anyway would fire
-        // another remote-change notification and re-run this whole flow.
-        guard !existingByTitle.isSubscribed else { return }
-        existingByTitle.setSubscribed(true)
-      } else {
-        context.insertPodcast(podcastInfo)
+      // Unsubscribed while the feed was loading.
+      guard try !mirrorRows(of: rssUrl, in: context).isEmpty else { return }
+      guard try context.subscribe(podcastInfo).isNew else {
+        skippedFeeds.insert(rssUrl)
+        return
       }
-      try context.save()
-      logger.info("Auto-subscribed from iCloud: \(title, privacy: .public)")
+      logger.info("Auto-subscribed from iCloud: \(podcastInfo.title, privacy: .public)")
       #if os(iOS)
       // Picks up an Auto-Download count the watch chose before the show existed here.
       PhoneWatchSession.shared.refreshLibrary()
       #endif
     } catch {
+      // Being offline says nothing about the feed, so that one is tried again.
+      if FeedProblem(error) != nil { skippedFeeds.insert(rssUrl) }
       logger.error("Failed to auto-subscribe \(rssUrl, privacy: .public): \(error.localizedDescription, privacy: .public)")
     }
   }

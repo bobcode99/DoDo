@@ -330,7 +330,16 @@ actor FileStorageManager {
 
   // MARK: - Helpers
 
+  /// The name an episode's audio file is saved and looked up under.
+  nonisolated static func audioBaseName(episodeTitle: String, podcastTitle: String) -> String {
+    sanitized("\(podcastTitle)_\(episodeTitle)")
+  }
+
   private func sanitizeFileName(_ fileName: String) -> String {
+    Self.sanitized(fileName)
+  }
+
+  private nonisolated static func sanitized(_ fileName: String) -> String {
     let invalidCharacters = CharacterSet(charactersIn: ":/\\?%*|\"<>")
     return
       fileName

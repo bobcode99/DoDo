@@ -313,7 +313,7 @@ struct EpisodeDetailHeaderView: View {
         if let results = try? await service.searchPodcasts(term: title, limit: 5),
            let match = results.first(where: {
                $0.collectionName.lowercased() == title.lowercased()
-           }) ?? results.first {
+           }) {
             browseCollectionId = String(match.collectionId)
         }
     }

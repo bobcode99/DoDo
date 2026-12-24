@@ -128,7 +128,6 @@ struct SettingsView: View {
       destination(for: route)
     }
     .onAppear {
-      viewModel.loadFeeds(modelContext: modelContext)
       viewModel.checkTranscriptModelStatus()
       WhisperModelManager.shared.checkAllModelStatuses()
     }

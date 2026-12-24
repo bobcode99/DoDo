@@ -13,7 +13,7 @@ struct AppleSearchResultsView: View {
     let podcasts: [Podcast]
     let episodes: [ApplePodcastService.TrendingEpisode]
     let isSubscribed: (Podcast) -> Bool
-    let onSubscribe: (Podcast) -> Void
+    let onSubscribe: (Podcast) async -> Void
     /// Pushes through the parent, which owns the keyboard-dismiss dance; see
     /// `PodcastSearchView.navigate(_:)`. That is also why rows are Buttons,
     /// not NavigationLinks.
@@ -60,7 +60,7 @@ struct AppleSearchResultsView: View {
                                     ApplePodcastRow(
                                         podcast: podcast,
                                         isSubscribed: isSubscribed(podcast),
-                                        onSubscribe: { onSubscribe(podcast) }
+                                        onSubscribe: { await onSubscribe(podcast) }
                                     )
                                     Image(systemName: "chevron.right")
                                         .font(.caption.weight(.semibold))

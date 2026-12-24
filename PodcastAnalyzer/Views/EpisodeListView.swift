@@ -581,7 +581,7 @@ extension EpisodeListView {
   // MARK: - Apple Podcast Lookup
 
   private func lookupApplePodcastURL(title: String) async {
-    let cacheKey = "applePodcastURL_\(title.lowercased())"
+    let cacheKey = "applePodcastLink_\(title.lowercased())"
     if let cached = UserDefaults.standard.string(forKey: cacheKey),
        let url = URL(string: cached) {
       applePodcastURL = url
@@ -589,9 +589,10 @@ extension EpisodeListView {
     }
     do {
       let podcasts = try await applePodcastService.searchPodcasts(term: title, limit: 5)
+      // No name match, no link: the first hit is some other show.
       if let match = podcasts.first(where: {
         $0.collectionName.lowercased() == title.lowercased()
-      }) ?? podcasts.first {
+      }) {
         let urlString = "https://podcasts.apple.com/podcast/id\(match.collectionId)"
         applePodcastURL = URL(string: urlString)
         UserDefaults.standard.set(urlString, forKey: cacheKey)

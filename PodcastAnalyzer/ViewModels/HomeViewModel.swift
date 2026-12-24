@@ -912,38 +912,8 @@ extension HomeViewModel {
     }
 
     let podcastInfo = try await rssService.fetchPodcast(from: feedUrl)
-
-    if let existingByRSS = try? context.fetch(FetchDescriptor<PodcastInfoModel>(
-      predicate: #Predicate { $0.rssUrl == feedUrl }
-    )).first {
-      existingByRSS.setSubscribed(true)
-      existingByRSS.applyPodcastInfo(podcastInfo)
-      existingByRSS.lastUpdated = Date.now
-      try context.save()
-      await loadPodcastFeeds()
-      await loadUpNextEpisodes()
-      logger.info("Reused existing podcast row for \(podcastInfo.title)")
-      return
-    }
-
-    let title = podcastInfo.title
-    if let existingByTitle = try? context.fetch(FetchDescriptor<PodcastInfoModel>(
-      predicate: #Predicate { $0.title == title }
-    )).first {
-      existingByTitle.setSubscribed(true)
-      existingByTitle.applyPodcastInfo(podcastInfo)
-      existingByTitle.lastUpdated = Date.now
-      try context.save()
-      await loadPodcastFeeds()
-      await loadUpNextEpisodes()
-      logger.info("Reused title-matched podcast row for \(podcastInfo.title)")
-      return
-    }
-
-    let model = context.insertPodcast(podcastInfo)
-    try context.save()
-    SubscriptionSyncCoordinator.shared.sync(from: model)
-    podcastInfoModelList.insert(model, at: 0)
+    try context.subscribe(podcastInfo)
+    await loadPodcastFeeds()
     await loadUpNextEpisodes()
     logger.info("Successfully subscribed to \(podcastInfo.title)")
   }

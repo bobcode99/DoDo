@@ -49,6 +49,57 @@
         }
       }
     },
+    "%lld added · %lld already subscribed · %lld failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已添加 %lld 个 · %lld 个已订阅 · %lld 个失败"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已新增 %lld 個 · %lld 個已訂閱 · %lld 個失敗"
+          }
+        }
+      }
+    },
+    "%lld More New Episodes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还有 %lld 集新单集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還有 %lld 集新單集"
+          }
+        }
+      }
+    },
+    "A different show with the same name is already in your library." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "资料库中已有另一个同名节目。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料庫中已有另一個同名節目。"
+          }
+        }
+      }
+    },
     "A show in your library already uses this address." : {
       "localizations" : {
         "zh-Hans" : {
@@ -177,6 +228,23 @@
         }
       }
     },
+    "Couldn't import transcript: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导入逐字稿：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法匯入逐字稿：%@"
+          }
+        }
+      }
+    },
     "Couldn't play \"%@\". The audio may be corrupt or unavailable." : {
       "localizations" : {
         "zh-Hans" : {
@@ -193,6 +261,74 @@
         }
       }
     },
+    "Failed to refresh: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刷新失败：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新整理失敗：%@"
+          }
+        }
+      }
+    },
+    "Failed to unsubscribe: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消订阅失败：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消訂閱失敗：%@"
+          }
+        }
+      }
+    },
+    "Import complete!" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入完成！"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入完成！"
+          }
+        }
+      }
+    },
+    "Importing %lld of %lld..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在导入第 %lld 个，共 %lld 个…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在匯入第 %lld 個，共 %lld 個⋯"
+          }
+        }
+      }
+    },
     "Lost the connection while playing \"%@\". Download it to listen offline." : {
       "localizations" : {
         "zh-Hans" : {
@@ -205,6 +341,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "播放「%@」時網路中斷。下載後就能離線收聽。"
+          }
+        }
+      }
+    },
+    "New Episode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新单集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新單集"
           }
         }
       }
@@ -257,6 +410,23 @@
         }
       }
     },
+    "Open DoDo to see everything that just arrived." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 DoDo 查看刚收到的所有内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開 DoDo 查看剛收到的所有內容。"
+          }
+        }
+      }
+    },
     "Paste this show's new RSS address. Your episodes and settings stay." : {
       "localizations" : {
         "zh-Hans" : {
@@ -285,6 +455,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示目前的 Podcast 單集和播放控制"
+          }
+        }
+      }
+    },
+    "Starting import..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在开始导入…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在開始匯入⋯"
           }
         }
       }
@@ -349,6 +536,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個網址已不再提供 Podcast 內容。"
+          }
+        }
+      }
+    },
+    "Transcript for “%@” (%@) imported." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已导入“%@”（%@）的逐字稿。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已匯入「%@」（%@）的逐字稿。"
           }
         }
       }
@@ -8526,38 +8730,6 @@
         }
       }
     },
-    "Failed to delete feed: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "删除订阅源失败：%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刪除訂閱來源失敗：%@"
-          }
-        }
-      }
-    },
-    "Failed to load feeds: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "载入订阅源失败：%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "載入訂閱來源失敗：%@"
-          }
-        }
-      }
-    },
     "Failed to load transcript" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10301,22 +10473,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯入字幕（.srt）"
-          }
-        }
-      }
-    },
-    "Imported ^[%lld podcast](inflect: true)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已导入 %lld 个播客"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已匯入 %lld 個 Podcast"
           }
         }
       }
