@@ -178,21 +178,6 @@ class ApplePodcastService: Sendable {
         let podcastArtworkUrl: String?
         let podcastId: String
         let episode: Episode
-
-        /// Convert to AppleRSSPodcast for navigation reuse
-        var asAppleRSSPodcast: AppleRSSPodcast {
-            AppleRSSPodcast(
-                id: podcastId,
-                artistName: podcastName,
-                name: podcastName,
-                artworkUrl100: podcastArtworkUrl,
-                url: episode.trackViewUrl ?? "",
-                genres: nil,
-                contentAdvisoryRating: nil,
-                releaseDate: nil,
-                kind: nil
-            )
-        }
     }
 
     /// Apple's top episodes chart for `region`, in chart order, as playable
