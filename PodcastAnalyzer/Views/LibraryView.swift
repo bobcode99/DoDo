@@ -52,55 +52,25 @@ struct LibraryView: View {
   /// pushed over it — see `visibleRecencySignature`.
   @State private var isVisible = false
 
-  /// Nothing to show at all. In-flight downloads count: the first download from
-  /// a show you never subscribed to was hidden behind "No Podcasts Yet" until
-  /// it finished.
-  private var libraryIsEmpty: Bool {
-    sortedPodcasts.isEmpty
-      && viewModel.savedEpisodes.isEmpty
-      && viewModel.downloadedEpisodes.isEmpty
-      && viewModel.downloadingEpisodes.isEmpty
-  }
-
   var body: some View {
-    ZStack {
-      ScrollView {
-        VStack(spacing: 24) {
-          LibraryQuickAccessSection(
-            viewModel: viewModel,
-            showTranscriptProgressSheet: $showTranscriptProgressSheet
-          )
-          .padding(.horizontal, 16)
+    ScrollView {
+      VStack(spacing: 24) {
+        LibraryQuickAccessSection(
+          viewModel: viewModel,
+          showTranscriptProgressSheet: $showTranscriptProgressSheet
+        )
+        .padding(.horizontal, 16)
 
-          LibraryPodcastsGrid(
-            sortedPodcasts: sortedPodcasts,
-            podcastModelByID: podcastModelByID,
-            modelContext: modelContext,
-            onError: { errorMessage = $0 }
-          )
-          .padding(.horizontal, 16)
-        }
-        .padding(.top, 8)
-        .padding(.bottom, 40)
+        LibraryPodcastsGrid(
+          sortedPodcasts: sortedPodcasts,
+          podcastModelByID: podcastModelByID,
+          modelContext: modelContext,
+          onError: { errorMessage = $0 }
+        )
+        .padding(.horizontal, 16)
       }
-
-      // `sortedPodcasts`, not `subscribedPodcasts`: touching the @Query here ran
-      // its fetch a third time per body pass. The two hold the same set — the
-      // grid above already renders from this one.
-      if viewModel.isLoading && libraryIsEmpty {
-        ProgressView("Loading Library...")
-          .scaleEffect(1.5)
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .background(Color.platformBackground)
-      } else if lastProcessedSignature != nil && libraryIsEmpty {
-        ContentUnavailableView {
-          Label("No Podcasts Yet", systemImage: "antenna.radiowaves.left.and.right")
-        } description: {
-          Text("Search for a show or paste an RSS feed URL to start building your library.")
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.platformBackground)
-      }
+      .padding(.top, 8)
+      .padding(.bottom, 40)
     }
     .navigationTitle(Constants.libraryString)
     .platformToolbarTitleDisplayMode()
