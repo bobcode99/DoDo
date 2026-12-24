@@ -5,6 +5,7 @@
 //  Compact mini player bar that shows at bottom of TabView
 //
 
+#if os(iOS)
 import SwiftData
 import SwiftUI
 
@@ -240,3 +241,4 @@ private struct MiniPlayerProgressBar: View {
 #Preview {
   MiniPlayerBar()
 }
+#endif

@@ -427,6 +427,27 @@ struct PlayerInteractionFlowTests {
         }
     }
 
+    @Test("The player's queue list deletes the rows picked and moves the one dragged")
+    func queueListEdits() throws {
+        let reset = stageRestoredEpisode(episode(title: "Now Playing"))
+        defer { reset() }
+        AudioManager.shared.queue = []
+
+        try withQueueStore { _ in
+            for title in ["A", "B", "C", "D"] {
+                AudioManager.shared.addToQueue(episode(title: title))
+            }
+            let viewModel = ExpandedPlayerViewModel()
+
+            viewModel.removeFromQueue(atOffsets: [0, 2])
+            #expect(viewModel.queue.map(\.title) == ["B", "D"])
+
+            // SwiftUI's onMove for "drag B below D".
+            viewModel.moveInQueue(from: [0], to: 2)
+            #expect(viewModel.queue.map(\.title) == ["D", "B"])
+        }
+    }
+
     @Test("The queue survives a relaunch")
     func queueIsPersisted() throws {
         let reset = stageRestoredEpisode(episode(title: "Now Playing"))

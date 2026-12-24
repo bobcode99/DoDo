@@ -372,6 +372,10 @@ final class ExpandedPlayerViewModel {
     audioManager.removeFromQueue(at: index)
   }
 
+  func removeFromQueue(atOffsets offsets: IndexSet) {
+    for index in offsets.sorted(by: >) { removeFromQueue(at: index) }
+  }
+
   func moveInQueue(from source: IndexSet, to destination: Int) {
     audioManager.moveInQueue(from: source, to: destination)
   }
