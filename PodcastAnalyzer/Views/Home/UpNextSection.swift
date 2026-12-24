@@ -20,39 +20,18 @@ struct UpNextSection: View {
   private var cardSize: UpNextCardSize { UpNextCardSize(rawValue: cardSizeRaw) ?? .standard }
 
   var body: some View {
+    let inProgressCount = viewModel.continueListeningCount
     VStack(alignment: .leading, spacing: 12) {
-      header
-        .padding(.horizontal)
+      HomeSectionHeader(
+        title: Text("Up Next"),
+        subtitle: inProgressCount > 0 ? Text("\(inProgressCount) in progress") : nil,
+        route: viewModel.upNextEpisodes.isEmpty ? nil : UpNextListRoute()
+      )
 
       if !viewModel.upNextEpisodes.isEmpty {
         carousel
       } else if viewModel.hasLoadedUpNext {
         emptyState
-      }
-    }
-  }
-
-  private var header: some View {
-    HStack(alignment: .bottom) {
-      VStack(alignment: .leading, spacing: 2) {
-        Text("Up Next")
-          .font(.title2)
-          .bold()
-        if viewModel.continueListeningCount > 0 {
-          Text("\(viewModel.continueListeningCount) in progress")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-      }
-
-      Spacer()
-
-      if !viewModel.upNextEpisodes.isEmpty {
-        NavigationLink(value: UpNextListRoute(episodes: viewModel.upNextEpisodes)) {
-          Text("See All")
-            .font(.subheadline)
-            .foregroundStyle(.tint)
-        }
       }
     }
   }
@@ -104,7 +83,7 @@ struct UpNextSection: View {
           .zoomSource(id: route.id, in: zoomNamespace)
         }
       }
-      .padding(.horizontal)
+      .padding(.horizontal, HomeLayout.inset)
     }
     .scrollIndicators(.never)
     .animation(.default, value: viewModel.scoredUpNextIDs)

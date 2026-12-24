@@ -10,7 +10,14 @@ import SwiftUI
 
 struct TopPodcastRow: View {
   /// One chart column at iPhone width, more where each still fits a full row.
-  static let columns = [GridItem(.adaptive(minimum: 280), spacing: 16)]
+  static let columns = [GridItem(.adaptive(minimum: minimumWidth), spacing: columnSpacing)]
+  private nonisolated static let minimumWidth: CGFloat = 280
+  private nonisolated static let columnSpacing: CGFloat = 16
+
+  /// How many of `columns` fit a grid this wide.
+  nonisolated static func columnCount(width: CGFloat) -> Int {
+    max(Int((width + columnSpacing) / (minimumWidth + columnSpacing)), 1)
+  }
 
   let podcast: AppleRSSPodcast
   let rank: Int
@@ -52,7 +59,7 @@ struct TopPodcastRow: View {
           if let genres = podcast.genres, let first = genres.first {
             Text(first.name)
               .font(.caption2)
-              .foregroundStyle(.tint)
+              .foregroundStyle(.secondary)
           }
         }
 
@@ -120,7 +127,7 @@ struct TopPodcastRow: View {
         }
       }
     }
-
-    Divider()
+    // Not a sibling: a grid would give it a column of its own.
+    .overlay(alignment: .bottom) { Divider() }
   }
 }

@@ -25,7 +25,7 @@ struct MacHomeContentView: View {
 
         trendingEpisodesSection
 
-        TopCategoriesSection(viewModel: viewModel, inset: 24)
+        TopCategoriesSection(viewModel: viewModel)
 
         categorySection
 
@@ -111,7 +111,7 @@ struct MacHomeContentView: View {
         Spacer()
 
         if !viewModel.upNextEpisodes.isEmpty {
-          NavigationLink(value: UpNextListRoute(episodes: viewModel.upNextEpisodes)) {
+          NavigationLink(value: UpNextListRoute()) {
             Text("See All")
               .font(.subheadline)
               .foregroundStyle(.tint)
@@ -222,10 +222,7 @@ struct MacHomeContentView: View {
 
   private func categoryGrid(_ genres: [PodcastGenre]) -> some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text("Browse by Category")
-        .font(.title2)
-        .bold()
-        .padding(.horizontal, 24)
+      HomeSectionHeader(title: Text("Browse by Category"), route: CategoryChartRoute())
 
       LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 10)], spacing: 10) {
         ForEach(genres) { genre in

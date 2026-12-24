@@ -48,7 +48,7 @@ struct TrendingEpisodesPagedView: View {
         }
       }
       .scrollTargetLayout()
-      .padding(.horizontal)
+      .padding(.horizontal, HomeLayout.inset)
     }
     .scrollTargetBehavior(.viewAligned)
     .scrollIndicators(.never)

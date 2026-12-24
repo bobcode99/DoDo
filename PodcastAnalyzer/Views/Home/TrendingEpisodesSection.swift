@@ -10,9 +10,6 @@ import SwiftUI
 struct TrendingEpisodesSection: View {
   let viewModel: HomeViewModel
 
-  /// Read here rather than through the view model: `HomeViewModel.showTrendingEpisodes`
-  /// is a plain `UserDefaults` read nothing observes, so switching the setting off
-  /// in Settings left the section on Home until something else refreshed it.
   @AppStorage("showTrendingEpisodes") private var showTrendingEpisodes = true
 
   @ScaledMetric(relativeTo: .subheadline) private var placeholderHeight: CGFloat = TrendingEpisodesPagedView.baseHeight
@@ -21,8 +18,11 @@ struct TrendingEpisodesSection: View {
     if showTrendingEpisodes
         && (!viewModel.trendingEpisodes.isEmpty || viewModel.isLoadingTrendingEpisodes) {
       VStack(alignment: .leading, spacing: 12) {
-        header
-          .padding(.horizontal)
+        HomeSectionHeader(
+          title: Text("Top Episodes"),
+          isLoading: viewModel.isLoadingTrendingEpisodes,
+          route: viewModel.trendingEpisodes.isEmpty ? nil : TrendingEpisodesDestination()
+        )
 
         if viewModel.trendingEpisodes.isEmpty && viewModel.isLoadingTrendingEpisodes {
           HStack {
@@ -37,33 +37,6 @@ struct TrendingEpisodesSection: View {
           TrendingEpisodesPagedView(
             episodes: Array(viewModel.trendingEpisodes.prefix(12))
           )
-        }
-      }
-    }
-  }
-
-  private var header: some View {
-    HStack {
-      Text("Top Episodes")
-        .font(.title2)
-        .bold()
-
-      Spacer()
-
-      if viewModel.isLoadingTrendingEpisodes {
-        ProgressView()
-          .scaleEffect(0.8)
-      }
-
-      if !viewModel.trendingEpisodes.isEmpty {
-        NavigationLink(value: TrendingEpisodesDestination()) {
-          HStack(spacing: 2) {
-            Text("See All")
-              .font(.subheadline)
-            Image(systemName: "chevron.right")
-              .font(.caption)
-          }
-          .foregroundStyle(.tint)
         }
       }
     }

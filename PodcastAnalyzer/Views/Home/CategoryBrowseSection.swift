@@ -96,7 +96,6 @@ enum TopCategoryCount {
 /// the shows already followed, so the row suggests something new.
 struct TopCategoriesSection: View {
   let viewModel: HomeViewModel
-  var inset: CGFloat = 16
   @AppStorage(TopCategoryCount.storageKey) private var count = 3
   /// Up Next's setting: both rows are carousels of cover cards.
   @AppStorage(UpNextCardSize.storageKey) private var cardSizeRaw = UpNextCardSize.standard.rawValue
@@ -105,7 +104,7 @@ struct TopCategoriesSection: View {
     let cardWidth = (UpNextCardSize(rawValue: cardSizeRaw) ?? .standard).width
     // Only shown rows exist, so a hidden row never fetches its chart.
     ForEach(viewModel.topCategories.prefix(count)) { genre in
-      TopCategoryRow(genre: genre, viewModel: viewModel, inset: inset, cardWidth: cardWidth)
+      TopCategoryRow(genre: genre, viewModel: viewModel, cardWidth: cardWidth)
     }
   }
 }
@@ -113,7 +112,6 @@ struct TopCategoriesSection: View {
 private struct TopCategoryRow: View {
   let genre: PodcastGenre
   let viewModel: HomeViewModel
-  let inset: CGFloat
   let cardWidth: CGFloat
   /// nil while the first load runs; empty once a load failed with nothing saved.
   @State private var chart: [AppleRSSPodcast]?
@@ -133,7 +131,11 @@ private struct TopCategoryRow: View {
       // Hidden, not an error state: the row is a suggestion, so with no chart
       // (offline on first launch, or every show already followed) it just isn't there.
       if shows?.isEmpty != true {
-        header
+        HomeSectionHeader(
+          title: Text(genre.name),
+          subtitle: Text("Based on your listening"),
+          route: CategoryChartRoute(genre: genre)
+        )
         if let shows {
           carousel(shows)
         } else {
@@ -161,27 +163,6 @@ private struct TopCategoryRow: View {
     }
   }
 
-  private var header: some View {
-    NavigationLink(value: CategoryChartRoute(genre: genre)) {
-      VStack(alignment: .leading, spacing: 2) {
-        HStack(spacing: 4) {
-          Text(genre.name)
-            .font(.title2)
-            .bold()
-          Image(systemName: "chevron.forward")
-            .font(.title3.weight(.semibold))
-            .foregroundStyle(.secondary)
-        }
-        Text("Based on your listening")
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-      }
-      .contentShape(.rect)
-    }
-    .buttonStyle(.plain)
-    .padding(.horizontal, inset)
-  }
-
   private func carousel(_ shows: [AppleRSSPodcast]) -> some View {
     ScrollView(.horizontal) {
       LazyHStack(alignment: .top, spacing: 12) {
@@ -202,7 +183,7 @@ private struct TopCategoryRow: View {
           .buttonStyle(.plain)
         }
       }
-      .padding(.horizontal, inset)
+      .padding(.horizontal, HomeLayout.inset)
     }
     .scrollIndicators(.never)
   }
@@ -236,27 +217,6 @@ struct CategoryChartRoute: Hashable {
 private struct CategoryShowsRoute: Hashable {
   let genre: PodcastGenre
   let shows: [AppleRSSPodcast]
-}
-
-/// Home's way into Top Charts.
-struct CategoryBrowseSection: View {
-  var inset: CGFloat = 16
-
-  var body: some View {
-    NavigationLink(value: CategoryChartRoute()) {
-      HStack(spacing: 4) {
-        Text("Browse by Category")
-          .font(.title2)
-          .bold()
-        Image(systemName: "chevron.forward")
-          .font(.title3.weight(.semibold))
-          .foregroundStyle(.secondary)
-      }
-      .contentShape(.rect)
-    }
-    .buttonStyle(.plain)
-    .padding(.horizontal, inset)
-  }
 }
 
 /// Top shows and episodes for one category, picked from the toolbar. All
@@ -356,11 +316,11 @@ struct CategoryChartView: View {
   private var showsSection: some View {
     VStack(alignment: .leading, spacing: 12) {
       if let genre, let chart, !chart.isEmpty {
-        sectionHeader("Top Shows", link: CategoryShowsRoute(genre: genre, shows: chart))
+        HomeSectionHeader(title: Text("Top Shows"), route: CategoryShowsRoute(genre: genre, shows: chart))
       } else if genre == nil, !viewModel.topPodcasts.isEmpty {
-        sectionHeader("Top Shows", link: PopularShowsDestination())
+        HomeSectionHeader(title: Text("Top Shows"), route: PopularShowsDestination())
       } else {
-        sectionHeader("Top Shows", link: nil as CategoryShowsRoute?)
+        HomeSectionHeader(title: Text("Top Shows"), route: nil as CategoryShowsRoute?)
       }
 
       if let shows, !shows.isEmpty {
@@ -401,7 +361,7 @@ struct CategoryChartView: View {
           .buttonStyle(.plain)
         }
       }
-      .padding(.horizontal)
+      .padding(.horizontal, HomeLayout.inset)
     }
     .scrollIndicators(.never)
   }
@@ -412,9 +372,12 @@ struct CategoryChartView: View {
   private var episodesSection: some View {
     VStack(alignment: .leading, spacing: 4) {
       if genre == nil {
-        sectionHeader("Top Episodes", link: viewModel.trendingEpisodes.isEmpty ? nil : TrendingEpisodesDestination())
+        HomeSectionHeader(
+          title: Text("Top Episodes"),
+          route: viewModel.trendingEpisodes.isEmpty ? nil : TrendingEpisodesDestination()
+        )
       } else {
-        sectionHeader("New Episodes", link: nil as CategoryShowsRoute?)
+        HomeSectionHeader(title: Text("New Episodes"), route: nil as CategoryShowsRoute?)
       }
 
       if let episodes, !episodes.isEmpty {
@@ -425,7 +388,7 @@ struct CategoryChartView: View {
             Divider().padding(.leading, 60)
           }
         }
-        .padding(.horizontal)
+        .padding(.horizontal, HomeLayout.inset)
       } else if episodes == nil || (genre == nil && viewModel.isLoadingTrendingEpisodes) {
         ProgressView().frame(maxWidth: .infinity, minHeight: 120)
       } else {
@@ -439,27 +402,6 @@ struct CategoryChartView: View {
       "Couldn't load this chart.",
       systemImage: viewModel.isOffline ? "wifi.slash" : "chart.bar"
     )
-  }
-
-  private func sectionHeader<Link: Hashable>(_ title: LocalizedStringResource, link: Link?) -> some View {
-    Group {
-      if let link {
-        NavigationLink(value: link) {
-          HStack(spacing: 4) {
-            Text(title)
-            Image(systemName: "chevron.forward")
-              .font(.headline)
-              .foregroundStyle(.secondary)
-          }
-          .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-      } else {
-        Text(title)
-      }
-    }
-    .font(.title2.bold())
-    .padding(.horizontal)
   }
 }
 

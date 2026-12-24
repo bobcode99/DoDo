@@ -103,7 +103,7 @@ struct HomeScreen: View {
 
         PopularShowsSection(viewModel: viewModel)
 
-        CategoryBrowseSection()
+        HomeSectionHeader(title: Text("Browse by Category"), route: CategoryChartRoute())
       }
       .padding(.vertical)
       // Horizontal rows scroll past the safe area, which put their buttons
@@ -184,7 +184,6 @@ struct HomeScreen: View {
       viewModel.setModelContext(modelContext)
     }
   }
-
 }
 
 // MARK: - Preview Mocks
