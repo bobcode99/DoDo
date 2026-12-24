@@ -2110,6 +2110,23 @@
         }
       }
     },
+    "Now Playing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在播放"
+          }
+        }
+      }
+    },
     "Off (%lld)" : {
       "extractionState" : "manual",
       "localizations" : {
