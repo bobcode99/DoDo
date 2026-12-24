@@ -429,10 +429,16 @@ final class LibraryViewModel {
     guard let context = modelContext, !hasSyncedDownloads else { return }
     hasSyncedDownloads = true
 
-    // 1. Fetch every download row.
+    // 1. Scan the audio directory off the main actor. First, because nothing
+    //    after it suspends: rows read before it could miss a download that
+    //    finished during the scan.
+    let audioFileIndex = await Self.indexAudioDirectory()
+    let pathsOnDisk = Set(audioFileIndex.values)
+
+    // 2. Fetch every download row.
     guard let allModels = fetchRows(FetchDescriptor()) else { return }
 
-    // 1b. De-duplicate rows that share an id.
+    // 2b. De-duplicate rows that share an id.
     let modelsById = Dictionary(allModels.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
     if modelsById.count < allModels.count {
       let duplicateCount = allModels.count - modelsById.count
@@ -444,18 +450,14 @@ final class LibraryViewModel {
       logger.warning("Removed \(duplicateCount) duplicate EpisodeDownloadModel entries")
     }
 
-    // 2. Single off-MainActor scan of the audio directory.
-    let audioFileIndex = await Self.indexAudioDirectory()
-    let pathsOnDisk = Set(audioFileIndex.values)
-
     // 3. Reconcile every row's localAudioPath against disk reality.
     //    Uses the row's own podcastTitle/episodeTitle, so podcasts whose
     //    PodcastInfoModel was deleted are reconciled the same as subscribed.
     var pathChanges = 0
     var claimedBasenames = Set<String>()
     for model in modelsById.values {
-      // Happy path: stored path still resolves.
-      if let existing = model.localAudioPath, pathsOnDisk.contains(existing) {
+      // Happy path: stored path still resolves, perhaps to a file newer than the scan.
+      if let existing = model.localAudioPath, pathsOnDisk.contains(existing) || model.hasLocalAudioFile {
         let basename = URL(fileURLWithPath: existing)
           .deletingPathExtension().lastPathComponent.lowercased()
         claimedBasenames.insert(basename)
