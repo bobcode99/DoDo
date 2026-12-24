@@ -819,20 +819,6 @@ extension EpisodeListView {
       Divider()
     }
 
-    if isSubscribed {
-      Button(role: .destructive) {
-        showUnsubscribeConfirmation = true
-      } label: {
-        Label("Unsubscribe", systemImage: "minus.circle")
-      }
-    } else {
-      Button(action: subscribe) {
-        Label("Subscribe", systemImage: "plus.circle")
-      }
-    }
-
-    Divider()
-
     Button(action: {
       Task { await viewModel?.refreshPodcast(force: true) }
     }) {
