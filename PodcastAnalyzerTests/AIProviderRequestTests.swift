@@ -36,7 +36,8 @@ struct AIProviderRequestTests {
 
   @Test("Local servers keep max_tokens")
   func localBody() {
-    let body = body(.lmStudio(baseURL: URL(string: "http://localhost:1234")!))
+    let body = body(OpenAICompatibleClient(
+      provider: .lmstudio, baseURL: URL(string: "http://localhost:1234")!, requiresAPIKey: false))
     #expect(body["max_tokens"] as? Int == 8192)
     #expect(body["max_completion_tokens"] == nil)
   }

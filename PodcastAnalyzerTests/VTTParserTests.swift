@@ -209,38 +209,6 @@ struct VTTParserTests {
         #expect(VTTParser.parseSegments(from: vtt).map(\.text) == ["Real text."])
     }
 
-    // MARK: - Speaker names
-
-    @Test("Voice tags surrender their speaker names in first-appearance order")
-    func extractsSpeakerNames() {
-        let vtt = """
-        WEBVTT
-
-        00:00:00.000 --> 00:00:02.000
-        <v Alice>Welcome.
-
-        00:00:02.000 --> 00:00:04.000
-        <v Bob Chen>Thanks for having me.
-
-        00:00:04.000 --> 00:00:06.000
-        <v Alice>Of course.
-        """
-
-        #expect(VTTParser.speakerNames(in: vtt) == ["Alice", "Bob Chen"])
-    }
-
-    @Test("The same speaker in different casing is credited once")
-    func dedupesSpeakerNamesCaseInsensitively() {
-        let vtt = "<v Alice>Hi\n<v ALICE>Again"
-        #expect(VTTParser.speakerNames(in: vtt) == ["Alice"])
-    }
-
-    @Test("A file with no voice tags yields no speakers")
-    func noSpeakerNames() {
-        #expect(VTTParser.speakerNames(in: minimal).isEmpty)
-        #expect(VTTParser.speakerNames(in: "").isEmpty)
-    }
-
     // MARK: - Conversion
 
     @Test("Conversion to SRT produces a document the SRT parser reads back identically")

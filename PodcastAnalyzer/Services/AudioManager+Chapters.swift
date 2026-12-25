@@ -2,8 +2,6 @@ import AVFoundation
 import Foundation
 
 extension AudioManager {
-  var currentChapter: EpisodeChapter? { chapters.chapter(at: currentTime) }
-
   func loadChapters(for episode: PlaybackEpisode, from asset: AVURLAsset) {
     chapterLoadTask?.cancel()
     // The stored row: episodes that come from Up Next or CarPlay carry no show notes.

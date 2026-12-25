@@ -476,26 +476,4 @@ struct PlayerInteractionFlowTests {
             #expect(coordinator.restoreQueue().map(\.title) == ["B", "A"], "the single write holds the final order")
         }
     }
-
-    @Test("Clearing the queue empties the stored queue too")
-    func clearQueueClearsStore() throws {
-        let reset = stageRestoredEpisode(episode(title: "Now Playing"))
-        defer { reset() }
-        let manager = AudioManager.shared
-        manager.queue = []
-
-        try withQueueStore { coordinator in
-            // Land the add first, or the final assertion passes for the wrong
-            // reason: an empty store proves nothing if nothing was ever stored.
-            manager.addToQueue(episode(title: "A"))
-            coordinator.flushQueueWrites(manager.queue)
-            #expect(coordinator.restoreQueue().count == 1)
-
-            manager.clearQueue()
-            coordinator.flushQueueWrites(manager.queue)
-
-            #expect(manager.queue.isEmpty)
-            #expect(coordinator.restoreQueue().isEmpty)
-        }
-    }
 }

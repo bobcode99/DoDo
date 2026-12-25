@@ -73,15 +73,6 @@ public nonisolated struct PodcastNamespaceParser: Sendable {
   public func parse(from data: Data) -> PodcastNamespaceData {
     TranscriptXMLParser(data: data).parseAll()
   }
-
-  /// Parse RSS data to extract transcript information for each episode
-  /// - Parameter data: Raw RSS XML data
-  /// - Returns: Dictionary mapping episode GUIDs to their transcript info
-
-  public func parseTranscripts(from data: Data) -> [String: TranscriptInfo] {
-    let parser = TranscriptXMLParser(data: data)
-    return parser.parse()
-  }
 }
 
 // MARK: - XML Parser Implementation
@@ -123,7 +114,7 @@ private nonisolated final class TranscriptXMLParser: NSObject, XMLParserDelegate
   }
 
   func parseAll() -> PodcastNamespaceData {
-    _ = runParse()
+    runParse()
     return PodcastNamespaceData(
       transcripts: transcripts,
       chapterURLs: chapterURLs,
@@ -132,21 +123,14 @@ private nonisolated final class TranscriptXMLParser: NSObject, XMLParserDelegate
     )
   }
 
-  func parse() -> [String: TranscriptInfo] {
-    runParse()
-  }
-
-  private func runParse() -> [String: TranscriptInfo] {
+  private func runParse() {
     let parser = XMLParser(data: data)
     parser.delegate = self
     parser.shouldProcessNamespaces = true
     parser.shouldReportNamespacePrefixes = true
 
-    if parser.parse() {
-      return transcripts
-    } else {
+    if !parser.parse() {
       logger.error("XML parsing failed: \(parser.parserError?.localizedDescription ?? "unknown")")
-      return [:]
     }
   }
 

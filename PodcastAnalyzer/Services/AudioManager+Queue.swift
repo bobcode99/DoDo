@@ -175,12 +175,6 @@ extension AudioManager {
     onQueueChanged()
   }
 
-  func clearQueue() {
-    queue.removeAll()
-    onQueueChanged()
-    logger.info("Queue cleared")
-  }
-
   func updateAutoPlayCandidates(_ episodes: [PlaybackEpisode]) {
     autoPlayCandidates = episodes
     logger.info("Updated auto-play candidates: \(episodes.count) episodes")

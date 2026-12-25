@@ -61,14 +61,6 @@ struct EpisodeStatusChecker {
     return false
   }
 
-  /// Get download progress (0.0 to 1.0) if downloading
-  var downloadProgress: Double? {
-    if case .downloading(let progress) = downloadState {
-      return progress
-    }
-    return nil
-  }
-
   // MARK: - Transcript Status
 
   /// Check if a transcript exists for this episode.

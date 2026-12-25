@@ -23,10 +23,6 @@ struct LibraryEpisode: Identifiable, Hashable {
   /// wrong RSS metadata. Zero means not yet measured.
   let savedDuration: TimeInterval
 
-  var hasProgress: Bool {
-    lastPlaybackPosition > 0 && !isCompleted
-  }
-
   /// Progress percentage (0.0 to 1.0).
   /// Prefers `savedDuration` (measured by AVPlayer) over RSS metadata duration.
   var progress: Double {

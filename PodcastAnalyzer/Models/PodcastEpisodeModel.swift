@@ -169,7 +169,7 @@ extension PodcastInfoModel {
   }
 
   private func rows(_ descriptor: FetchDescriptor<PodcastEpisodeModel>) -> [PodcastEpisodeModel] {
-    // A view showing these episodes re-renders when `applyPodcastInfo` sets this.
+    // A view showing these episodes re-renders when `applyShowFields` sets this.
     _ = episodeCount
     do {
       return try modelContext?.fetch(descriptor) ?? []

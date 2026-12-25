@@ -294,15 +294,4 @@ extension OpenAICompatibleClient {
             requiresAPIKey: true
         )
     }
-
-    /// LM Studio's OpenAI-compatible endpoint. Auth is optional: when the user
-    /// has not enabled "Manage Tokens" in LM Studio, pass an empty apiKey and
-    /// the client skips the Authorization header.
-    static func lmStudio(baseURL: URL) -> OpenAICompatibleClient {
-        OpenAICompatibleClient(
-            provider: .lmstudio,
-            baseURL: baseURL.appendingPathComponent("v1/chat/completions"),
-            requiresAPIKey: false
-        )
-    }
 }

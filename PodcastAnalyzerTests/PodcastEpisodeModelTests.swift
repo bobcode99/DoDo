@@ -88,7 +88,7 @@ struct PodcastEpisodeModelTests {
     let show = context.insertPodcast(info(["C", "B", "A"].map { episode($0) }))
     try context.save()
 
-    show.applyPodcastInfo(info(titles.map { episode($0) }))
+    _ = try show.mergeFeed(info(titles.map { episode($0) }), preservedKeys: [])
     try context.save()
 
     #expect(show.podcastInfo.episodes.map(\.title) == titles)
@@ -103,7 +103,7 @@ struct PodcastEpisodeModelTests {
     let show = context.insertPodcast(info(["B", "A"].map { episode($0) }))
     try context.save()
 
-    show.applyPodcastInfo(info(["C", "B", "A"].map { episode($0) }))
+    _ = try show.mergeFeed(info(["C", "B", "A"].map { episode($0) }), preservedKeys: [])
 
     #expect(context.insertedModelsArray.count { $0 is PodcastEpisodeModel } == 1)
     #expect(context.changedModelsArray.count { $0 is PodcastEpisodeModel } == 0)
@@ -118,8 +118,8 @@ struct PodcastEpisodeModelTests {
 
     let background = ModelContext(container)
     let sameShow = try #require(try background.fetch(FetchDescriptor<PodcastInfoModel>()).first)
-    sameShow.applyPodcastInfo(info(["B", "A"].map { episode($0) }))
-    show.applyPodcastInfo(info(["B", "A"].map { episode($0) }))
+    _ = try sameShow.mergeFeed(info(["B", "A"].map { episode($0) }), preservedKeys: [])
+    _ = try show.mergeFeed(info(["B", "A"].map { episode($0) }), preservedKeys: [])
     try background.save()
     try context.save()
 
@@ -385,7 +385,6 @@ struct LibraryUpgradeTests {
     try sql("ALTER TABLE ZPODCASTEPISODEMODEL RENAME TO HIDDEN")
 
     #expect(throws: (any Error).self) { try plain.mergeFeed(feed("Plain", [6]), preservedKeys: []) }
-    plain.applyPodcastInfo(feed("Plain", [6]))
     #expect(plain.episodeCount == 5)
     #expect(!context.hasChanges)
   }

@@ -232,21 +232,9 @@ struct ListeningJourneyTests {
                 savedDuration: model.duration
             )
 
-            #expect(episode.hasProgress, "the Library shows a progress bar only when this is true")
             #expect(abs(episode.progress - 0.25) < 0.0001)
             #expect(abs(model.progress - 0.25) < 0.0001)
         }
-    }
-
-    @Test("A finished episode shows as played, not as partially listened")
-    func libraryRowHidesProgressWhenCompleted() throws {
-        let episode = LibraryEpisode(
-            id: "k", podcastTitle: "Daily Tech", imageURL: nil, language: "en",
-            episodeInfo: PodcastEpisodeInfo(title: "Episode 1", audioURL: "https://example.com/1.mp3"),
-            isStarred: false, isDownloaded: false, isCompleted: true,
-            lastPlaybackPosition: 1795, savedDuration: 1800
-        )
-        #expect(!episode.hasProgress, "played episodes show a checkmark, not a half-full bar")
     }
 
     @Test("Library progress falls back to RSS duration until the player measures one")
@@ -279,7 +267,6 @@ struct ListeningJourneyTests {
             lastPlaybackPosition: 250, savedDuration: 0
         )
         #expect(episode.progress == 0)
-        #expect(episode.hasProgress, "position alone is still enough to call it started")
     }
 
     // MARK: - What Up Next shows

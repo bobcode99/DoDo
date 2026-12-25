@@ -487,25 +487,12 @@ class TranscriptManager {
 
   // MARK: - Auto-transcribe engine resolution
 
-  /// Resolution outcome for `resolveAutoTranscribeEngine`. Callers should treat
-  /// `.blocked` as a UI affordance: show the one-time battery warning and, on
-  /// user opt-in, call `setAllowLocalOnBattery(true)` and try again.
+  /// Resolution outcome for `resolveAutoTranscribeEngine`. `.blocked`
+  /// means the device is on battery and the engine would run on it.
   enum AutoTranscribeEngineDecision: Sendable {
     case yap
     case local(TranscriptEngine)
     case blocked(reason: String)
-  }
-
-  /// Session-scoped consent to run local transcription on battery. Not persisted
-  /// — the user must re-confirm every cold launch, so the warning isn't lost.
-  private(set) var allowLocalOnBattery: Bool = false
-
-  /// Set by the one-time battery-warning dialog. Resets to `false` at next launch.
-  func setAllowLocalOnBattery(_ allow: Bool) {
-    allowLocalOnBattery = allow
-    if allow {
-      logger.info("User opted in to local transcription on battery for this session.")
-    }
   }
 
   /// Resolves the engine for an auto-enqueue path (post-download hook, feed
@@ -530,7 +517,9 @@ class TranscriptManager {
   /// — does not enqueue. Call this before `queueTranscript(...)` so that an
   /// auto-enqueue path (feed refresh, post-download hook, backfill sheet) can
   /// surface the battery warning before consuming the user's battery.
-  func resolveAutoTranscribeEngine() -> AutoTranscribeEngineDecision {
+  func resolveAutoTranscribeEngine(
+    isCharging: Bool = PowerMonitor.shared.isCharging
+  ) -> AutoTranscribeEngineDecision {
     // The engine picked in Settings decides. A saved URL can't: serverURL has a
     // non-empty default, so every device would look like it has a Yap server.
     // Battery is irrelevant for YAP (work happens server-side).
@@ -539,10 +528,10 @@ class TranscriptManager {
       return .yap
     }
 
-    // Local engines are gated by charging or session opt-in.
+    // Local engines wait for a charger.
 
     #if os(iOS)
-    if PowerMonitor.shared.isCharging || allowLocalOnBattery {
+    if isCharging {
       return .local(local)
     }
     return .blocked(reason: .appLocalized("This device isn't charging."))

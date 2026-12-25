@@ -177,13 +177,8 @@ struct AutoTranscribeEngineTests {
     private func withSelectedEngine(_ engine: TranscriptEngine, _ body: () -> Void) {
         let defaults = UserDefaults.standard
         let saved = defaults.string(forKey: "transcriptEngine")
-        let savedConsent = manager.allowLocalOnBattery
         defaults.set(engine.rawValue, forKey: "transcriptEngine")
-        manager.setAllowLocalOnBattery(true)
-        defer {
-            defaults.set(saved, forKey: "transcriptEngine")
-            manager.setAllowLocalOnBattery(savedConsent)
-        }
+        defer { defaults.set(saved, forKey: "transcriptEngine") }
         body()
     }
 
@@ -194,7 +189,7 @@ struct AutoTranscribeEngineTests {
     func selectedLocalEngineWins(engine: TranscriptEngine) {
         #expect(!YapServerSettings.shared.serverURL.isEmpty)
         withSelectedEngine(engine) {
-            guard case .local(let resolved) = manager.resolveAutoTranscribeEngine() else {
+            guard case .local(let resolved) = manager.resolveAutoTranscribeEngine(isCharging: true) else {
                 Issue.record("expected the selected on-device engine")
                 return
             }

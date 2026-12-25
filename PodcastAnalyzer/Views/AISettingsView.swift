@@ -87,7 +87,6 @@ struct AISettingsView: View {
     #else
     NavigationStack {
         AISettingsView()
-//            .environment(\.locale , Locale(identifier: "zh-Hant"))
     }
     #endif
 }

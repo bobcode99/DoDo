@@ -18,11 +18,6 @@ public enum TranscriptDownloadState: Equatable, Sendable {
   case downloaded
   case failed(error: String)
 
-  public var isAvailable: Bool {
-    if case .available = self { return true }
-    return false
-  }
-
   public var isDownloading: Bool {
     if case .downloading = self { return true }
     return false

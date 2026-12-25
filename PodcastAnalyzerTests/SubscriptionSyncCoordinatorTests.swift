@@ -141,10 +141,10 @@ struct SubscriptionSyncCoordinatorTests {
         }
         #expect(mirroredDate() == old)
 
-        // The feed publishes. applyPodcastInfo is the funnel every refresh path
+        // The feed publishes. mergeFeed is the funnel every refresh path
         // goes through, and it recomputes latestEpisodeDate.
         let fresh = Date(timeIntervalSince1970: 1_800_000_000)
-        podcast.applyPodcastInfo(
+        _ = try podcast.mergeFeed(
             PodcastInfo(
                 title: "Cadence", description: nil,
                 episodes: [
@@ -152,7 +152,8 @@ struct SubscriptionSyncCoordinatorTests {
                     PodcastEpisodeInfo(title: "Ep 2", pubDate: fresh, audioURL: "https://x/2.mp3"),
                 ],
                 rssUrl: "https://example.com/cadence.xml", imageURL: "", language: "en"
-            )
+            ),
+            preservedKeys: []
         )
         try context.save()
 

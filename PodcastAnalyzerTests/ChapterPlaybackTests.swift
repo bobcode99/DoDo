@@ -67,7 +67,7 @@ struct ChapterPlayback {
             #expect(manager.isPlaying)
             try await wait("the seek to land") { manager.currentTime >= 2 }
             #expect(manager.currentTime < 3)
-            #expect(manager.currentChapter?.title == "台股觀察")
+            #expect(manager.chapters.chapter(at: manager.currentTime)?.title == "台股觀察")
         }
     }
 
