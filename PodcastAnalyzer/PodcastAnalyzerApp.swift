@@ -32,10 +32,6 @@ struct PodcastAnalyzerApp: App {
   @NSApplicationDelegateAdaptor private var appDelegate: MacAppDelegate
   #endif
 
-  #if DEBUG && os(iOS)
-  @UIApplicationDelegateAdaptor private var probeDelegate: NowPlayingProbeAppDelegate
-  #endif
-
   /// CloudKit container shared by every device signed into the same Apple ID.
   static let cloudKitContainerIdentifier = "iCloud.com.jn.PodcastAnalyzer"
 
@@ -389,9 +385,6 @@ struct PodcastAnalyzerApp: App {
 
   private func handleIncomingURL(_ url: URL) {
     logger.info("Received URL: \(url.absoluteString)")
-    #if DEBUG && os(iOS)
-    NowPlayingLaunchProbe.log("onOpenURL \(url.absoluteString)")
-    #endif
 
     // ".dodotranscript" file from another DoDo install (AirDrop, WhatsApp…).
     if url.pathExtension == TranscriptStore.shareFileExtension {
