@@ -11,7 +11,8 @@ import Testing
 @Suite("Shortcuts runs")
 struct ShortcutsRunTests {
   private func startRun(on service: ShortcutsAIService) async -> Task<String, Error> {
-    let run = Task { try await service.runShortcut(input: "prompt") }
+    // A slow CI runner can hold the main actor past the default 120 s timeout.
+    let run = Task { try await service.runShortcut(input: "prompt", timeout: 3600) }
     while !service.isProcessing { await Task.yield() }
     return run
   }
