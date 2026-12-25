@@ -562,7 +562,7 @@ extension EpisodeListView {
         .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
       }
     } else {
-      ProgressView("Loading episodes\u{2026}")
+      ProgressView("Loading episodes...")
         .frame(maxWidth: .infinity)
         .padding(.vertical)
         .listRowSeparator(.hidden)
