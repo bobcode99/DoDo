@@ -21,6 +21,21 @@ xcodebuild test -project PodcastAnalyzer.xcodeproj -scheme PodcastAnalyzer \
 xcodebuild test ... -only-testing:PodcastAnalyzerTests/SuiteName/testName
 ```
 
+## Check every change
+
+Tests passing is not enough. After each change:
+
+1. Build, run the full test suite, and run `swiftlint lint --quiet`. Fix new warnings.
+2. Run the app in the simulator and use the screens the change touches, including the way in, the way back and a relaunch.
+3. Read the log while doing it. Explain or fix every error and runtime issue; say which are system noise. "tried to update multiple times per frame" never reaches `log stream`: look for it in Xcode's console, or in the app output of a UI test launched with `OS_ACTIVITY_DT_MODE=YES`.
+
+```bash
+xcrun simctl spawn booted log stream --style compact --level debug --predicate \
+  'process == "DoDo" AND (subsystem == "com.podcast.analyzer" OR subsystem == "com.apple.runtime-issues" OR messageType == error OR messageType == fault)'
+```
+
+4. Look at the screenshots, not only the log. Report what was not checked (real device, Mac, watch).
+
 ## Architecture
 
 `View → ViewModel → Service → SwiftData Model`
