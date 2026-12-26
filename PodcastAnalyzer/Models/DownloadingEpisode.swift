@@ -12,6 +12,5 @@ struct DownloadingEpisode: Identifiable {
   let episodeTitle: String
   let podcastTitle: String
   let imageURL: String?
-  let progress: Double
   let state: DownloadState
 }

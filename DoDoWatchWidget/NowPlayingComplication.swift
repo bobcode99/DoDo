@@ -46,7 +46,7 @@ struct NowPlayingComplicationView: View {
     switch family {
     case .accessoryCircular:
       ZStack {
-        ProgressView(value: entry.state.progress)
+        progressView
           .progressViewStyle(.circular)
         Image(systemName: icon)
           .font(.system(size: 14))
@@ -57,7 +57,7 @@ struct NowPlayingComplicationView: View {
       Image(systemName: icon)
         .font(.title3)
         .widgetLabel {
-          ProgressView(value: entry.state.progress)
+          progressView
         }
     default:
       VStack(alignment: .leading, spacing: 2) {
@@ -69,9 +69,23 @@ struct NowPlayingComplicationView: View {
           .font(.caption)
           .lineLimit(2)
         if entry.state.hasEpisode {
-          ProgressView(value: entry.state.progress)
+          progressView
         }
       }
+    }
+  }
+
+  /// Playing: the system advances it. Paused: where it stopped.
+  @ViewBuilder
+  private var progressView: some View {
+    if let span = entry.state.playingSpan {
+      ProgressView(timerInterval: span, countsDown: false) {
+        EmptyView()
+      } currentValueLabel: {
+        EmptyView()
+      }
+    } else {
+      ProgressView(value: entry.state.progress)
     }
   }
 

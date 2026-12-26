@@ -44,8 +44,10 @@ actor AutoDownloadCoordinator {
   /// Merges rather than replaces so network/power retriggers can pick up episodes
   /// from multiple syncs if the user was offline for a while.
   func updatePendingEpisodes(_ episodes: [(podcastTitle: String, episodeTitle: String, audioURL: String, language: String)]) {
-    let existingKeys = Set(pendingEpisodes.map { "\($0.podcastTitle)\u{1F}\($0.episodeTitle)" })
-    let fresh = episodes.filter { !existingKeys.contains("\($0.podcastTitle)\u{1F}\($0.episodeTitle)") }
+    let existingKeys = Set(pendingEpisodes.map { EpisodeKeyUtils.makeKey(podcastTitle: $0.podcastTitle, episodeTitle: $0.episodeTitle) })
+    let fresh = episodes.filter {
+      !existingKeys.contains(EpisodeKeyUtils.makeKey(podcastTitle: $0.podcastTitle, episodeTitle: $0.episodeTitle))
+    }
     pendingEpisodes.append(contentsOf: fresh)
     logger.info("Pending auto-download pool: \(self.pendingEpisodes.count) episodes")
   }
@@ -159,7 +161,7 @@ actor AutoDownloadCoordinator {
       ) else { continue }
 
       // Per-episode autoDownloadEnabled check.
-      let epKey = "\(podcastTitle)\u{1F}\(episodeTitle)"
+      let epKey = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
       let epDescriptor = FetchDescriptor<EpisodeDownloadModel>(
         predicate: #Predicate { $0.id == epKey }
       )
@@ -171,11 +173,13 @@ actor AutoDownloadCoordinator {
 
       // Marked before the download starts: the row outlives a relaunch, which
       // a background download can finish across.
-      // ponytail: a failed auto attempt the user then downloads by hand stays marked.
       let row = epModel ?? EpisodeDownloadModel(
         episodeTitle: episodeTitle, podcastTitle: podcastTitle, audioURL: audioURL,
         imageURL: episode.imageURL ?? podcast.imageURL, pubDate: episode.pubDate)
       if epModel == nil { ctx.insert(row) }
+      // Pruning reads the date from this row: without one, a "last N days"
+      // policy would delete the episode as soon as it landed.
+      row.pubDate = episode.pubDate
       row.isAutoDownloaded = true
       try? ctx.save()
 
@@ -184,7 +188,8 @@ actor AutoDownloadCoordinator {
         DownloadManager.shared.downloadEpisode(
           episode: episode,
           podcastTitle: podcastTitle,
-          language: ep.language
+          language: ep.language,
+          requestedByUser: false
         )
       }
       downloadedThisRun += 1

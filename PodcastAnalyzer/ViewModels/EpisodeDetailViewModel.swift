@@ -44,13 +44,6 @@ enum TranscriptState: Equatable {
   case error(String)
 }
 
-/// Represents word-level timing information for accurate highlighting
-struct WordTiming: Equatable, Sendable, Codable {
-  let word: String
-  let startTime: TimeInterval
-  let endTime: TimeInterval
-}
-
 /// Represents a single transcript segment with timing information
 struct TranscriptSegment: Identifiable, Equatable, Codable {
   let id: Int
@@ -58,8 +51,6 @@ struct TranscriptSegment: Identifiable, Equatable, Codable {
   let endTime: TimeInterval
   let text: String
   var translatedText: String?
-  /// Word-level timing for accurate highlighting (from Speech framework)
-  var wordTimings: [WordTiming]?
 
   /// Formatted start time string (MM:SS or HH:MM:SS)
   var formattedStartTime: String {
@@ -72,20 +63,6 @@ struct TranscriptSegment: Identifiable, Equatable, Codable {
   /// `text` without the music mark — what to show, search, translate.
   nonisolated var spokenText: String { MusicDetectionService.stripMusicPrefix(text) }
 
-  /// Returns display text based on subtitle display mode
-  func displayText(mode: SubtitleDisplayMode) -> (primary: String, secondary: String?) {
-    switch mode {
-    case .originalOnly:
-      return (text, nil)
-    case .translatedOnly:
-      return (translatedText ?? text, nil)
-    case .dualOriginalFirst:
-      return (text, translatedText)
-    case .dualTranslatedFirst:
-      return (translatedText ?? text, translatedText != nil ? text : nil)
-    }
-  }
-
   /// Whether this segment has a translation
   var hasTranslation: Bool {
     translatedText != nil
@@ -94,18 +71,6 @@ struct TranscriptSegment: Identifiable, Equatable, Codable {
 
 @MainActor @Observable
 final class EpisodeDetailViewModel {
-
-  // Pre-compiled SRT regex (compiled once, reused for every parse)
-  private static let srtRegex: NSRegularExpression? = {
-    let entryPattern =
-      #"(?:^|\n)(\d+)\n(\d{2}:\d{2}:\d{2}[,\.]\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}[,\.]\d{3})\n"#
-    return try? NSRegularExpression(pattern: entryPattern, options: [])
-  }()
-
-  // Pre-compiled numeric HTML entity regex
-  private static let numericEntityRegex: NSRegularExpression? = {
-    return try? NSRegularExpression(pattern: "&#(\\d+);", options: [])
-  }()
 
   enum DescriptionContent {
     case loading
@@ -159,9 +124,6 @@ final class EpisodeDetailViewModel {
   // coordinators above.
   @ObservationIgnored
   private var parseDescriptionTask: Task<Void, Never>?
-
-  @ObservationIgnored
-  private var seekTask: Task<Void, Never>?
 
   // Podcast language for transcription. Empty string means unknown — never use "en" as a default.
   var podcastLanguage: String = ""
@@ -256,16 +218,6 @@ final class EpisodeDetailViewModel {
     return !hasLocalAudio && episode.audioURL == nil
   }
 
-  var playbackURL: String {
-    // Prefer local file if available
-    if let localPath = localAudioPath {
-      // Use URL(fileURLWithPath:) to correctly percent-encode special chars
-      // (spaces, #, Chinese characters, etc.) that "file://" + path breaks
-      return URL(fileURLWithPath: localPath).absoluteString
-    }
-    return episode.audioURL ?? ""
-  }
-
   var hasLocalAudio: Bool {
     if case .downloaded = downloadState {
       return true
@@ -317,11 +269,13 @@ final class EpisodeDetailViewModel {
   var isStarred: Bool { episodeModel?.isStarred ?? false }
   var isCompleted: Bool { episodeModel?.isCompleted ?? false }
   var savedDuration: TimeInterval { episodeModel?.duration ?? 0 }
+  /// The player's measurement once it has one, else the feed's; 0 when neither.
+  var knownDuration: TimeInterval {
+    savedDuration > 0 ? savedDuration : TimeInterval(episode.duration ?? 0)
+  }
   var lastPlaybackPosition: TimeInterval { episodeModel?.lastPlaybackPosition ?? 0 }
   var playbackProgress: Double { episodeModel?.progress ?? 0 }
-  var transcriptSource: String {
-    TranscriptStore.shared.source(episodeTitle: episode.title, podcastTitle: podcastTitle)
-  }
+  var transcriptSource: String { transcript.transcriptSource }
 
   /// How far into the audio the transcript actually reaches, and how long the
   /// audio is — nil until both are known.
@@ -331,11 +285,8 @@ final class EpisodeDetailViewModel {
   /// so the check works on an episode that has never been played.
   private var transcriptCoverage: (transcriptEnd: TimeInterval, audio: TimeInterval)? {
     guard let last = transcript.transcriptSegments.last else { return nil }
-    let audioLength = savedDuration > 0
-      ? savedDuration
-      : TimeInterval(episode.duration ?? 0)
-    guard audioLength > 0 else { return nil }
-    return (last.endTime, audioLength)
+    guard knownDuration > 0 else { return nil }
+    return (last.endTime, knownDuration)
   }
 
   /// True when the transcript stops well short of the audio it belongs to.
@@ -359,70 +310,34 @@ final class EpisodeDetailViewModel {
     return min(coverage.transcriptEnd / coverage.audio, 1)
   }
 
-  var formattedDuration: String? {
-    episode.formattedDuration
-  }
-
-  var remainingTimeString: String? {
-    episodeModel?.remainingTimeString
-  }
-
   // MARK: - Actions
 
-  func playAction() {
-    guard let audioURLString = episode.audioURL else { return }
-
-    // Prefer local file if available.
-    // Use URL(fileURLWithPath:) to percent-encode special chars (#, spaces,
-    // Chinese characters, etc.) — "file://" + path breaks URL(string:) in AVPlayer.
-    let playbackURL: String
-    if let localPath = localAudioPath {
-      playbackURL = URL(fileURLWithPath: localPath).absoluteString
-    } else {
-      playbackURL = audioURLString
-    }
-
-    let playbackEpisode = PlaybackEpisode(
+  /// Nil without audio.
+  private var playbackEpisode: PlaybackEpisode? {
+    guard let audioURL = episode.audioURL else { return nil }
+    return PlaybackEpisode(
       id: episodeKey,
       title: episode.title,
       podcastTitle: podcastTitle,
-      audioURL: playbackURL,
+      audioURL: audioURL,
       imageURL: imageURLString,
       episodeDescription: episode.podcastEpisodeDescription,
       pubDate: episode.pubDate,
       duration: episode.duration,
       guid: episode.guid
     )
+  }
 
-    // Resume from saved position, but reset to 0 if episode was marked as completed
-    // This allows users to replay completed episodes from the beginning
-    var startTime: TimeInterval = 0
-    if let model = episodeModel {
-      if model.isCompleted {
-        // Reset position for completed episodes (user wants to replay)
-        model.lastPlaybackPosition = 0
-        model.setCompleted(false)
-        try? modelContext?.save()
-        startTime = 0
-
-        // Force new player if this is the same episode (AVPlayer may be at end-of-media)
-        if audioManager.currentEpisode?.id == episodeKey {
-          audioManager.stop()
-        }
-      } else {
-        startTime = model.lastPlaybackPosition
-      }
-    }
-
-    // Use default speed from settings only for fresh plays (not resuming)
-    let useDefaultSpeed = startTime == 0
+  /// Plays this episode. A nil `startTime` resumes where it was left, and
+  /// toggles play/pause when it's already loaded.
+  func playAction(at startTime: TimeInterval? = nil) {
+    guard let playbackEpisode else { return }
 
     audioManager.play(
       episode: playbackEpisode,
-      audioURL: playbackURL,
+      audioURL: playbackEpisode.audioURL,
       startTime: startTime,
-      imageURL: imageURLString,
-      useDefaultSpeed: useDefaultSpeed
+      imageURL: imageURLString
     )
 
     // Update last played date
@@ -436,47 +351,31 @@ final class EpisodeDetailViewModel {
 
   /// Seeks to a specific time, starting playback if needed. Used by AI timestamp badges.
   func seekToTime(_ seconds: TimeInterval) {
-    if !isPlayingThisEpisode {
-      playAction()
-      seekTask?.cancel()
-      seekTask = Task { [weak self] in
-        try? await Task.sleep(for: .seconds(0.3))
-        guard let self, !Task.isCancelled else { return }
-        self.audioManager.seek(to: seconds)
-      }
-    } else {
-      audioManager.seek(to: seconds)
-    }
+    playAction(at: seconds)
   }
 
-  /// Shares an Apple Podcast link with a timestamp parameter (&t=seconds).
+  /// Shares the episode's Apple Podcasts link, or its audio file when there is
+  /// none, opening at `seconds`.
   func shareTimestampedLink(seconds: TimeInterval) {
-    let totalSeconds = Int(seconds)
     shareTask?.cancel()
     shareTask = Task { [weak self] in
       guard let self else { return }
-      do {
-        let appleUrl = try await self.withTimeout(seconds: 5) {
-          try await self.applePodcastService.getAppleEpisodeLink(
-            episodeTitle: self.episode.title,
-            episodeGuid: self.episode.guid
-          )
-        }
-        guard !Task.isCancelled else { return }
-        var urlString = appleUrl ?? self.episode.audioURL
-        if totalSeconds > 0 {
-          urlString = (urlString ?? "") + "&t=\(totalSeconds)"
-        }
-        self.shareWithURL(urlString)
-      } catch {
-        guard !Task.isCancelled else { return }
-        var urlString = self.episode.audioURL ?? ""
-        if totalSeconds > 0 {
-          urlString += "&t=\(totalSeconds)"
-        }
-        self.shareWithURL(urlString)
-      }
+      let appleUrl = await EpisodeSharing.appleLink(title: self.episode.title, guid: self.episode.guid)
+      guard !Task.isCancelled else { return }
+      self.shareWithURL(
+        Self.timestampedLink(appleURL: appleUrl, audioURL: self.episode.audioURL, seconds: Int(seconds)))
     }
+  }
+
+  /// Apple Podcasts reads the time from a `t` query item. Browsers read it from
+  /// the fragment of an audio file's address, which its server never sees.
+  static func timestampedLink(appleURL: String?, audioURL: String?, seconds: Int) -> String? {
+    guard seconds > 0 else { return appleURL ?? audioURL }
+    if let appleURL {
+      return URL(string: appleURL)?
+        .appending(queryItems: [URLQueryItem(name: "t", value: "\(seconds)")]).absoluteString
+    }
+    return audioURL.map { "\($0)#t=\(seconds)" }
   }
 
   func skipForward() {
@@ -485,10 +384,6 @@ final class EpisodeDetailViewModel {
 
   func skipBackward() {
     audioManager.skipBackward()
-  }
-
-  func setPlaybackSpeed(_ rate: Float) {
-    audioManager.setPlaybackRate(rate)
   }
 
   // MARK: - Download Management
@@ -573,7 +468,6 @@ final class EpisodeDetailViewModel {
   private func updateLastPlayed() {
     guard let model = episodeModel else { return }
     model.lastPlayedDate = Date.now
-    model.playCount += 1
 
     // Save image URL and pub date if not already saved
     if model.imageURL == nil {
@@ -632,52 +526,11 @@ final class EpisodeDetailViewModel {
   // MARK: - Action Methods
 
   @ObservationIgnored
-  private let applePodcastService = ApplePodcastService()
-
-  @ObservationIgnored
   private var shareTask: Task<Void, Never>?
 
   func shareEpisode() {
-    logger.debug("Share episode: \(self.episode.title)")
-
-    // Cancel previous share task
     shareTask?.cancel()
-
-    // Try to find Apple Podcast URL first with timeout
-    shareTask = Task { [weak self] in
-      guard let self else { return }
-      do {
-        let appleUrl = try await self.withTimeout(seconds: 5) {
-          try await self.applePodcastService.getAppleEpisodeLink(
-            episodeTitle: self.episode.title,
-            episodeGuid: self.episode.guid
-          )
-        }
-        if !Task.isCancelled {
-          self.shareWithURL(appleUrl ?? self.episode.audioURL)
-        }
-      } catch {
-        if !Task.isCancelled {
-          // On error, fall back to audio URL
-          self.shareWithURL(self.episode.audioURL)
-        }
-      }
-    }
-  }
-
-  private func withTimeout<T: Sendable>(seconds: TimeInterval, operation: @escaping @Sendable () async throws -> T) async throws -> T {
-    try await withThrowingTaskGroup(of: T.self) { group in
-      group.addTask {
-        try await operation()
-      }
-      group.addTask {
-        try await Task.sleep(for: .seconds(seconds))
-        throw CancellationError()
-      }
-      let result = try await group.next()!
-      group.cancelAll()
-      return result
-    }
+    shareTask = EpisodeSharing.share(title: episode.title, guid: episode.guid, audioURL: episode.audioURL)
   }
 
   private func shareWithURL(_ urlString: String?) {
@@ -699,13 +552,7 @@ final class EpisodeDetailViewModel {
       logger.warning("Cannot toggle star: no episode model available")
       return
     }
-    model.isStarred.toggle()
-
-    do {
-      try modelContext?.save()
-    } catch {
-      logger.error("Failed to save star state: \(error.localizedDescription, privacy: .public)")
-    }
+    LibraryEpisodeActions.setStarred(!model.isStarred, on: model)
   }
 
   func togglePlayed() {
@@ -718,39 +565,17 @@ final class EpisodeDetailViewModel {
       logger.warning("Cannot toggle played: no episode model available")
       return
     }
-    if !model.isCompleted {
-      AudioManager.shared.pauseIfCurrent(episodeId: model.id)
-    }
-    model.setCompleted(!model.isCompleted)
-    model.lastPlaybackPosition = 0
-
-    do {
-      try modelContext?.save()
-    } catch {
-      logger.error("Failed to save played state: \(error.localizedDescription, privacy: .public)")
-    }
+    LibraryEpisodeActions.setPlayed(!model.isCompleted, on: model)
   }
 
   func addToPlayNext() {
-    guard let audioURLString = episode.audioURL else {
-      logger.warning("Cannot add to play next: no audio URL")
-      return
-    }
-
-    let playbackEpisode = PlaybackEpisode(
-      id: episodeKey,
-      title: episode.title,
-      podcastTitle: podcastTitle,
-      audioURL: audioURLString,
-      imageURL: imageURLString,
-      episodeDescription: episode.podcastEpisodeDescription,
-      pubDate: episode.pubDate,
-      duration: episode.duration,
-      guid: episode.guid
-    )
-
+    guard let playbackEpisode else { return }
     audioManager.playNext(playbackEpisode)
-    logger.info("Added to play next: \(self.episode.title)")
+  }
+
+  func addToQueue() {
+    guard let playbackEpisode else { return }
+    audioManager.addToQueue(playbackEpisode)
   }
 
   // MARK: - AI (delegated to AIAnalysisCoordinator)
@@ -765,7 +590,6 @@ final class EpisodeDetailViewModel {
   func cleanup() {
     shareTask?.cancel(); shareTask = nil
     parseDescriptionTask?.cancel(); parseDescriptionTask = nil
-    seekTask?.cancel(); seekTask = nil
 
     transcript.cleanup()
     translation.cleanup()

@@ -53,10 +53,7 @@ struct EpisodeDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                EpisodeDetailHeaderView(
-                    viewModel: viewModel,
-                    showsPlaybackButtons: false
-                )
+                EpisodeDetailHeaderView(viewModel: viewModel)
 
                 actionRow
                     .padding(.horizontal)
@@ -156,24 +153,7 @@ struct EpisodeDetailView: View {
 
     private var actionRow: some View {
         VStack(spacing: 14) {
-            HStack(spacing: 10) {
-                LivePlaybackButton(
-                    episodeTitle: viewModel.title,
-                    podcastTitle: viewModel.podcastTitle,
-                    duration: viewModel.savedDuration,
-                    formattedDuration: viewModel.formattedDuration,
-                    lastPlaybackPosition: viewModel.lastPlaybackPosition,
-                    playbackProgress: viewModel.playbackProgress,
-                    isCompleted: viewModel.isCompleted,
-                    onPlay: { viewModel.playAction() },
-                    style: .iconOnly,
-                    isDisabled: viewModel.isPlayDisabled
-                )
-
-                EpisodeDownloadButton(viewModel: viewModel)
-
-                Spacer(minLength: 0)
-            }
+            EpisodePlaybackRow(viewModel: viewModel, showDeleteConfirmation: $showDeleteConfirmation)
 
             VStack(spacing: 0) {
                 NavigationLink(

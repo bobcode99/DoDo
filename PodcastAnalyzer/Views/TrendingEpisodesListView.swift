@@ -43,6 +43,7 @@ struct TrendingEpisodesListView: View {
         // to a slide — and an unmatched zoom also costs the back swipe.
         .zoomSource(id: destination.id, in: zoomNamespace)
         .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+        .trendingEpisodeSwipeActions(episode)
       }
     }
     .listStyle(.plain)

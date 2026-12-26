@@ -3,6 +3,7 @@
 //  PodcastAnalyzer
 //
 
+import CoreData
 import Foundation
 import SwiftData
 import OSLog
@@ -12,11 +13,8 @@ import OSLog
 class PlaybackStateCoordinator {
   static var shared: PlaybackStateCoordinator?
 
-  // Use Unit Separator (U+001F) as delimiter - same as DownloadManager for consistency
-  private static let episodeKeyDelimiter = "\u{1F}"
-
   private var modelContext: ModelContext?
-  private var notificationTask: Task<Void, Never>?
+  private var remoteChangeTask: Task<Void, Never>?
 
   /// Pending debounced queue write. `saveQueue` rewrites every `QueueItemModel`
   /// row, and those rows live in the CloudKit-backed store, so a burst of
@@ -27,35 +25,29 @@ class PlaybackStateCoordinator {
   private let logger = Logger(
     subsystem: "com.podcast.analyzer", category: "PlaybackStateCoordinator")
 
-  // Helper to create episode ID matching episode key format
-  private func makeEpisodeId(podcastTitle: String, episodeTitle: String) -> String {
-    return "\(podcastTitle)\(Self.episodeKeyDelimiter)\(episodeTitle)"
-  }
-
   init(modelContext: ModelContext) {
     self.modelContext = modelContext
-    setupNotificationObserver()
+    observeRemoteChanges()
     Self.shared = self  // Keep singleton reference
   }
 
-  private func setupNotificationObserver() {
-    notificationTask = Task { [weak self] in
-      for await notification in NotificationCenter.default.notifications(named: .playbackPositionDidUpdate) {
-        guard let update = notification.userInfo?["update"] as? PlaybackPositionUpdate else { continue }
-        self?.savePlaybackPosition(update: update)
+  private func observeRemoteChanges() {
+    remoteChangeTask = Task { [weak self] in
+      for await _ in NotificationCenter.default.notifications(named: .NSPersistentStoreRemoteChange) {
+        self?.reloadQueueIfIdle()
       }
     }
 
     logger.info("Playback state coordinator initialized")
   }
 
-  // No deinit — singleton lives for app lifetime. Task cancelled via notification observer lifecycle.
+  // No deinit — singleton lives for app lifetime.
 
   /// Look up the saved playback position for an episode from SwiftData.
   /// Returns 0 if no saved position or if the episode is already completed.
   static func savedPlaybackPosition(podcastTitle: String, episodeTitle: String) -> TimeInterval {
     guard let coordinator = shared, let context = coordinator.modelContext else { return 0 }
-    let id = coordinator.makeEpisodeId(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
+    let id = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
     let descriptor = FetchDescriptor<EpisodeDownloadModel>(
       predicate: #Predicate { $0.id == id }
     )
@@ -68,7 +60,7 @@ class PlaybackStateCoordinator {
   /// Whether an episode is marked played. False when it has no record.
   static func isCompleted(podcastTitle: String, episodeTitle: String) -> Bool {
     guard let coordinator = shared, let context = coordinator.modelContext else { return false }
-    let id = coordinator.makeEpisodeId(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
+    let id = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
     let descriptor = FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.id == id })
     return (try? context.fetch(descriptor).first)?.isCompleted ?? false
   }
@@ -83,6 +75,27 @@ class PlaybackStateCoordinator {
     descriptor.fetchLimit = 1
     guard let url = try? context.fetch(descriptor).first?.rssUrl, !url.isEmpty else { return nil }
     return url
+  }
+
+  /// `episode` under its feed URL. Older rows saved a downloaded file's path,
+  /// or nothing, which stops working once the download is gone.
+  func withFeedURL(_ episode: PlaybackEpisode) -> PlaybackEpisode {
+    guard episode.audioURL.isEmpty || URL(string: episode.audioURL)?.isFileURL == true,
+      let feedURL = storedEpisode(for: episode)?.audioURL
+    else { return episode }
+    var repaired = episode
+    repaired.audioURL = feedURL
+    return repaired
+  }
+
+  /// The feed's own copy of `episode`; nil when its show isn't stored.
+  func storedEpisode(for episode: PlaybackEpisode) -> PodcastEpisodeInfo? {
+    let title = episode.podcastTitle
+    var descriptor = FetchDescriptor<PodcastInfoModel>(
+      predicate: #Predicate { $0.title == title }
+    )
+    descriptor.fetchLimit = 1
+    return (try? modelContext?.fetch(descriptor))?.first?.episode(titled: episode.title)
   }
 
   /// Per-show playback overrides, or nil when the show isn't stored.
@@ -144,7 +157,17 @@ class PlaybackStateCoordinator {
       try? await Task.sleep(for: Self.queueWriteDebounce)
       guard !Task.isCancelled else { return }
       self?.writeQueue(queue)
+      self?.queueWriteTask = nil
     }
+  }
+
+  /// Takes in an Up Next changed on another device. A pending local write is
+  /// newer, so it wins.
+  func reloadQueueIfIdle() {
+    let audio = AudioManager.shared
+    guard Self.shared === self, queueWriteTask == nil, audio.hasRestoredLastEpisode else { return }
+    let stored = restoreQueue()
+    if stored.map(\.id) != audio.queue.map(\.id) { audio.queue = stored }
   }
 
   /// Write any pending queue mutation immediately. Call on background/terminate
@@ -192,8 +215,10 @@ class PlaybackStateCoordinator {
 
     do {
       let items = try context.fetch(descriptor)
-      let episodes = items.map { $0.toPlaybackEpisode() }
-      logger.info("Restored \(episodes.count) queue items")
+      // Two devices can each write a row for one episode before importing.
+      var seen = Set<String>()
+      let episodes = items.map { $0.toPlaybackEpisode() }.filter { seen.insert($0.id).inserted }
+      logger.debug("Restored \(episodes.count) queue items")
       return episodes
     } catch {
       logger.error("Failed to restore queue: \(error.localizedDescription, privacy: .public)")
@@ -201,14 +226,10 @@ class PlaybackStateCoordinator {
     }
   }
 
-  /// Internal (not private) so tests can drive the persistence step directly
-  /// instead of posting `.playbackPositionDidUpdate`, which every live
-  /// coordinator in the process — including the host app's, backed by the real
-  /// store — would also act on.
   func savePlaybackPosition(update: PlaybackPositionUpdate) {
     guard let context = modelContext else { return }
 
-    let id = makeEpisodeId(podcastTitle: update.podcastTitle, episodeTitle: update.episodeTitle)
+    let id = EpisodeKeyUtils.makeKey(podcastTitle: update.podcastTitle, episodeTitle: update.episodeTitle)
     let descriptor = FetchDescriptor<EpisodeDownloadModel>(
       predicate: #Predicate { $0.id == id }
     )
@@ -242,30 +263,17 @@ class PlaybackStateCoordinator {
         model.duration = update.duration
       }
 
-      // Reset completed status when replaying (position is before 90% of duration)
-      // This allows users to re-listen and get fresh progress tracking
-      if model.isCompleted && update.duration > 0 {
-        let progressRatio = update.position / update.duration
-        if progressRatio < 0.9 {
+      // Within 30 seconds of the end counts as played. Checked before the
+      // replay reset: in a short episode those last seconds start before 90%,
+      // and resetting first would finish it again on every save.
+      if update.duration > 0 {
+        if (update.duration - update.position) < 30 {
+          if !model.isCompleted { model.playCount += 1 }
+          model.setCompleted(true)
+        } else if model.isCompleted && update.position / update.duration < 0.9 {
           model.setCompleted(false)
-          logger.info(
-            "Reset completed status for: \(update.episodeTitle) (replay detected at \(Int(progressRatio * 100))%)"
-          )
+          logger.info("Reset completed status for: \(update.episodeTitle) (replay detected)")
         }
-      }
-
-      // Mark as completed if within 30 seconds of end
-      let wasCompleted = model.isCompleted
-      if update.duration > 0 && (update.duration - update.position) < 30 {
-        model.setCompleted(true)
-      }
-
-      // Notify when completion state changes so UI (e.g. Up Next) can refresh
-      if model.isCompleted != wasCompleted {
-        if model.isCompleted {
-          model.playCount += 1
-        }
-        NotificationCenter.default.post(name: .episodeCompletionChanged, object: nil)
       }
 
       try context.save()

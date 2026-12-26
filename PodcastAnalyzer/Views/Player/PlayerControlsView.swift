@@ -83,12 +83,14 @@ struct PlayerControlsView: View {
                 .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(.primary)
                 .frame(width: 44, height: 44)
-                .glassEffect(.regular, in: .circle)
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .frame(width: 44, height: 44)
         .contentShape(.rect)
+        // On the menu, not in its label: the system morphs the label into the
+        // open menu, so glass in it goes missing while the menu closes.
+        .glassEffect(.regular, in: .circle)
         .accessibilityLabel("Playback speed \(Formatters.formatSpeed(viewModel.playbackSpeed))")
     }
 
@@ -146,11 +148,15 @@ struct PlayerControlsView: View {
         }
     }
 
+    private var sleepTimerOptions: [SleepTimerOption] {
+        SleepTimerOption.allCases.filter { $0 != .endOfChapter || !viewModel.chapters.isEmpty }
+    }
+
     private var sleepTimerMenu: some View {
         Menu {
             // Buttons, not a Picker: a Picker skips its setter when the current
             // option is picked again, and re-picking is how a running timer restarts.
-            ForEach(SleepTimerOption.allCases, id: \.self) { option in
+            ForEach(sleepTimerOptions, id: \.self) { option in
                 let isSelected = viewModel.sleepTimerOption == option
                 Button {
                     viewModel.sleepTimerOption = option
@@ -162,7 +168,7 @@ struct PlayerControlsView: View {
         } label: {
             Group {
                 if viewModel.isSleepTimerActive {
-                    if viewModel.sleepTimerOption == .endOfEpisode {
+                    if viewModel.sleepTimerOption.duration == nil {
                         Image(systemName: "stop.circle.fill")
                             .font(.system(size: 22))
                             .foregroundStyle(.primary)
@@ -179,12 +185,11 @@ struct PlayerControlsView: View {
                 }
             }
             .frame(width: 44, height: 44)
-            .glassEffect(viewModel.isSleepTimerActive ? .regular.tint(.white.opacity(0.35)) : .regular, in: .circle)
-            .frame(width: 44, height: 44)
             .contentShape(.rect)
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
+        .glassEffect(viewModel.isSleepTimerActive ? .regular.tint(.white.opacity(0.35)) : .regular, in: .circle)
         .accessibilityLabel(viewModel.isSleepTimerActive ? "Sleep timer active" : "Sleep timer")
         .accessibilityValue(sleepTimerRemainingSpoken)
     }

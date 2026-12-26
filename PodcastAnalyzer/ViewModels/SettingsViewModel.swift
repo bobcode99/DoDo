@@ -21,14 +21,6 @@ enum TranscriptModelStatus: Equatable {
     if case .downloading = self { return true }
     return false
   }
-
-  static var isSimulator: Bool {
-    #if targetEnvironment(simulator)
-      return true
-    #else
-      return false
-    #endif
-  }
 }
 
 @MainActor
@@ -37,7 +29,6 @@ final class SettingsViewModel {
   var rssUrlInput: String = ""
   var successMessage: LocalizedStringResource?
   var errorMessage: LocalizedStringResource?
-  var podcastInfoModelList: [PodcastInfoModel] = []
   var isValidating: Bool = false
   var defaultPlaybackSpeed: Float = 1.0
 
@@ -48,11 +39,7 @@ final class SettingsViewModel {
   private var successMessageTask: Task<Void, Never>?
   private var transcriptDownloadTask: Task<Void, Never>?
   private var transcriptModelStatusTask: Task<Void, Never>?
-  private let service = PodcastRssService()
   private let logger = Logger(subsystem: "com.podcast.analyzer", category: "SettingsViewModel")
-
-  // Default region for top podcasts
-  var selectedRegion: String = "us"
 
   // Appearance settings
   var showEpisodeArtwork: Bool = true
@@ -70,7 +57,6 @@ final class SettingsViewModel {
   private enum Keys {
     static let defaultPlaybackSpeed = "defaultPlaybackSpeed"
     static let selectedTranscriptLocale = "selectedTranscriptLocale"
-    static let selectedPodcastRegion = "selectedPodcastRegion"
     static let showEpisodeArtwork = "showEpisodeArtwork"
     static let autoPlayNextEpisode = "autoPlayNextEpisode"
     static let transcriptEngine = "transcriptEngine"
@@ -110,7 +96,6 @@ final class SettingsViewModel {
   init() {
     loadDefaultPlaybackSpeed()
     loadSelectedTranscriptLocale()
-    loadSelectedRegion()
     loadShowEpisodeArtwork()
     loadAutoPlayNextEpisode()
     loadTranscriptEngine()
@@ -120,24 +105,6 @@ final class SettingsViewModel {
 
   // Tasks are cancelled via cleanup() from onDisappear; deinit removed
   // because accessing @MainActor properties from nonisolated deinit is invalid.
-
-  // MARK: - Region Settings
-
-  func setSelectedRegion(_ region: String) {
-    selectedRegion = region
-    UserDefaults.standard.set(region, forKey: Keys.selectedPodcastRegion)
-    logger.info("Selected region set to \(region)")
-    // Post notification so HomeViewModel can update
-    NotificationCenter.default.post(name: .podcastRegionChanged, object: region)
-  }
-
-  private func loadSelectedRegion() {
-    if let saved = UserDefaults.standard.string(forKey: Keys.selectedPodcastRegion) {
-      selectedRegion = saved
-    } else {
-      selectedRegion = Constants.defaultRegion
-    }
-  }
 
   // MARK: - Appearance Settings
 
@@ -190,6 +157,9 @@ final class SettingsViewModel {
   struct TranscriptLocaleOption: Identifiable, Hashable {
     let id: String  // locale code like "zh-tw"
     let name: String  // display name like "繁體中文 (台灣)"
+
+    /// Languages are named in their own language; only "Auto-detect" follows the app.
+    var displayName: String { id == "auto" ? .appLocalized(name) : name }
   }
 
   /// Locales supported by Apple Speech (iOS 17+ on-device).
@@ -310,13 +280,6 @@ final class SettingsViewModel {
       return
     }
 
-    // Check for duplicates
-    guard !podcastInfoModelList.contains(where: { $0.rssUrl == trimmedLink }) else {
-      errorMessage = "This feed is already added"
-      successMessage = nil
-      return
-    }
-
     // Start validation
     isValidating = true
     errorMessage = nil
@@ -329,28 +292,18 @@ final class SettingsViewModel {
       do {
         logger.info("Validating RSS feed: \(trimmedLink)")
 
-        // Fetch happens on background thread
-        let podcastInfo = try await service.fetchPodcast(from: trimmedLink)
-        logger.info("RSS feed is valid: \(podcastInfo.title)")
-        logger.debug("image url: \(podcastInfo.imageURL)")
-
-        // Create new podcast feed
-        let podcastInfoModel = modelContext.insertPodcast(podcastInfo)
-
-        // Save to database
-        do {
-          try modelContext.save()
-          SubscriptionSyncCoordinator.shared.sync(from: podcastInfoModel)
-        } catch {
-          modelContext.deletePodcast(podcastInfoModel)
-          throw error
+        let outcome = try await PodcastImportManager.shared.processImport(
+          rssURL: trimmedLink, context: modelContext)
+        guard outcome == .success else {
+          errorMessage = "This feed is already added"
+          isValidating = false
+          return
         }
 
-        podcastInfoModelList.append(podcastInfoModel)
         rssUrlInput = ""
         errorMessage = nil
         successMessage = "Feed added successfully!"
-        logger.info("Feed saved to database: \(podcastInfo.title)")
+        logger.info("Feed saved to database: \(trimmedLink)")
 
         isValidating = false
 
@@ -376,34 +329,6 @@ final class SettingsViewModel {
         successMessage = nil
         isValidating = false
       }
-    }
-  }
-
-  func removePodcastFeed(_ podcastInfoModel: PodcastInfoModel, modelContext: ModelContext) {
-    do {
-      modelContext.deletePodcast(podcastInfoModel)
-      try modelContext.save()
-      podcastInfoModelList.removeAll { $0.id == podcastInfoModel.id }
-      errorMessage = nil
-      self.logger.info("Feed deleted: \(podcastInfoModel.title)")
-    } catch {
-      errorMessage = "Failed to delete feed: \(error.localizedDescription)"
-      self.logger.error("Failed to delete feed: \(error.localizedDescription, privacy: .public)")
-    }
-  }
-
-  func loadFeeds(modelContext: ModelContext) {
-    let descriptor = FetchDescriptor<PodcastInfoModel>(
-      sortBy: [SortDescriptor(\.dateAdded, order: .reverse)]
-    )
-
-    do {
-      podcastInfoModelList = try modelContext.fetch(descriptor)
-      errorMessage = nil
-      self.logger.info("Loaded \(self.podcastInfoModelList.count) feeds")
-    } catch {
-      errorMessage = "Failed to load feeds: \(error.localizedDescription)"
-      self.logger.error("Failed to load feeds: \(error.localizedDescription, privacy: .public)")
     }
   }
 
@@ -495,7 +420,7 @@ final class SettingsViewModel {
           transcriptModelStatus = .ready
           logger.info("Transcript model downloaded successfully")
         } else {
-          transcriptModelStatus = .error("Download completed but model not ready")
+          transcriptModelStatus = .error(.appLocalized("Download completed but model not ready"))
           logger.error("Transcript model download failed verification")
         }
       }

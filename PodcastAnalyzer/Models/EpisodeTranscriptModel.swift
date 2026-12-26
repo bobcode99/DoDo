@@ -28,9 +28,8 @@ final class EpisodeTranscriptModel {
   /// JSON-encoded `[TranscriptSegment]` — the parsed transcript.
   var segmentsJSON: String = ""
 
-  /// JSON-encoded `TranscriptData` (word-level timings), when the engine
-  /// provides them. No current engine populates this, but the read path
-  /// (segment highlighting) already supports merging it in when present.
+  /// Word-level timings. Nothing produces or reads them; kept because removing
+  /// a column resets the store.
   var wordTimingsJSON: String?
 
   /// JSON-encoded `[String: [String]]` — target language code to translated

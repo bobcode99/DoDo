@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import SwiftData
 import Testing
 @testable import DoDoWatch
 
@@ -213,6 +214,13 @@ struct ResumePositionTests {
         #expect(start == 920)
     }
 
+    @Test("A \"playing\" the iPhone stopped reporting hours ago is not extrapolated")
+    func stalePlayingPhoneStaysPut() {
+        let start = WatchProgressStore.resumePosition(
+            saved: 300, savedAt: nil, live: live(900, playing: true, secondsAgo: 7200), episode: episode, now: now)
+        #expect(start == 900)
+    }
+
     @Test("The iPhone resending an old pause doesn't beat a newer listen on the watch")
     func resentPauseLoses() {
         var resent = live(180, playing: false, secondsAgo: 1)
@@ -231,6 +239,45 @@ struct ResumePositionTests {
             episode: episode, now: now)
         #expect(older == 300)
         #expect(other == 300)
+    }
+}
+
+@MainActor
+@Suite("Duplicate progress rows")
+struct DuplicateProgressTests {
+
+    @Test("The newest of two rows for one episode wins")
+    func newestRowWins() throws {
+        let container = try ModelContainer(
+            for: PlaybackProgressModel.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        for (position, age) in [(100.0, 600.0), (900.0, 60.0), (200.0, 300.0)] {
+            container.mainContext.insert(
+                PlaybackProgressModel(
+                    id: "dup", lastPlaybackPosition: position, updatedAt: Date.now.addingTimeInterval(-age)))
+        }
+        WatchProgressStore.shared.setModelContainer(container)
+
+        #expect(WatchProgressStore.shared.position(for: "dup") == 900)
+    }
+}
+
+@MainActor
+@Suite("Watch face progress")
+struct ComplicationSpanTests {
+
+    private func state(position: TimeInterval, at date: Date) -> WatchComplicationState {
+        WatchComplicationState(
+            episodeTitle: "Ep", podcastTitle: "Show", progress: position / 3600, isPlaying: true,
+            playingSpan: WatchComplicationState.span(position: position, duration: 3600, at: date))
+    }
+
+    @Test("Playing on costs no reload; a jump does")
+    func reloadsOnlyOnJumps() {
+        let start = Date(timeIntervalSinceReferenceDate: 1_000_000)
+        let first = state(position: 60, at: start)
+        #expect(!state(position: 660, at: start.addingTimeInterval(600)).needsReload(replacing: first))
+        #expect(state(position: 960, at: start.addingTimeInterval(600)).needsReload(replacing: first))
     }
 }
 

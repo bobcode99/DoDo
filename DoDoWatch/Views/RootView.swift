@@ -9,7 +9,7 @@ struct RootView: View {
   @State private var didOpenPlayer = false
 
   private var somethingIsPlaying: Bool {
-    player.isPlaying || session.nowPlaying?.isPlaying == true
+    player.isPlaying || session.phoneIsPlaying
   }
 
   var body: some View {

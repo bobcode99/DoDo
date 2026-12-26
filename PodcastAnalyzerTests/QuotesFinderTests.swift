@@ -131,6 +131,19 @@ struct QuotesFinderTests {
         #expect(result.map(\.timestamp) == ["1:05", nil, "1:02:05"])
     }
 
+    @Test("A Chinese quote crossing subtitle lines, with commas the lines lack, is found")
+    func matchesChineseQuoteAcrossLines() {
+        let lines = [
+            QuotesFinder.Segment(startTime: 0, text: "大家好歡迎收聽"),
+            QuotesFinder.Segment(startTime: 65, text: "投資最重要的是"),
+            QuotesFinder.Segment(startTime: 70, text: "活得久不是賺得快"),
+        ]
+        let quote = QuotesFinder.enrich(
+            quotes: [TimestampedQuote(text: "投資最重要的是活得久，不是賺得快。", timestamp: nil)],
+            segments: lines)[0]
+        #expect(quote.timestamp == "1:05")
+    }
+
     @Test("A matched quote's timestamp parses back to the segment's start time")
     func timestampsAreParseable() throws {
         let quote = enrich("The hardest problem in computing is cache invalidation")

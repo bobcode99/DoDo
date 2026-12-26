@@ -3,12 +3,14 @@ import Foundation
 import OSLog
 
 extension AudioManager {
-  private static let sleepFadeDuration: TimeInterval = 10
+  static let sleepFadeDuration: TimeInterval = 10
+  private static let sleepTimerRestartWindow: TimeInterval = 5 * 60
 
   func setSleepTimer(_ option: SleepTimerOption) {
     sleepTimerTask?.cancel()
     sleepTimerTask = nil
     sleepTimerOption = option
+    endedSleepTimer = nil
     player?.volume = volume
 
     switch option {
@@ -19,6 +21,10 @@ extension AudioManager {
     case .endOfEpisode:
       sleepTimerRemaining = 0
       logger.info("Sleep timer set to end of episode")
+
+    case .endOfChapter:
+      sleepTimerRemaining = 0
+      logger.info("Sleep timer set to end of chapter")
 
     default:
       if let timerDuration = option.duration {
@@ -44,7 +50,7 @@ extension AudioManager {
   private func updateSleepTimer() {
     guard sleepTimerOption != .off else { return }
 
-    if sleepTimerOption == .endOfEpisode {
+    if sleepTimerOption.duration == nil {
       return
     }
 
@@ -63,8 +69,33 @@ extension AudioManager {
     }
   }
 
-  private func triggerSleepTimer() {
+  /// Playing into the next chapter ends the timer; seeking into one doesn't.
+  func endSleepTimerIfChapterEnded(from previous: TimeInterval, to time: TimeInterval) {
+    guard sleepTimerOption == .endOfChapter, seeksInFlight == 0,
+      chapters.contains(where: { previous < $0.start && $0.start <= time })
+    else { return }
+    // The clock skips small steps; left before the boundary, it would end the
+    // restarted timer at this same chapter.
+    currentTime = time
+    triggerSleepTimer()
+  }
+
+  /// Playing again soon after the timer paused means still being awake, so the
+  /// same timer starts over instead of leaving the rest of the night without
+  /// one. Returns how much audio the fade made too quiet to follow.
+  func takeUpEndedSleepTimer() -> TimeInterval {
+    guard let ended = endedSleepTimer else { return 0 }
+    endedSleepTimer = nil
+    if Date().timeIntervalSince(ended.date) < Self.sleepTimerRestartWindow {
+      logger.info("Playing again soon after the sleep timer ended - restarting it")
+      setSleepTimer(ended.option)
+    }
+    return ended.option.duration == nil ? 0 : Self.sleepFadeDuration
+  }
+
+  func triggerSleepTimer() {
     logger.info("Sleep timer triggered - pausing playback")
+    endedSleepTimer = (sleepTimerOption, Date())
     pause()
     player?.volume = volume
     sleepTimerTask?.cancel()
@@ -91,6 +122,7 @@ extension AudioManager {
 
 enum SleepTimerOption: Equatable, CaseIterable {
   case off
+  case endOfChapter
   case endOfEpisode
   case minutes5
   case minutes10
@@ -102,6 +134,7 @@ enum SleepTimerOption: Equatable, CaseIterable {
   var displayName: LocalizedStringResource {
     switch self {
     case .off: return "Off"
+    case .endOfChapter: return "End of Chapter"
     case .endOfEpisode: return "End of Episode"
     case .minutes5: return "5 Minutes"
     case .minutes10: return "10 Minutes"
@@ -115,6 +148,7 @@ enum SleepTimerOption: Equatable, CaseIterable {
   var duration: TimeInterval? {
     switch self {
     case .off: return nil
+    case .endOfChapter: return nil
     case .endOfEpisode: return nil
     case .minutes5: return 5 * 60
     case .minutes10: return 10 * 60
@@ -128,7 +162,7 @@ enum SleepTimerOption: Equatable, CaseIterable {
   var systemImage: String {
     switch self {
     case .off: return "moon.zzz"
-    case .endOfEpisode: return "stop.circle"
+    case .endOfChapter, .endOfEpisode: return "stop.circle"
     default: return "timer"
     }
   }

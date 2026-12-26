@@ -92,8 +92,6 @@ struct HomeScreen: View {
   @State private var showNotificationInbox = false
   @Environment(\.zoomNamespace) private var zoomNamespace
 
-  private var unreadCount: Int { NotificationInbox.shared.unreadCount }
-
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 24) {
@@ -105,7 +103,7 @@ struct HomeScreen: View {
 
         PopularShowsSection(viewModel: viewModel)
 
-        CategoryBrowseSection()
+        HomeSectionHeader(title: Text("Browse by Category"), route: CategoryChartRoute())
       }
       .padding(.vertical)
       // Horizontal rows scroll past the safe area, which put their buttons
@@ -113,27 +111,7 @@ struct HomeScreen: View {
       .clipped()
     }
     .navigationDestination(for: UpNextListRoute.self) { _ in
-      // Bind to the live VM array (not the route's frozen snapshot) so
-      // dismiss / play / completion updates immediately reflect on this page.
-      UpNextListView(
-        episodes: viewModel.upNextEpisodes,
-        onToggleStar: { viewModel.toggleStar(for: $0) },
-        onTogglePlayed: { viewModel.togglePlayed(for: $0) },
-        onDownload: {
-          DownloadManager.shared.downloadEpisode(
-            episode: $0.episodeInfo,
-            podcastTitle: $0.podcastTitle,
-            language: $0.language
-          )
-        },
-        onDeleteDownload: {
-          DownloadManager.shared.deleteDownload(
-            episodeTitle: $0.episodeInfo.title,
-            podcastTitle: $0.podcastTitle
-          )
-        },
-        onDismiss: { viewModel.dismissFromUpNext($0) }
-      )
+      UpNextListView(viewModel: viewModel)
     }
     .navigationDestination(for: AppleRSSPodcast.self) { podcast in
       EpisodeListView(
@@ -169,21 +147,7 @@ struct HomeScreen: View {
         SyncProgressToolbarBadge()
       }
       ToolbarItem(placement: .primaryAction) {
-        Button {
-          showNotificationInbox = true
-        } label: {
-          Label("Notifications", systemImage: "bell")
-            .labelStyle(.iconOnly)
-            .overlay(alignment: .topTrailing) {
-              if unreadCount > 0 {
-                Circle()
-                  .fill(.red)
-                  .frame(width: 8, height: 8)
-                  .offset(x: 2, y: -2)
-              }
-            }
-        }
-        .accessibilityValue(unreadCount > 0 ? Text("\(unreadCount) unread") : Text(verbatim: ""))
+        NotificationBellButton(showInbox: $showNotificationInbox)
       }
       ToolbarItem(placement: .primaryAction) {
         Button(action: { showRegionPicker = true }) {
@@ -195,7 +159,7 @@ struct HomeScreen: View {
           }
         }
         .accessibilityLabel("Change region")
-        .accessibilityValue(viewModel.selectedStorefront.name)
+        .accessibilityValue(viewModel.selectedStorefront.localizedName(in: Formatters.appLocale))
       }
     }
     .sheet(isPresented: $showNotificationInbox) {
@@ -217,15 +181,9 @@ struct HomeScreen: View {
       Task { await viewModel.refresh() }
     }
     .onAppear {
-      // This is the key: set the context once
       viewModel.setModelContext(modelContext)
     }
-    .onDisappear {
-      // Cleanup region observer task to prevent memory leaks
-      viewModel.cleanup()
-    }
   }
-
 }
 
 // MARK: - Preview Mocks

@@ -62,51 +62,50 @@ struct AnalysisRow: Identifiable {
     EpisodeKeyUtils.makeKey(podcastTitle: entry.podcastTitle, episodeTitle: entry.episodeTitle)
   }
 
-  /// Builds every route for the given entries in one pass. `podcastInfo`
-  /// loads the podcast's whole catalog on each access, so it's read
-  /// once per show here rather than once per route per row.
+  /// Builds every route for the given entries in one pass, fetching from each
+  /// show only the episodes its entries name.
   static func make(
     for entries: [AnalysisEntry], podcastByTitle: [String: PodcastInfoModel]
   ) -> [AnalysisRow] {
-    var infoCache: [String: PodcastInfo?] = [:]
+    let episodesByShow = Dictionary(grouping: entries, by: \.podcastTitle).reduce(
+      into: [String: [PodcastEpisodeInfo]]()
+    ) { result, show in
+      result[show.key] = podcastByTitle[show.key]?
+        .episodes(titled: Set(show.value.map(\.episodeTitle)))
+    }
     return entries.map { entry in
       let podcast = podcastByTitle[entry.podcastTitle]
-      let info = infoCache[entry.podcastTitle] ?? podcast?.podcastInfo
-      infoCache[entry.podcastTitle] = info
-      let episode = enrichedEpisode(for: entry, info: info)
+      let episode = enrichedEpisode(for: entry, among: episodesByShow[entry.podcastTitle] ?? [])
       let fallback = podcast?.imageURL
+      let language = podcast?.feedLanguage
       return AnalysisRow(
         entry: entry,
         artworkURL: episode.imageURL ?? fallback,
         aiRoute: EpisodeAIAnalysisRoute(
           episode: episode, podcastTitle: entry.podcastTitle, fallbackImageURL: fallback,
-          podcastLanguage: info?.language, zoomsFromSource: true),
+          podcastLanguage: language, zoomsFromSource: true),
         transcriptRoute: EpisodeTranscriptRoute(
           episode: episode, podcastTitle: entry.podcastTitle, fallbackImageURL: fallback,
-          podcastLanguage: info?.language),
+          podcastLanguage: language),
         detailRoute: EpisodeDetailRoute(
           episode: episode, podcastTitle: entry.podcastTitle, fallbackImageURL: fallback,
-          podcastLanguage: info?.language)
+          podcastLanguage: language)
       )
     }
   }
 
-  /// Returns the full `PodcastEpisodeInfo` from the podcast's cached feed
-  /// (with description, pubDate, duration, etc.) when available. Falls back
-  /// to a minimal stub if the podcast was never cached or the episode is gone
-  /// from the feed — without this, EpisodeDetailView's summary is blank.
+  /// Returns the stored `PodcastEpisodeInfo` (with description, pubDate,
+  /// duration, etc.) when available, preferring the analyzed audio file among
+  /// episodes that share a title. Falls back to a minimal stub if the show was
+  /// never cached or the episode is gone from the feed — without this,
+  /// EpisodeDetailView's summary is blank.
   private static func enrichedEpisode(
-    for entry: AnalysisEntry, info: PodcastInfo?
+    for entry: AnalysisEntry, among episodes: [PodcastEpisodeInfo]
   ) -> PodcastEpisodeInfo {
     let audioURL = entry.analysis?.episodeAudioURL ?? ""
     let storedAudioURL = audioURL.isEmpty ? nil : audioURL
-    if let episodes = info?.episodes,
-       let match = episodes.first(where: { episode in
-         if let storedAudioURL, let url = episode.audioURL, url == storedAudioURL {
-           return true
-         }
-         return episode.title == entry.episodeTitle
-       }) {
+    let sameTitle = episodes.filter { $0.title == entry.episodeTitle }
+    if let match = sameTitle.first(where: { $0.audioURL == storedAudioURL }) ?? sameTitle.first {
       return match
     }
     return PodcastEpisodeInfo(

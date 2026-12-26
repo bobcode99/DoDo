@@ -118,6 +118,8 @@ extension AudioManager {
     pausedAt = Date()
     isPlaying = false
     markNowPlayingPosition()
+    savePlaybackState()
+    postPlaybackPositionUpdate(forceSync: true)
     logger.info("Session deactivated by the system: audio paused")
     #endif
   }

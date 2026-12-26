@@ -150,33 +150,4 @@ struct TranscriptSegmenterTests {
         #expect(TranscriptSegmenter.clauseMarkers.contains(";"))
         #expect(TranscriptSegmenter.clauseMarkers.contains("。") == false)
     }
-
-    // MARK: - Sentence endings
-
-    @Test("Sentence terminators are recognised in both scripts")
-    func detectsSentenceEnds() {
-        let segmenter = TranscriptSegmenter(isCJK: false, maxLength: 40)
-
-        #expect(segmenter.isSentenceEnd("Done."))
-        #expect(segmenter.isSentenceEnd("Really?"))
-        #expect(segmenter.isSentenceEnd("Wow!"))
-        #expect(segmenter.isSentenceEnd("結束了。"))
-        #expect(segmenter.isSentenceEnd("是嗎？"))
-        #expect(segmenter.isSentenceEnd("好！"))
-    }
-
-    @Test("Trailing whitespace doesn't hide a sentence ending")
-    func ignoresTrailingWhitespace() {
-        #expect(TranscriptSegmenter(isCJK: false, maxLength: 40).isSentenceEnd("Done.  \n"))
-    }
-
-    @Test("Mid-sentence text and empty text are not sentence endings")
-    func rejectsNonEndings() {
-        let segmenter = TranscriptSegmenter(isCJK: false, maxLength: 40)
-
-        #expect(segmenter.isSentenceEnd("and then") == false)
-        #expect(segmenter.isSentenceEnd("") == false)
-        #expect(segmenter.isSentenceEnd("   ") == false)
-        #expect(segmenter.isSentenceEnd("一半，") == false)
-    }
 }

@@ -62,26 +62,16 @@ enum CloudAnalysisTab: String, CaseIterable, Identifiable {
         case .askQuestion: return "Ask"
         }
     }
+}
 
-    var icon: String {
-        switch self {
-        case .analysis: return "sparkles"
-        case .askQuestion: return "questionmark.bubble"
-        }
-    }
-
-    var description: String {
-        switch self {
-        case .analysis: return "Unified summary, entities, highlights, quotes, and takeaways"
-        case .askQuestion: return "Ask questions about the episode content"
-        }
-    }
-
-    /// Convert to CloudAnalysisType for the service
-    var analysisType: CloudAnalysisType? {
-        switch self {
-        case .analysis: return .analysis
-        case .askQuestion: return nil // Q&A is handled separately
+/// The high, medium or low a model answers with, which is stored in English.
+nonisolated enum ModelRating {
+    static func title(_ raw: String) -> String {
+        switch raw.lowercased() {
+        case "high": .appLocalizedNonisolated("High")
+        case "medium": .appLocalizedNonisolated("Medium")
+        case "low": .appLocalizedNonisolated("Low")
+        default: raw.capitalized
         }
     }
 }
@@ -92,24 +82,4 @@ enum CloudAnalysisTab: String, CaseIterable, Identifiable {
 struct CachedCloudAnalysis {
     var analysis: CloudAnalysisResult?
     var questionAnswers: [CloudQAResult] = []
-
-    /// Check if a specific analysis type has been completed
-    func hasResult(for type: CloudAnalysisType) -> Bool {
-        switch type {
-        case .analysis: return analysis != nil
-        }
-    }
-
-    /// Get result for a specific type
-    func result(for type: CloudAnalysisType) -> CloudAnalysisResult? {
-        switch type {
-        case .analysis: return analysis
-        }
-    }
-
-    /// Clear all cached results
-    mutating func clearAll() {
-        analysis = nil
-        questionAnswers = []
-    }
 }

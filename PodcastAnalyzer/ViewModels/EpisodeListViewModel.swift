@@ -27,12 +27,7 @@ final class EpisodeListViewModel {
     // an episode with no model yet (ensureModel inserts into this dict) re-filtered
     // and re-sorted the entire feed synchronously, while UIKit was still animating
     // the ellipsis menu away.
-    didSet {
-      switch selectedFilter {
-      case .unplayed, .played, .starred: recomputeFilteredEpisodes()
-      case .all, .downloaded, .transcript, .custom: break
-      }
-    }
+    didSet { recomputeStatusFilters() }
   }
 
   #if DEBUG
@@ -44,6 +39,17 @@ final class EpisodeListViewModel {
       recomputeFilteredEpisodes()
     }
   }
+  /// The chips to offer. "Custom" only once the show has a rule, set in Show
+  /// Settings; without one it would list everything.
+  var availableFilters: [EpisodeFilter] {
+    EpisodeFilter.allCases.filter { $0 != .custom || hasCustomFilter || selectedFilter == .custom }
+  }
+
+  var hasCustomFilter: Bool {
+    !podcastModel.episodeFilterInclude.isEmpty || !podcastModel.episodeFilterExclude.isEmpty
+      || podcastModel.episodeFilterMinDuration > 0
+  }
+
   /// Stored on the show, so the order sticks between visits.
   var sortOldestFirst: Bool = false {
     didSet {
@@ -66,12 +72,12 @@ final class EpisodeListViewModel {
   // MARK: - Dependencies
   private let podcastModel: PodcastInfoModel
   private let downloadManager = DownloadManager.shared
-  private let rssService = PodcastRssService()
   private var modelContext: ModelContext?
   private var downloadCompletionObserver: NSObjectProtocol?
   private var parseDescriptionTask: Task<Void, Never>?
   @ObservationIgnored private var isCleaned = false
   @ObservationIgnored private var progressTimer: Timer?
+  @ObservationIgnored private var downloadsObservation: ObservationTracking.Token?
   // No `lastRefreshDate` here: a fresh view model is built on every push into
   // a show, so an instance-scoped throttle never fired and every open refetched
   // the feed. `podcastModel.lastUpdated` is the persistent record of when we
@@ -116,9 +122,9 @@ final class EpisodeListViewModel {
   /// cached struct everywhere else. This is what keeps a 600+ episode list fast.
   private(set) var podcastInfo: PodcastInfo
 
-  /// What the header's play button acts on: the episode the user last listened
-  /// to in this show, falling back to the newest one when nothing here has been
-  /// played yet. Independent of the chip filter and the sort direction.
+  /// What the header's play button acts on: the episode the user last left
+  /// part-way through in this show, falling back to the newest one when there is
+  /// none. Independent of the chip filter and the sort direction.
   ///
   /// Recency is the later of `progressUpdatedAt` and `lastPlayedDate`. The
   /// first moves on every playback-position write, so it catches an episode
@@ -137,6 +143,7 @@ final class EpisodeListViewModel {
       playable
       .compactMap { episode -> (PodcastEpisodeInfo, Date)? in
         guard let model = episodeModels[makeEpisodeKey(episode)],
+          !model.isCompleted, model.lastPlaybackPosition > 0,
           let stamp = [model.progressUpdatedAt, model.lastPlayedDate].compactMap({ $0 }).max()
         else { return nil }
         return (episode, stamp)
@@ -153,6 +160,20 @@ final class EpisodeListViewModel {
       playable
       .max { ($0.pubDate ?? .distantPast) < ($1.pubDate ?? .distantPast) }
       .map { ($0, false) }
+  }
+
+  /// Call after starring or marking an episode: the header's play target and
+  /// three of the filters depend on it.
+  func episodeStatusChanged() {
+    recomputePlayTarget()
+    recomputeStatusFilters()
+  }
+
+  private func recomputeStatusFilters() {
+    switch selectedFilter {
+    case .unplayed, .played, .starred: recomputeFilteredEpisodes()
+    case .all, .downloaded, .transcript, .custom: break
+    }
   }
 
   /// Rebuild both status sets with one fetch each, scoped to this podcast.
@@ -191,12 +212,6 @@ final class EpisodeListViewModel {
         .filter { $0.hasAnalysis || !($0.qaHistoryJSON ?? "").isEmpty }
         .map(\.episodeAudioURL)
     )
-  }
-
-  /// Force the next `refreshStatusSnapshots()` to re-fetch.
-  func invalidateStatusSnapshots() {
-    statusSnapshotsBuilt = false
-    refreshStatusSnapshots()
   }
 
   private func episodeKeysWithTranscript() -> Set<String> {
@@ -301,20 +316,16 @@ final class EpisodeListViewModel {
   /// episodes belonging to this podcast. This prevents every EpisodeRowView
   /// from re-rendering on each URLSession progress callback.
   private func observeDownloadStates() {
-    guard !isCleaned else { return }
-
-    withObservationTracking {
+    let downloadManager = downloadManager
+    downloadsObservation = observeChanges {
       // Subscribe to state transitions only (start/finish/fail/cancel).
       // Progress updates now go to inFlightProgress (non-observable),
       // so this callback fires only on actual state changes.
       _ = downloadManager.downloadStates
-    } onChange: { [weak self] in
-      Task { @MainActor in
-        guard let self, !self.isCleaned else { return }
-        self.rebuildDownloadStatesSnapshot()
-        self.manageProgressTimer()
-        self.observeDownloadStates()
-      }
+    } perform: { [weak self] in
+      guard let self, !isCleaned else { return }
+      rebuildDownloadStatesSnapshot()
+      manageProgressTimer()
     }
   }
 
@@ -328,8 +339,6 @@ final class EpisodeListViewModel {
         // Use latest progress from non-observable storage
         let progress = downloadManager.inFlightProgress[key] ?? 0
         snapshot[key] = .downloading(progress: progress)
-      case .finishing:
-        snapshot[key] = .finishing
       case .downloaded(let path):
         snapshot[key] = .downloaded(localPath: path)
       case .failed, .notDownloaded:
@@ -338,6 +347,7 @@ final class EpisodeListViewModel {
     }
     if snapshot != downloadStatesSnapshot {
       downloadStatesSnapshot = snapshot
+      if selectedFilter == .downloaded { recomputeFilteredEpisodes() }
     }
   }
 
@@ -408,6 +418,18 @@ final class EpisodeListViewModel {
     }
   }
 
+  /// Undoes `cleanup()` when the list is on screen again, and picks up what
+  /// changed while a pushed page covered it.
+  func resume() {
+    guard isCleaned, let modelContext else { return }
+    isCleaned = false
+    statusSnapshotsBuilt = false
+    setModelContext(modelContext)
+    observeDownloadStates()
+    manageProgressTimer()
+    if case .loading = descriptionContent { parseDescription() }
+  }
+
   private func setupDownloadCompletionObserver() {
     // Remove existing observer if any
     if let observer = downloadCompletionObserver {
@@ -448,40 +470,18 @@ final class EpisodeListViewModel {
 
     let episodeKey = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
 
-    // Check if model already exists
-    if let existingModel = episodeModels[episodeKey] {
-      existingModel.localAudioPath = localPath
-      existingModel.downloadedDate = Date.now
-      // Get file size
-      if let attrs = try? FileManager.default.attributesOfItem(atPath: localPath),
-         let size = attrs[.size] as? Int64 {
-        existingModel.fileSize = size
-      }
-      context.saveOrLog()
-    } else {
-      // Find the episode to get its audio URL
-      guard let episode = podcastInfo.episodes.first(where: { $0.title == episodeTitle }),
-            let audioURL = episode.audioURL else { return }
+    guard
+      let model = episodeModels[episodeKey]
+        ?? podcastInfo.episodes.first(where: { $0.title == episodeTitle }).flatMap(ensureModel)
+    else { return }
 
-      // Create new model
-      let model = EpisodeDownloadModel(
-        episodeTitle: episodeTitle,
-        podcastTitle: podcastTitle,
-        audioURL: audioURL,
-        localAudioPath: localPath,
-        downloadedDate: Date.now,
-        imageURL: episode.imageURL ?? podcastInfo.imageURL,
-        pubDate: episode.pubDate
-      )
-      // Get file size
-      if let attrs = try? FileManager.default.attributesOfItem(atPath: localPath),
-         let size = attrs[.size] as? Int64 {
-        model.fileSize = size
-      }
-      context.insert(model)
-      context.saveOrLog()
-      episodeModels[episodeKey] = model
+    model.localAudioPath = localPath
+    model.downloadedDate = Date.now
+    if let attrs = try? FileManager.default.attributesOfItem(atPath: localPath),
+       let size = attrs[.size] as? Int64 {
+      model.fileSize = size
     }
+    context.saveOrLog()
   }
 
   // MARK: - HTML Description Parsing
@@ -576,72 +576,17 @@ final class EpisodeListViewModel {
     defer { isRefreshing = false }
 
     do {
-      // Conditional GET, same as BackgroundSyncManager: a feed that hasn't
-      // published answers 304 and costs one round trip and no work at all. The
-      // unconditional fetch this replaced re-parsed, re-merged, re-encoded and
-      // re-saved the entire episode blob on the main actor every time the user
-      // opened a show past the staleness window — for a large backlog that is
-      // the multi-second stall that landed on top of the freshly-drawn list.
-      // A row saved before feed categories were read fetches and saves in
-      // full once, or a 304 or an unchanged feed would never deliver one.
-      let needsCategory = podcastModel.feedCategory == nil
-      let result = try await rssService.fetchPodcastConditional(
-        from: podcastInfo.rssUrl, cacheHeader: needsCategory ? nil : podcastModel.httpCacheHeader)
-
-      // Same bookkeeping BackgroundSyncManager does after a refresh: this is a
-      // successful look at the feed, and the Library grid / macOS list treat
-      // `lastUpdated` as "when we last saw this feed".
-      podcastModel.lastUpdated = Date.now
-
-      guard case .updated(let updatedPodcast, let cacheHeader) = result else {
-        modelContext?.saveOrLog()
-        return
-      }
-      // Merge instead of replace: episodes with user data that aged off the RSS feed
-      // (downloaded, starred, played, or in-progress) are preserved.
-      let preservedKeys: Set<String> = Set(
-        episodeModels
-          .filter { _, model in
-            model.localAudioPath != nil || model.isStarred || model.isCompleted
-              || model.lastPlaybackPosition > 0 || model.playCount > 0
-          }
-          .map { key, _ in key }
-      )
-      let preview = podcastInfo.merging(
-        updatedFrom: updatedPodcast, preservedKeys: preservedKeys)
-
-      // Feeds that serve no ETag still re-serve the same episodes, which is the
-      // common case. Writing that back compares every episode row of the show —
-      // skip it unless something the UI reads actually moved.
-      guard needsCategory || changed(from: podcastInfo, to: preview) else {
-        if let cacheHeader { podcastModel.httpCacheHeader = cacheHeader }
-        modelContext?.saveOrLog()
-        return
-      }
-
-      let merged = try podcastModel.mergeFeed(updatedPodcast, preservedKeys: preservedKeys).merged
-      if let cacheHeader { podcastModel.httpCacheHeader = cacheHeader }
+      // Conditional GET: a feed that hasn't published answers 304 and costs one
+      // round trip and no work at all.
+      guard let merged = try await BackgroundSyncManager.shared.refresh(podcastModel) else { return }
       podcastInfo = merged  // refresh the cache from the value we just built (no re-decode)
       statusSnapshotsBuilt = false  // episodes changed — re-scan status on next use
+      loadEpisodeModels()  // a retitle moves their keys
       recomputeFilteredEpisodes()
       recomputePlayTarget()
-      modelContext?.saveOrLog()
     } catch {
       viewModelLogger.error("Failed to refresh podcast: \(error.localizedDescription, privacy: .public)")
     }
-  }
-
-  /// Whether a merged snapshot differs from the one already on screen, by the
-  /// fields this app renders. Episodes compare on the same identity the merge
-  /// de-duplicates on, so a feed that only reworded a description is treated as
-  /// unchanged.
-  private func changed(from current: PodcastInfo, to merged: PodcastInfo) -> Bool {
-    if merged.title != current.title { return true }
-    if merged.imageURL != current.imageURL { return true }
-    if merged.podcastInfoDescription != current.podcastInfoDescription { return true }
-    if merged.episodes.count != current.episodes.count { return true }
-    let identity = EpisodeIdentity(merged.episodes, current.episodes)
-    return zip(merged.episodes, current.episodes).contains { identity.key($0) != identity.key($1) }
   }
 
   // MARK: - Episode Actions
@@ -653,7 +598,15 @@ final class EpisodeListViewModel {
   private func ensureModel(for episode: PodcastEpisodeInfo) -> EpisodeDownloadModel? {
     let key = makeEpisodeKey(episode)
     if let existing = episodeModels[key] { return existing }
-    guard let context = modelContext, let audioURL = episode.audioURL else { return nil }
+    guard let context = modelContext else { return nil }
+    // The episode page and the player create records too; a second one with the
+    // same id would hide the first one's star and position.
+    let stored = FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.id == key })
+    if let existing = try? context.fetch(stored).first {
+      episodeModels[key] = existing
+      return existing
+    }
+    guard let audioURL = episode.audioURL else { return nil }
     let model = EpisodeDownloadModel(
       episodeTitle: episode.title,
       podcastTitle: podcastInfo.title,
@@ -668,8 +621,7 @@ final class EpisodeListViewModel {
 
   func toggleStar(for episode: PodcastEpisodeInfo) {
     guard let model = ensureModel(for: episode) else { return }
-    model.isStarred.toggle()
-    modelContext?.saveOrLog()
+    LibraryEpisodeActions.setStarred(!model.isStarred, on: model)
   }
 
   func downloadEpisode(_ episode: PodcastEpisodeInfo) {
@@ -689,12 +641,7 @@ final class EpisodeListViewModel {
 
   func togglePlayed(for episode: PodcastEpisodeInfo) {
     guard let model = ensureModel(for: episode) else { return }
-    if !model.isCompleted {
-      AudioManager.shared.pauseIfCurrent(episodeId: model.id)
-    }
-    model.setCompleted(!model.isCompleted)
-    model.lastPlaybackPosition = 0
-    modelContext?.saveOrLog()
+    LibraryEpisodeActions.setPlayed(!model.isCompleted, on: model)
   }
 
   // MARK: - Cleanup
@@ -705,6 +652,7 @@ final class EpisodeListViewModel {
     viewModelLogger.info("🗑️ EpisodeListViewModel CLEANUP: \(self.instanceId)")
     #endif
     isCleaned = true
+    downloadsObservation = nil
     progressTimer?.invalidate()
     progressTimer = nil
     if let observer = downloadCompletionObserver {

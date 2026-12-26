@@ -159,10 +159,6 @@ final class TranslationCoordinator {
     transcriptTranslationTrigger.toggle()
   }
 
-  func translateDescription() {
-    descriptionTranslationTrigger.toggle()
-  }
-
   func checkAvailableTranslations() {
     availableTranslationsTask?.cancel()
     availableTranslationsTask = Task { [weak self] in

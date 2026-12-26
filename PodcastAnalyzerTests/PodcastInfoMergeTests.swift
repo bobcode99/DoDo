@@ -132,18 +132,15 @@ struct PodcastInfoMergeTests {
         #expect(merged.episodes.map(\.title) == ["Episode 1 (Remastered)"])
     }
 
-    @Test("A show that renames itself still matches preserved keys built from the new name")
-    func preservedKeysUseTheUpdatedTitle() {
+    @Test("A show that renames itself keeps episodes touched under either name")
+    func preservedKeysUseEitherTitle() {
         let stored = podcast(title: "Old Name", episodes: [episode("Kept"), episode("Current")])
         let refreshed = podcast(title: "New Name", episodes: [episode("Current")])
 
-        let byNewName = stored.merging(
-            updatedFrom: refreshed, preservedKeys: [key("New Name", "Kept")])
-        #expect(byNewName.episodes.map(\.title) == ["Current", "Kept"])
-
-        let byOldName = stored.merging(
-            updatedFrom: refreshed, preservedKeys: [key("Old Name", "Kept")])
-        #expect(byOldName.episodes.map(\.title) == ["Current"])
+        for name in ["New Name", "Old Name"] {
+            let merged = stored.merging(updatedFrom: refreshed, preservedKeys: [key(name, "Kept")])
+            #expect(merged.episodes.map(\.title) == ["Current", "Kept"])
+        }
     }
 
     // MARK: - Metadata
@@ -234,20 +231,6 @@ struct PodcastEpisodeInfoTests {
         #expect(first.id != second.id)
         #expect(first.id.contains("One"))
         #expect(undated.id.contains("unknown"))
-    }
-
-    @Test("Duration is displayed at the coarsest useful precision")
-    func formatsDuration() {
-        #expect(PodcastEpisodeInfo(title: "x", duration: 3900).formattedDuration == "1h 5m")
-        #expect(PodcastEpisodeInfo(title: "x", duration: 2880).formattedDuration == "48m")
-        #expect(PodcastEpisodeInfo(title: "x", duration: 200).formattedDuration == "3m 20s")
-        #expect(PodcastEpisodeInfo(title: "x", duration: 45).formattedDuration == "45s")
-    }
-
-    @Test("A missing or zero duration shows nothing rather than '0s'")
-    func hidesUnknownDuration() {
-        #expect(PodcastEpisodeInfo(title: "x", duration: nil).formattedDuration == nil)
-        #expect(PodcastEpisodeInfo(title: "x", duration: 0).formattedDuration == nil)
     }
 
     @Test("An episode survives a JSON round trip with every field intact")

@@ -20,7 +20,7 @@ struct RegionToggleRow: View {
         Text(region.flag)
           .font(.title2)
           .accessibilityHidden(true)
-        Text(region.name)
+        Text(region.localizedName(in: Formatters.appLocale))
           .foregroundStyle(.primary)
         Spacer()
         Image(systemName: isOn ? "checkmark.circle.fill" : "circle")

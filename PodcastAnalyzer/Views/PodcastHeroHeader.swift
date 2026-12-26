@@ -119,6 +119,8 @@ struct PodcastHeroHeader<Description: View>: View {
   var playTitle: LocalizedStringResource = "Latest"
   let canPlay: Bool
   let onPlay: () -> Void
+  /// An episode of this show started or stopped playing.
+  let onPlaybackChange: () -> Void
   let onToggleSubscribe: () -> Void
   @ViewBuilder let description: () -> Description
 
@@ -223,21 +225,14 @@ struct PodcastHeroHeader<Description: View>: View {
 
   private var actionButtons: some View {
     HStack(spacing: 9) {
-      Button(action: onPlay) {
-        HStack(spacing: 7) {
-          Image(systemName: "play.fill")
-            .font(.footnote)
-          Text(playTitle)
-            .font(.subheadline.weight(.semibold))
-        }
-        .foregroundStyle(deep)
-        .frame(maxWidth: .infinity, minHeight: 44)  // Apple's minimum tap target
-        .background(.white, in: .rect(cornerRadius: 12))
-        .shadow(color: .black.opacity(0.16), radius: 6, y: 3)
-      }
-      .buttonStyle(.plain)
-      .disabled(!canPlay)
-      .opacity(canPlay ? 1 : 0.5)
+      HeroPlayButton(
+        showTitle: title,
+        playTitle: playTitle,
+        canPlay: canPlay,
+        color: deep,
+        onPlay: onPlay,
+        onPlaybackChange: onPlaybackChange
+      )
 
       Button(action: onToggleSubscribe) {
         Text(isSubscribed ? "Following" : "Follow")
@@ -251,5 +246,42 @@ struct PodcastHeroHeader<Description: View>: View {
     }
     .frame(maxWidth: 480)
     .padding(.top, 18)
+  }
+}
+
+/// The header's main button: Pause while this show is playing, else Resume or
+/// Latest. Its own view, so play and pause don't redraw the whole page.
+private struct HeroPlayButton: View {
+  let showTitle: String
+  let playTitle: LocalizedStringResource
+  let canPlay: Bool
+  let color: Color
+  let onPlay: () -> Void
+  let onPlaybackChange: () -> Void
+
+  private var isPlayingThisShow: Bool {
+    AudioManager.shared.isPlaying && AudioManager.shared.currentEpisode?.podcastTitle == showTitle
+  }
+
+  var body: some View {
+    let isPlaying = isPlayingThisShow
+    Button {
+      if isPlaying { AudioManager.shared.pause() } else { onPlay() }
+    } label: {
+      HStack(spacing: 7) {
+        Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+          .font(.footnote)
+        Text(isPlaying ? "Pause" : playTitle)
+          .font(.subheadline.weight(.semibold))
+      }
+      .foregroundStyle(color)
+      .frame(maxWidth: .infinity, minHeight: 44)  // Apple's minimum tap target
+      .background(.white, in: .rect(cornerRadius: 12))
+      .shadow(color: .black.opacity(0.16), radius: 6, y: 3)
+    }
+    .buttonStyle(.plain)
+    .disabled(!canPlay && !isPlaying)
+    .opacity(canPlay || isPlaying ? 1 : 0.5)
+    .onChange(of: isPlaying) { onPlaybackChange() }
   }
 }

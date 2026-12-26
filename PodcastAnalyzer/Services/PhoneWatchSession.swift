@@ -174,18 +174,7 @@ final class PhoneWatchSession: NSObject {
     case .setRate(let rate):
       manager.setPlaybackRate(rate)
     case .play(let episode, let time):
-      // Matched by titles, the composite key both sides share; `play` on the
-      // loaded episode would toggle it rather than move it to the watch's spot.
-      if manager.currentEpisode?.title == episode.title,
-        manager.currentEpisode?.podcastTitle == episode.podcastTitle
-      {
-        // The watch's spot is exact, so the long-pause rewind mustn't move it.
-        manager.pausedAt = nil
-        manager.seek(to: time)
-        if !manager.isPlaying { manager.resume() }
-      } else {
-        manager.play(episode: episode, audioURL: episode.audioURL, startTime: time, imageURL: episode.imageURL)
-      }
+      manager.play(episode: episode, audioURL: episode.audioURL, startTime: time, imageURL: episode.imageURL)
     case .requestNowPlaying:
       pushCurrentState()
     case .setSaved(let episode, let saved):
@@ -231,19 +220,10 @@ final class PhoneWatchSession: NSObject {
 
   private func setSaved(_ episode: PlaybackEpisode, _ saved: Bool) {
     guard let context else { return }
-    let key = WatchLibraryBuilder.key(episode)
-    if let model = try? context.fetch(
-      FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.id == key })
-    ).first {
-      model.isStarred = saved
-    } else if saved {
-      context.insert(
-        EpisodeDownloadModel(
-          episodeTitle: episode.title, podcastTitle: episode.podcastTitle,
-          audioURL: episode.audioURL, isStarred: true, imageURL: episode.imageURL,
-          pubDate: episode.pubDate))
-    }
-    context.saveOrLog()
+    let model = LibraryEpisodeActions.storedModel(
+      title: episode.title, podcastTitle: episode.podcastTitle, audioURL: episode.audioURL,
+      imageURL: episode.imageURL, pubDate: episode.pubDate, in: context)
+    LibraryEpisodeActions.setStarred(saved, on: model)
   }
 
   private func applyWatchStatus(_ status: WatchStatus) {

@@ -35,6 +35,9 @@ final class LanguageManager {
   struct AppLanguage: Identifiable {
     let id: String
     let displayName: String  // in its own language
+
+    /// Languages stay in their own language; only "System Default" is translated.
+    var title: String { id == "system" ? .appLocalized(displayName) : displayName }
   }
 
   static let availableLanguages: [AppLanguage] = [

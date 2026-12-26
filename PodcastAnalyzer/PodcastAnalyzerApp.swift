@@ -32,10 +32,6 @@ struct PodcastAnalyzerApp: App {
   @NSApplicationDelegateAdaptor private var appDelegate: MacAppDelegate
   #endif
 
-  #if DEBUG && os(iOS)
-  @UIApplicationDelegateAdaptor private var probeDelegate: NowPlayingProbeAppDelegate
-  #endif
-
   /// CloudKit container shared by every device signed into the same Apple ID.
   static let cloudKitContainerIdentifier = "iCloud.com.jn.PodcastAnalyzer"
 
@@ -73,6 +69,10 @@ struct PodcastAnalyzerApp: App {
         cloudKitDatabase: isHostingTests ? .none : cloudKit
       )
     }
+
+    // Before the container: its first CloudKit events fire at launch, and an
+    // observer added when Settings opens never sees them.
+    _ = CloudSyncStatus.shared
 
     // Local-only store: unchanged from before. Kept off CloudKit because it
     // carries device-specific state (downloaded file paths) that would be
@@ -250,13 +250,6 @@ struct PodcastAnalyzerApp: App {
           DownloadManager.shared.sweepPlayedDownloads()
           TranscriptManager.shared.catchUpAutoTranscripts()
 
-          // macOS: embed the MCP HTTP server and set up the menubar controller.
-          // Both honor the user's Preferences toggles; neither runs unless asked.
-          #if os(macOS)
-          MCPServerManager.shared.bootstrap(modelContainer: sharedModelContainer)
-          MCPMenubarController.shared.bootstrap()
-          #endif
-
           // Force Siri to re-read AppShortcut phrases + suggested entities so
           // phrase mappings stay current after a fresh install or app update.
           // Cheap to call; no-op on Siri's side if nothing changed.
@@ -294,8 +287,7 @@ struct PodcastAnalyzerApp: App {
           ) { _ in
             Task { @MainActor in
               ImageCacheUtility.clearAllCache()
-              await RSSCacheService.shared.clearAllCache()
-              logger.warning("Low memory warning: cleared image and RSS caches")
+              logger.warning("Low memory warning: cleared image cache")
             }
           }
           #endif
@@ -311,6 +303,12 @@ struct PodcastAnalyzerApp: App {
         #endif
     }
     .modelContainer(sharedModelContainer)
+    #if os(iOS)
+    // Downloads that finish while the app isn't running launch it for this.
+    .backgroundTask(.urlSession(DownloadManager.sessionIdentifier)) {
+      await DownloadManager.shared.finishBackgroundEvents()
+    }
+    #endif
     #if os(macOS)
     .commands {
       SidebarCommands()
@@ -387,9 +385,6 @@ struct PodcastAnalyzerApp: App {
 
   private func handleIncomingURL(_ url: URL) {
     logger.info("Received URL: \(url.absoluteString)")
-    #if DEBUG && os(iOS)
-    NowPlayingLaunchProbe.log("onOpenURL \(url.absoluteString)")
-    #endif
 
     // ".dodotranscript" file from another DoDo install (AirDrop, WhatsApp…).
     if url.pathExtension == TranscriptStore.shareFileExtension {
@@ -398,10 +393,12 @@ struct PodcastAnalyzerApp: App {
       do {
         let data = try Data(contentsOf: url)
         let (podcast, episode) = try TranscriptStore.shared.importShareFile(data: data)
-        transcriptImportMessage = "Transcript for “\(episode)” (\(podcast)) imported."
+        transcriptImportMessage = String(
+          format: String.appLocalized("Transcript for “%@” (%@) imported."), episode, podcast)
       } catch {
         logger.error("Transcript import failed: \(error.localizedDescription, privacy: .public)")
-        transcriptImportMessage = "Couldn't import transcript: \(error.localizedDescription)"
+        transcriptImportMessage = String(
+          format: String.appLocalized("Couldn't import transcript: %@"), error.localizedDescription)
       }
       return
     }

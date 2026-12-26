@@ -10,10 +10,11 @@ import SwiftUI
 
 struct AppleSearchResultsView: View {
     let isLoading: Bool
+    let errorMessage: String?
     let podcasts: [Podcast]
     let episodes: [ApplePodcastService.TrendingEpisode]
     let isSubscribed: (Podcast) -> Bool
-    let onSubscribe: (Podcast) -> Void
+    let onSubscribe: (Podcast) async -> Void
     /// Pushes through the parent, which owns the keyboard-dismiss dance; see
     /// `PodcastSearchView.navigate(_:)`. That is also why rows are Buttons,
     /// not NavigationLinks.
@@ -26,6 +27,12 @@ struct AppleSearchResultsView: View {
                 ProgressView("Searching...")
                 Spacer()
             }
+        } else if let errorMessage, podcasts.isEmpty && episodes.isEmpty {
+            ContentUnavailableView(
+                "Search Failed",
+                systemImage: "wifi.slash",
+                description: Text(errorMessage)
+            )
         } else if podcasts.isEmpty && episodes.isEmpty {
             // The data source is named here and nowhere else: before a
             // search it is trivia, but the moment a show is missing it is
@@ -60,7 +67,7 @@ struct AppleSearchResultsView: View {
                                     ApplePodcastRow(
                                         podcast: podcast,
                                         isSubscribed: isSubscribed(podcast),
-                                        onSubscribe: { onSubscribe(podcast) }
+                                        onSubscribe: { await onSubscribe(podcast) }
                                     )
                                     Image(systemName: "chevron.right")
                                         .font(.caption.weight(.semibold))

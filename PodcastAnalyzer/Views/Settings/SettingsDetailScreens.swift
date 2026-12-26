@@ -84,6 +84,7 @@ struct SyncSettingsScreen: View {
           .disabled(syncManager.isSyncing)
         }
       }
+      FailingFeedsSection()
       iCloudSection
     }
     .navigationTitle("Sync & Notifications")
@@ -337,7 +338,7 @@ struct TranscriptSettingsScreen: View {
 
         Picker("Language", selection: $viewModel.selectedTranscriptLocale) {
           ForEach(SettingsViewModel.locales(for: viewModel.selectedTranscriptEngine)) { locale in
-            Text(locale.name).tag(locale.id)
+            Text(locale.displayName).tag(locale.id)
           }
         }
         .onChange(of: viewModel.selectedTranscriptLocale) { _, newValue in
@@ -587,7 +588,9 @@ struct SubscriptionsSettingsScreen: View {
       manager.setModelContext(modelContext)
       Task {
         await manager.importPodcasts(from: feedURLs)
-        opmlImportMessage = Text("Imported ^[\(feedURLs.count) podcast](inflect: true)")
+        guard let results = manager.importResults else { return }
+        opmlImportMessage = Text(
+          "\(results.successful) added · \(results.skipped) already subscribed · \(results.failed) failed")
       }
     }
   }
@@ -599,7 +602,7 @@ struct AppearanceSettingsScreen: View {
   let viewModel: SettingsViewModel
 
   @AppStorage(EpisodeRowAppearanceDefaults.edgeKey)
-  private var playButtonEdge = EpisodeRowPlayButtonEdge.trailing.rawValue
+  private var playButtonEdge = EpisodeRowPlayButtonEdge.leading.rawValue
   @AppStorage(EpisodeRowAppearanceDefaults.sizeKey)
   private var playButtonSize = EpisodeRowPlayButtonSize.medium.rawValue
 
@@ -882,7 +885,7 @@ struct GeneralSettingsScreen: View {
       Section {
         Picker("App Language", selection: $languageManager.appLanguage) {
           ForEach(LanguageManager.availableLanguages) { language in
-            Text(language.displayName).tag(language.id)
+            Text(language.title).tag(language.id)
           }
         }
         #if os(iOS)

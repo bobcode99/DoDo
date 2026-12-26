@@ -141,6 +141,13 @@
 			);
 			target = 15AEEADE2F26464200D90D05 /* PodcastAnalyzerWidgetExtension */;
 		};
+		15AEEAF32F26464500D90D05 /* Exceptions for "SharedCore" folder in "PodcastAnalyzerWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				WidgetPlaybackData.swift,
+			);
+			target = 15AEEADE2F26464200D90D05 /* PodcastAnalyzerWidgetExtension */;
+		};
 		15CA20872EF2E1FE000FF253 /* Exceptions for "PodcastAnalyzer" folder in "PodcastAnalyzer" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -161,6 +168,13 @@
 				Info.plist,
 			);
 			target = 5EA5D1012FF0000000000101 /* DoDoWatch */;
+		};
+		5EA5D2F62FF00000000002F6 /* Exceptions for "DoDoWatchWidget" folder in "DoDoWatchWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 5EA5D2012FF0000000000201 /* DoDoWatchWidget */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -201,6 +215,9 @@
 		};
 		5EA5D0202FF0000000000020 /* SharedCore */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				15AEEAF32F26464500D90D05 /* Exceptions for "SharedCore" folder in "PodcastAnalyzerWidgetExtension" target */,
+			);
 			path = SharedCore;
 			sourceTree = "<group>";
 		};
@@ -214,6 +231,9 @@
 		};
 		5EA5D2002FF0000000000200 /* DoDoWatchWidget */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				5EA5D2F62FF00000000002F6 /* Exceptions for "DoDoWatchWidget" folder in "DoDoWatchWidget" target */,
+			);
 			path = DoDoWatchWidget;
 			sourceTree = "<group>";
 		};
@@ -510,6 +530,7 @@
 			buildPhases = (
 				5EA5D2032FF0000000000203 /* Sources */,
 				5EA5D2042FF0000000000204 /* Frameworks */,
+				5EA5D2F52FF00000000002F5 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -657,6 +678,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		ACA3179630AE781B00ED2BFD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5EA5D2F52FF00000000002F5 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (

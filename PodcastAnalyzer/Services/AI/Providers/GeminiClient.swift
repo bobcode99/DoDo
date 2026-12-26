@@ -128,8 +128,8 @@ nonisolated struct GeminiClient: AIProviderClient {
         }
 
         if httpResponse.statusCode != 200 {
-            let errorBody = String(data: data, encoding: .utf8) ?? "Unknown error"
-            throw CloudAIError.apiError(statusCode: httpResponse.statusCode, message: errorBody)
+            throw AIProviderHelpers.httpError(
+                status: httpResponse.statusCode, body: String(data: data, encoding: .utf8) ?? "")
         }
 
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -173,11 +173,9 @@ nonisolated struct GeminiClient: AIProviderClient {
         }
 
         if httpResponse.statusCode != 200 {
-            let errorMessage = try await AIProviderHelpers.readStreamError(from: bytes)
-            if let parsed = AIProviderHelpers.parseErrorMessage(from: errorMessage) {
-                throw CloudAIError.apiError(statusCode: httpResponse.statusCode, message: parsed)
-            }
-            throw CloudAIError.apiError(statusCode: httpResponse.statusCode, message: errorMessage.isEmpty ? "Gemini request failed" : errorMessage)
+            throw AIProviderHelpers.httpError(
+                status: httpResponse.statusCode,
+                body: try await AIProviderHelpers.readStreamError(from: bytes))
         }
 
         var fullContent = ""
@@ -212,10 +210,7 @@ nonisolated struct GeminiClient: AIProviderClient {
             throw AIProviderHelpers.outputBudgetExhausted(provider)
         }
         if fullContent.isEmpty {
-            throw CloudAIError.apiError(
-                statusCode: 200,
-                message: "Gemini returned an empty response. The prompt may exceed the model's context window or was blocked by a safety filter — try a shorter episode or a different model."
-            )
+            throw AIProviderHelpers.emptyResponse(provider)
         }
 
         return fullContent

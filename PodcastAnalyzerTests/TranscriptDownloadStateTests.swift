@@ -27,45 +27,6 @@ struct TranscriptDownloadStateTests {
         return ("TranscriptDownloadStateTests \(id)", "Episode \(id)")
     }
 
-    // MARK: - State classification
-
-    @Test("Only the available state reports itself as available")
-    func availableIsExclusive() {
-        #expect(TranscriptDownloadState.available(url: "https://example.com/1.vtt",
-                                                  type: "text/vtt").isAvailable)
-        #expect(TranscriptDownloadState.notAvailable.isAvailable == false)
-        #expect(TranscriptDownloadState.downloading(progress: 0.5).isAvailable == false)
-        #expect(TranscriptDownloadState.downloaded.isAvailable == false)
-        #expect(TranscriptDownloadState.failed(error: "boom").isAvailable == false)
-    }
-
-    @Test("Only the downloading state reports itself as downloading")
-    func downloadingIsExclusive() {
-        #expect(TranscriptDownloadState.downloading(progress: 0).isDownloading)
-        #expect(TranscriptDownloadState.downloading(progress: 1).isDownloading)
-        #expect(TranscriptDownloadState.downloaded.isDownloading == false)
-        #expect(TranscriptDownloadState.notAvailable.isDownloading == false)
-    }
-
-    @Test("Only the downloaded state reports itself as downloaded")
-    func downloadedIsExclusive() {
-        #expect(TranscriptDownloadState.downloaded.isDownloaded)
-        #expect(TranscriptDownloadState.downloading(progress: 1).isDownloaded == false)
-        #expect(TranscriptDownloadState.available(url: "u", type: "t").isDownloaded == false)
-        #expect(TranscriptDownloadState.failed(error: "boom").isDownloaded == false)
-    }
-
-    @Test("States compare by their payload, so a progress tick is a real change")
-    func statesCompareByPayload() {
-        #expect(TranscriptDownloadState.downloading(progress: 0.5)
-                == .downloading(progress: 0.5))
-        #expect(TranscriptDownloadState.downloading(progress: 0.5)
-                != .downloading(progress: 0.6))
-        #expect(TranscriptDownloadState.available(url: "a", type: "text/vtt")
-                != .available(url: "b", type: "text/vtt"))
-        #expect(TranscriptDownloadState.failed(error: "one") != .failed(error: "two"))
-    }
-
     // MARK: - Deciding the state
 
     @Test("An episode whose feed advertises a transcript offers it for download")
@@ -102,24 +63,6 @@ struct TranscriptDownloadStateTests {
     }
 
     // MARK: - Errors
-
-    @Test("Every failure carries a message the UI can show")
-    func errorsAreDescribed() {
-        // Deliberately a loop rather than `@Test(arguments:)`: the error type
-        // wraps an `any Error` in `.saveFailed`, so it isn't `Sendable` and
-        // can't be used as a test argument.
-        let errors: [TranscriptDownloadError] = [
-            .alreadyDownloading,
-            .downloadFailed(statusCode: 404),
-            .invalidContent,
-            .conversionFailed,
-            .saveFailed(URLError(.cannotCreateFile)),
-        ]
-
-        for error in errors {
-            #expect(error.errorDescription?.isEmpty == false)
-        }
-    }
 
     @Test("A failed download names the status code that caused it")
     func failureNamesTheStatusCode() throws {

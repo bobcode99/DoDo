@@ -67,7 +67,7 @@ struct GeneralSettingsTab: View {
           set: { LanguageManager.shared.appLanguage = $0 }
         )) {
           ForEach(LanguageManager.availableLanguages) { language in
-            Text(language.displayName).tag(language.id)
+            Text(language.title).tag(language.id)
           }
         }
       } header: {
@@ -120,9 +120,6 @@ struct GeneralSettingsTab: View {
         }
       }
       .frame(minWidth: 440, minHeight: 480)
-    }
-    .onAppear {
-      viewModel.loadFeeds(modelContext: modelContext)
     }
   }
 }

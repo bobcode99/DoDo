@@ -78,7 +78,8 @@ struct EpisodeFilterEvaluator {
   /// Splits on commas, trims whitespace, strips surrounding double-quotes, lowercases.
   nonisolated static func parseTerms(_ raw: String) -> [String] {
     guard !raw.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
-    return raw.split(separator: ",", omittingEmptySubsequences: true)
+    // Chinese and Japanese keyboards type the full-width and ideographic commas.
+    return raw.split(omittingEmptySubsequences: true) { ",，、".contains($0) }
       .compactMap { component -> String? in
         var trimmed = component.trimmingCharacters(in: .whitespaces)
         if trimmed.hasPrefix("\"") && trimmed.hasSuffix("\"") && trimmed.count >= 2 {

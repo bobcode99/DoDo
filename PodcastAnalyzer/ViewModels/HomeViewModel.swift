@@ -75,28 +75,19 @@ final class HomeViewModel {
   var isLoadingTrendingEpisodes = false
 
   // Region selection - synced with Settings
-  var selectedRegion: String = "us" {
+  // DiscoveryRegions resolves the start value: a stored region that has since
+  // been unticked falls back to the first one still enabled, so Home never
+  // opens on a region the user removed.
+  var selectedRegion: String = DiscoveryRegions.shared.selected {
     didSet {
       if oldValue != selectedRegion {
         // Persist through DiscoveryRegions rather than writing the key here:
         // it owns "is this selection still ticked", which a raw write bypasses.
-        DiscoveryRegions.shared.select(selectedRegion, notify: false)
-        regionChangeTask?.cancel()
-        if isHomeVisible {
-          regionChangeTask = Task { [weak self] in
-            guard let self else { return }
-            await self.refreshDiscoveryContent(forceRefresh: true)
-          }
-        } else {
-          needsDiscoveryRefresh = true
-          invalidateDiscoveryContent()
-        }
+        DiscoveryRegions.shared.select(selectedRegion)
+        reloadCharts()
       }
     }
   }
-
-  @ObservationIgnored
-  private var loadTask: Task<Void, Never>?
 
   /// Chart ids with a subscription under way, so a second tap on the same show is a no-op.
   @ObservationIgnored
@@ -105,8 +96,8 @@ final class HomeViewModel {
   @ObservationIgnored
   private var regionChangeTask: Task<Void, Never>?
 
-  @ObservationIgnored
-  private var podcastInfoModelList: [PodcastInfoModel] = []
+  /// Titles of the followed shows, so chart rows can mark them.
+  private(set) var followedTitles: Set<String> = []
 
   @ObservationIgnored
   private let applePodcastService = ApplePodcastService()
@@ -120,32 +111,13 @@ final class HomeViewModel {
   @ObservationIgnored
   private let logger = Logger(subsystem: "com.podcast.analyzer", category: "HomeViewModel")
 
-  // Flag to prevent redundant loads
   @ObservationIgnored
-  private var hasLoadedInitialContent = false
+  private var hasAppeared = false
 
+  /// Live as long as the model, so Home stays current behind a pushed page or
+  /// another tab.
   @ObservationIgnored
-  private var isHomeVisible = false
-
-  @ObservationIgnored
-  private var needsDiscoveryRefresh = false
-
-  // Task for region change observation
-  @ObservationIgnored
-  private var regionObserverTask: Task<Void, Never>?
-
-  // Task for episode completion observation
-  @ObservationIgnored
-  private var completionObserverTask: Task<Void, Never>?
-
-  // Task observing connectivity restoration to refresh stale discovery content
-  @ObservationIgnored
-  private var reconnectObserverTask: Task<Void, Never>?
-
-  // Task observing background/foreground sync completion so new episodes
-  // appear on Home without a pull-to-refresh
-  @ObservationIgnored
-  private var syncObserverTask: Task<Void, Never>?
+  private var observerTasks: [Task<Void, Never>] = []
 
   // Track current playing episode to detect changes
   @ObservationIgnored
@@ -155,9 +127,7 @@ final class HomeViewModel {
   private var lastQueueIds: [String] = []
   /// `PlaybackProgressSyncCoordinator.mergeCount` at the last Up Next reload.
   @ObservationIgnored private var lastMergeCount = 0
-
-  // Use Unit Separator (U+001F) as delimiter
-  private static let episodeKeyDelimiter = "\u{1F}"
+  @ObservationIgnored private var playbackObservation: ObservationTracking.Token?
 
   nonisolated private static func hasLocalAudioFile(_ path: String?) -> Bool {
     guard let path, !path.isEmpty else { return false }
@@ -199,24 +169,12 @@ final class HomeViewModel {
     )
   }
 
-  /// Whether the "Top Episodes" section should be shown (cached from UserDefaults)
-  var showTrendingEpisodes: Bool {
-    UserDefaults.standard.object(forKey: "showTrendingEpisodes") == nil ||
-    UserDefaults.standard.bool(forKey: "showTrendingEpisodes")
-  }
-
-  /// Storefronts Home offers, in the user's order. Only the ticked ones — the
-  /// full catalogue is 174 entries and belongs in Settings, not in a switcher.
-  var availableRegions: [Storefront] {
-    DiscoveryRegions.shared.enabledStorefronts
-  }
-
   var selectedStorefront: Storefront {
     DiscoveryRegions.shared.storefront(for: selectedRegion)
   }
 
   var selectedRegionName: String {
-    "\(selectedStorefront.flag) \(selectedStorefront.name)"
+    "\(selectedStorefront.flag) \(selectedStorefront.localizedName(in: Formatters.appLocale))"
   }
 
   var selectedRegionFlag: String {
@@ -224,11 +182,6 @@ final class HomeViewModel {
   }
 
   init() {
-    // DiscoveryRegions resolves this: a stored region that has since been
-    // unticked falls back to the first one still enabled, so Home never opens
-    // on a region the user removed.
-    selectedRegion = DiscoveryRegions.shared.selected
-
     // Restore from static cache if available for current region
     if !Self.cachedTopPodcasts.isEmpty && Self.cachedRegion == selectedRegion {
       topPodcasts = Self.cachedTopPodcasts
@@ -238,53 +191,57 @@ final class HomeViewModel {
     hydratePopularShowsFromDisk()
     trendingEpisodes = DiscoveryCacheStore.loadTrendingEpisodes(region: selectedRegion) ?? []
 
-    // Observers are started lazily in restartObserversIfNeeded() (called from setModelContext),
-    // so they survive tab-switch cleanup/onAppear cycles without creating duplicates.
-
     // Refresh Up Next when the currently playing episode or the queue changes,
     // or when progress arrives from another device
     startCurrentEpisodeObserver()
   }
 
+  deinit {
+    for task in observerTasks { task.cancel() }
+  }
+
   private func startCurrentEpisodeObserver() {
-    withObservationTracking {
+    playbackObservation = observeChanges {
       _ = AudioManager.shared.currentEpisode
       _ = AudioManager.shared.queue
       _ = PlaybackProgressSyncCoordinator.shared.mergeCount
-    } onChange: { [weak self] in
-      Task { @MainActor [weak self] in
-        guard let self else { return }
-        let newId = AudioManager.shared.currentEpisode?.id
-        let newQueueIds = AudioManager.shared.queue.map(\.id)
-        let newMergeCount = PlaybackProgressSyncCoordinator.shared.mergeCount
-        if newId != self.lastCurrentEpisodeId || newQueueIds != self.lastQueueIds
-          || newMergeCount != self.lastMergeCount
-        {
-          self.lastCurrentEpisodeId = newId
-          self.lastQueueIds = newQueueIds
-          self.lastMergeCount = newMergeCount
-          await self.loadUpNextEpisodes()
-        }
-        // Re-register for next change
-        self.startCurrentEpisodeObserver()
-      }
+    } perform: { [weak self] in
+      guard let self else { return }
+      let newId = AudioManager.shared.currentEpisode?.id
+      let newQueueIds = AudioManager.shared.queue.map(\.id)
+      let newMergeCount = PlaybackProgressSyncCoordinator.shared.mergeCount
+      guard newId != lastCurrentEpisodeId || newQueueIds != lastQueueIds || newMergeCount != lastMergeCount
+      else { return }
+      lastCurrentEpisodeId = newId
+      lastQueueIds = newQueueIds
+      lastMergeCount = newMergeCount
+      loadUpNextEpisodes()
     }
   }
 
+  /// Called each time Home appears.
   func setModelContext(_ context: ModelContext) {
-    self.modelContext = context
-    isHomeVisible = true
-    seedUpNextWithCurrentEpisode(context: context)
-    // Restart long-lived observers that cleanup() may have cancelled on tab switch.
-    restartObserversIfNeeded()
-    if !hasLoadedInitialContent {
-      startInitialLoadIfNeeded()
-    } else if needsDiscoveryRefresh || loadedChartLengths != Self.chartLengths {
-      regionChangeTask?.cancel()
-      regionChangeTask = Task { [weak self] in
-        guard let self else { return }
-        await self.refreshDiscoveryContent(forceRefresh: true)
-      }
+    modelContext = context
+    guard hasAppeared else {
+      hasAppeared = true
+      seedUpNextWithCurrentEpisode(context: context)
+      startObservers()
+      Task { await loadAll() }
+      return
+    }
+    // Following and unfollowing a show announce nothing, so look on each return.
+    let knownTitles = followedTitles
+    followedShows(in: context)
+    if followedTitles != knownTitles {
+      Task { loadUpNextEpisodes() }
+    }
+    if loadedChartLengths != Self.chartLengths { reloadCharts() }
+  }
+
+  private func reloadCharts() {
+    regionChangeTask?.cancel()
+    regionChangeTask = Task { [weak self] in
+      await self?.refreshDiscoveryContent(forceRefresh: true)
     }
   }
 
@@ -294,7 +251,7 @@ final class HomeViewModel {
   private func seedUpNextWithCurrentEpisode(context: ModelContext) {
     guard !hasLoadedUpNext, upNextEpisodes.isEmpty else { return }
     guard let current = AudioManager.shared.currentEpisode else { return }
-    let key = Self.makeEpisodeKey(podcastTitle: current.podcastTitle, episodeTitle: current.title)
+    let key = EpisodeKeyUtils.makeKey(podcastTitle: current.podcastTitle, episodeTitle: current.title)
     let model = try? context.fetch(
       FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.id == key })
     ).first
@@ -306,49 +263,37 @@ final class HomeViewModel {
       score: .infinity, reason: .none, progressRatio: model?.progress ?? 0)]
   }
 
-  /// Restart notification-observer tasks that are cancelled by cleanup() on tab switch.
-  /// Safe to call multiple times — only creates a new task when the existing one is nil.
-  private func restartObserversIfNeeded() {
-    if regionObserverTask == nil {
-      regionObserverTask = Task {
-        for await notification in NotificationCenter.default.notifications(named: .podcastRegionChanged) {
-          if let newRegion = notification.object as? String {
-            selectedRegion = newRegion
-          }
-        }
-      }
+  private func startObservers() {
+    observe(.podcastRegionChanged) { home, notification in
+      if let region = notification.object as? String { home.selectedRegion = region }
     }
-    if completionObserverTask == nil {
-      completionObserverTask = Task {
-        for await _ in NotificationCenter.default.notifications(named: .episodeCompletionChanged) {
-          await loadUpNextEpisodes()
-        }
-      }
+    observe(.episodeCompletionChanged) { home, _ in home.loadUpNextEpisodes() }
+    observe(.episodeStarChanged) { home, _ in home.loadUpNextEpisodes() }
+    observe(.networkDidReconnect) { home, _ in
+      // Only when showing stale (disk-cached) or empty content — never
+      // reshuffle a list that's already fresh this session.
+      guard !home.hasFreshPopularShowsThisSession || home.topPodcasts.isEmpty else { return }
+      await home.refreshDiscoveryContent(forceRefresh: true)
     }
-    if reconnectObserverTask == nil {
-      reconnectObserverTask = Task { [weak self] in
-        for await _ in NotificationCenter.default.notifications(named: .networkDidReconnect) {
-          guard let self, self.isHomeVisible else { continue }
-          // Only refresh when we're showing stale (disk-cached) or empty content —
-          // never reshuffle a list that's already fresh this session.
-          guard !self.hasFreshPopularShowsThisSession || self.topPodcasts.isEmpty else { continue }
-          await self.refreshDiscoveryContent(forceRefresh: true)
-        }
-      }
+    observe(.podcastSyncCompleted) { home, notification in
+      // Only reload when the sync actually found episodes — the notification
+      // also fires for timestamp-only updates.
+      let newCount = notification.userInfo?["newEpisodeCount"] as? Int ?? 0
+      if newCount > 0 { home.loadUpNextEpisodes() }
     }
-    if syncObserverTask == nil {
-      syncObserverTask = Task { [weak self] in
-        for await notification in NotificationCenter.default.notifications(named: .podcastSyncCompleted) {
-          guard let self else { return }
-          // Only reload when the sync actually found episodes — the notification
-          // also fires for timestamp-only updates.
-          let newCount = notification.userInfo?["newEpisodeCount"] as? Int ?? 0
-          guard newCount > 0 else { continue }
-          await self.loadPodcastFeeds()
-          await self.loadUpNextEpisodes()
-        }
+  }
+
+  /// Holds the model only while handling a notification: the Mac makes a new
+  /// one on every sidebar switch, and the old one has to go.
+  private func observe(
+    _ name: Notification.Name, handler: @escaping (HomeViewModel, Notification) async -> Void
+  ) {
+    observerTasks.append(Task { [weak self] in
+      for await notification in NotificationCenter.default.notifications(named: name) {
+        guard let self else { return }
+        await handler(self, notification)
       }
-    }
+    })
   }
 
   // MARK: - Load All Data
@@ -360,35 +305,15 @@ final class HomeViewModel {
 
   private func loadAll(forceRefresh: Bool = false) async {
     loadedChartLengths = Self.chartLengths
-    // Load feeds first, then episodes (episodes depend on feeds)
-    await loadPodcastFeeds()
-    // The two charts are independent requests, so all three load together.
-    async let upNextTask: () = loadUpNextEpisodes()
+    loadUpNextEpisodes()
+    // The two charts are independent requests, so they load together.
     async let topPodcastsTask: () = loadTopPodcasts(forceRefresh: forceRefresh)
     async let trendingTask: () = loadTrendingEpisodes(forceRefresh: forceRefresh)
-    _ = await (upNextTask, topPodcastsTask, trendingTask)
+    _ = await (topPodcastsTask, trendingTask)
   }
 
   func refresh() async {
-    needsDiscoveryRefresh = false
     await loadAll(forceRefresh: true)
-    hasLoadedInitialContent = true
-  }
-
-  private func startInitialLoadIfNeeded() {
-    guard loadTask == nil else { return }
-
-    loadTask = Task { [weak self] in
-      guard let self else { return }
-      defer { self.loadTask = nil }
-
-      await self.loadAll()
-
-      if !Task.isCancelled {
-        self.hasLoadedInitialContent = true
-        self.needsDiscoveryRefresh = false
-      }
-    }
   }
 
   private func refreshDiscoveryContent(forceRefresh: Bool) async {
@@ -402,42 +327,26 @@ final class HomeViewModel {
     async let topPodcastsTask: () = loadTopPodcasts(forceRefresh: forceRefresh)
     async let trendingTask: () = loadTrendingEpisodes(forceRefresh: forceRefresh)
     _ = await (topPodcastsTask, trendingTask)
-
-    if !Task.isCancelled {
-      needsDiscoveryRefresh = false
-    }
-  }
-
-  private func invalidateDiscoveryContent() {
-    topPodcasts = []
-    trendingEpisodes = []
-    isLoadingTopPodcasts = false
-    isLoadingTrendingEpisodes = false
-    popularShowsFetchedAt = nil
-    hasFreshPopularShowsThisSession = false
-    displayedRegion = nil
-    Self.cachedTopPodcasts = []
-    Self.cachedTrendingEpisodes = []
-    Self.cachedRegion = ""
-    Self.cachedTrendingRegion = ""
   }
 
   // MARK: - Load Podcasts
 
-  private func loadPodcastFeeds() async {
-    guard let context = modelContext else { return }
-
-    // Only load subscribed podcasts (not browsed/cached ones)
+  /// The followed shows (not browsed or cached ones), and their titles into
+  /// `followedTitles`. Fetched fresh each time: a kept row may since have been
+  /// unfollowed or deleted.
+  @discardableResult
+  private func followedShows(in context: ModelContext) -> [PodcastInfoModel] {
     let descriptor = FetchDescriptor<PodcastInfoModel>(
       predicate: #Predicate { $0.isSubscribed == true },
       sortBy: [SortDescriptor(\.lastUpdated, order: .reverse)]
     )
-
     do {
-      podcastInfoModelList = try context.fetch(descriptor)
-      logger.info("Loaded \(self.podcastInfoModelList.count) subscribed podcasts")
+      let shows = try context.fetch(descriptor)
+      followedTitles = Set(shows.map(\.title))
+      return shows
     } catch {
       logger.error("Failed to load podcasts: \(error.localizedDescription, privacy: .public)")
+      return []
     }
   }
 
@@ -451,7 +360,8 @@ extension HomeViewModel {
   /// Unplayed candidates for the engine (in-progress, plus up to 10 unstarted per
   /// show), each tagged with its show's play count and most recent play.
   private func upNextCandidates(
-    from allModels: [EpisodeDownloadModel],
+    from shows: [PodcastInfoModel],
+    allModels: [EpisodeDownloadModel],
     modelsByKey: [String: EpisodeDownloadModel]
   ) -> [EpisodeInput] {
     // Compute per-podcast aggregates for UpNextSuggestionEngine signals
@@ -473,7 +383,7 @@ extension HomeViewModel {
     // Build EpisodeInput candidates (unplayed, up to 10 per podcast)
     var inputs: [EpisodeInput] = []
 
-    for podcastModel in podcastInfoModelList {
+    for podcastModel in shows {
       let podcastTitle = podcastModel.title
       var unstartedCount = 0
       let maxUnstarted = 10
@@ -486,7 +396,7 @@ extension HomeViewModel {
       let episodes = older.isEmpty ? newest : newest + podcastModel.episodes(titled: older)
 
       for episode in episodes {
-        let key = Self.makeEpisodeKey(podcastTitle: podcastTitle, episodeTitle: episode.title)
+        let key = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episode.title)
         let model = modelsByKey[key]
 
         guard model?.isCompleted != true else { continue }
@@ -552,7 +462,7 @@ extension HomeViewModel {
     return UpNextSuggestionEngine.merge(queued: queuedRows, scored: result)
   }
 
-  private func loadUpNextEpisodes() async {
+  private func loadUpNextEpisodes() {
     guard let context = modelContext else { return }
 
     // Batch fetch all EpisodeDownloadModels once (instead of N+1 individual queries)
@@ -563,7 +473,8 @@ extension HomeViewModel {
       modelsByKey[model.id] = model
     }
 
-    let inputs = upNextCandidates(from: allModels, modelsByKey: modelsByKey)
+    let inputs = upNextCandidates(
+      from: followedShows(in: context), allModels: allModels, modelsByKey: modelsByKey)
 
     // ── Score a large pool; the engine returns a single composite-ordered list ──
     let allScored = UpNextSuggestionEngine().score(inputs: inputs, limit: 50)
@@ -573,7 +484,7 @@ extension HomeViewModel {
     // Now-playing key (pinned to position 0 below).
     let currentEpisode = AudioManager.shared.currentEpisode
     let currentKey: String? = currentEpisode.map {
-      Self.makeEpisodeKey(podcastTitle: $0.podcastTitle, episodeTitle: $0.title)
+      EpisodeKeyUtils.makeKey(podcastTitle: $0.podcastTitle, episodeTitle: $0.title)
     }
 
     // Apple-Podcasts-style flat ordering: take the engine's composite-sorted output,
@@ -652,10 +563,6 @@ extension HomeViewModel {
     AudioManager.shared.updateAutoPlayCandidates(autoPlayEpisodes)
   }
 
-  private static func makeEpisodeKey(podcastTitle: String, episodeTitle: String) -> String {
-    "\(podcastTitle)\(episodeKeyDelimiter)\(episodeTitle)"
-  }
-
   // MARK: - Episode Actions
 
   /// Play an episode - delegate to audio manager
@@ -672,48 +579,7 @@ extension HomeViewModel {
       duration: episode.episodeInfo.duration,
       guid: episode.episodeInfo.guid
     )
-    // Live store, not `episode.lastPlaybackPosition`: the Up Next snapshot is
-    // built once and isn't refreshed on position saves, so an episode played to
-    // near the end resumed from wherever it was when Home loaded.
-    let startTime = PlaybackStateCoordinator.savedPlaybackPosition(
-      podcastTitle: episode.podcastTitle, episodeTitle: episode.episodeInfo.title)
-    AudioManager.shared.play(
-      episode: playbackEpisode,
-      audioURL: audioURL,
-      startTime: startTime,
-      imageURL: episode.imageURL,
-      useDefaultSpeed: startTime == 0
-    )
-  }
-
-  /// Mark episode as played and remove from Up Next
-  func markAsPlayed(_ episode: LibraryEpisode) {
-    guard let context = modelContext else { return }
-
-    let key = Self.makeEpisodeKey(podcastTitle: episode.podcastTitle, episodeTitle: episode.episodeInfo.title)
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
-      predicate: #Predicate { $0.id == key }
-    )
-
-    if let model = try? context.fetch(descriptor).first {
-      model.setCompleted(true)
-      model.lastPlaybackPosition = 0
-      context.saveOrLog()
-    } else {
-      // Create new model if doesn't exist
-      let model = EpisodeDownloadModel(
-        episodeTitle: episode.episodeInfo.title,
-        podcastTitle: episode.podcastTitle,
-        audioURL: episode.episodeInfo.audioURL ?? "",
-        isCompleted: true,
-        imageURL: episode.imageURL,
-        pubDate: episode.episodeInfo.pubDate
-      )
-      context.insert(model)
-      context.saveOrLog()
-    }
-    // Post notification — the completion observer will reload Up Next
-    NotificationCenter.default.post(name: .episodeCompletionChanged, object: nil)
+    AudioManager.shared.play(episode: playbackEpisode, audioURL: audioURL, imageURL: episode.imageURL)
   }
 
   /// Hide an episode from Up Next without marking it played (Apple Podcasts "Remove" semantics).
@@ -721,24 +587,7 @@ extension HomeViewModel {
   func dismissFromUpNext(_ episode: LibraryEpisode) {
     guard let context = modelContext else { return }
 
-    let key = Self.makeEpisodeKey(podcastTitle: episode.podcastTitle, episodeTitle: episode.episodeInfo.title)
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
-      predicate: #Predicate { $0.id == key }
-    )
-
-    if let model = try? context.fetch(descriptor).first {
-      model.upNextDismissedAt = Date.now
-    } else {
-      let model = EpisodeDownloadModel(
-        episodeTitle: episode.episodeInfo.title,
-        podcastTitle: episode.podcastTitle,
-        audioURL: episode.episodeInfo.audioURL ?? "",
-        imageURL: episode.imageURL,
-        pubDate: episode.episodeInfo.pubDate,
-        upNextDismissedAt: Date.now
-      )
-      context.insert(model)
-    }
+    LibraryEpisodeActions.storedModel(for: episode, in: context).upNextDismissedAt = .now
     context.saveOrLog()
     NotificationCenter.default.post(name: .episodeCompletionChanged, object: nil)
   }
@@ -890,7 +739,7 @@ extension HomeViewModel {
 
   /// Check if a podcast is already subscribed by name
   func isAlreadySubscribed(_ podcast: AppleRSSPodcast) -> Bool {
-    podcastInfoModelList.contains { $0.title == podcast.name }
+    followedTitles.contains(podcast.name)
   }
 
   // MARK: - Subscribe to Podcast
@@ -900,18 +749,7 @@ extension HomeViewModel {
 
     var errorDescription: String? {
       switch self {
-      case .feedNotFound: String(localized: "Couldn't find an RSS feed for this podcast.")
-      }
-    }
-  }
-
-  /// For callers with nowhere to show a failure; the log is all they get.
-  func subscribeToPodcast(_ podcast: AppleRSSPodcast) {
-    Task {
-      do {
-        try await subscribe(to: podcast)
-      } catch {
-        logger.error("Failed to subscribe: \(error.localizedDescription, privacy: .public)")
+      case .feedNotFound: String.appLocalizedNonisolated("Couldn't find an RSS feed for this podcast.")
       }
     }
   }
@@ -928,39 +766,8 @@ extension HomeViewModel {
     }
 
     let podcastInfo = try await rssService.fetchPodcast(from: feedUrl)
-
-    if let existingByRSS = try? context.fetch(FetchDescriptor<PodcastInfoModel>(
-      predicate: #Predicate { $0.rssUrl == feedUrl }
-    )).first {
-      existingByRSS.setSubscribed(true)
-      existingByRSS.applyPodcastInfo(podcastInfo)
-      existingByRSS.lastUpdated = Date.now
-      try context.save()
-      await loadPodcastFeeds()
-      await loadUpNextEpisodes()
-      logger.info("Reused existing podcast row for \(podcastInfo.title)")
-      return
-    }
-
-    let title = podcastInfo.title
-    if let existingByTitle = try? context.fetch(FetchDescriptor<PodcastInfoModel>(
-      predicate: #Predicate { $0.title == title }
-    )).first {
-      existingByTitle.setSubscribed(true)
-      existingByTitle.applyPodcastInfo(podcastInfo)
-      existingByTitle.lastUpdated = Date.now
-      try context.save()
-      await loadPodcastFeeds()
-      await loadUpNextEpisodes()
-      logger.info("Reused title-matched podcast row for \(podcastInfo.title)")
-      return
-    }
-
-    let model = context.insertPodcast(podcastInfo)
-    try context.save()
-    SubscriptionSyncCoordinator.shared.sync(from: model)
-    podcastInfoModelList.insert(model, at: 0)
-    await loadUpNextEpisodes()
+    try context.subscribe(podcastInfo)
+    loadUpNextEpisodes()
     logger.info("Successfully subscribed to \(podcastInfo.title)")
   }
 
@@ -1007,91 +814,27 @@ extension HomeViewModel {
     logger.info("Loaded \(episodes.count) trending episodes for \(regionToLoad)")
   }
 
-  func cleanup() {
-    isHomeVisible = false
-    loadTask?.cancel()
-    loadTask = nil
-    regionObserverTask?.cancel()
-    regionObserverTask = nil
-    regionChangeTask?.cancel()
-    regionChangeTask = nil
-    completionObserverTask?.cancel()
-    completionObserverTask = nil
-    reconnectObserverTask?.cancel()
-    reconnectObserverTask = nil
-    syncObserverTask?.cancel()
-    syncObserverTask = nil
-  }
-
   // MARK: - Find Podcast Model
 
   func findPodcastModel(for podcastTitle: String) -> PodcastInfoModel? {
-    podcastInfoModelList.first { $0.title == podcastTitle }
+    let descriptor = FetchDescriptor<PodcastInfoModel>(
+      predicate: #Predicate { $0.title == podcastTitle && $0.isSubscribed })
+    return try? modelContext?.fetch(descriptor).first
   }
 
-  // MARK: - Star/Unstar Episode
+  // MARK: - Star and Played
+
+  // Both announce the change, which reloads Up Next.
 
   func toggleStar(for episode: LibraryEpisode) {
     guard let context = modelContext else { return }
-
-    let key = Self.makeEpisodeKey(podcastTitle: episode.podcastTitle, episodeTitle: episode.episodeInfo.title)
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
-      predicate: #Predicate { $0.id == key }
-    )
-
-    if let model = try? context.fetch(descriptor).first {
-      model.isStarred.toggle()
-      context.saveOrLog()
-    } else {
-      // Create new model if doesn't exist
-      let model = EpisodeDownloadModel(
-        episodeTitle: episode.episodeInfo.title,
-        podcastTitle: episode.podcastTitle,
-        audioURL: episode.episodeInfo.audioURL ?? "",
-        isStarred: true,
-        imageURL: episode.imageURL,
-        pubDate: episode.episodeInfo.pubDate
-      )
-      context.insert(model)
-      context.saveOrLog()
-    }
+    let model = LibraryEpisodeActions.storedModel(for: episode, in: context)
+    LibraryEpisodeActions.setStarred(!model.isStarred, on: model)
   }
-
-  // MARK: - Mark Played/Unplayed Episode
 
   func togglePlayed(for episode: LibraryEpisode) {
     guard let context = modelContext else { return }
-
-    let key = Self.makeEpisodeKey(podcastTitle: episode.podcastTitle, episodeTitle: episode.episodeInfo.title)
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
-      predicate: #Predicate { $0.id == key }
-    )
-
-    if let model = try? context.fetch(descriptor).first {
-      // Stop the episode first if it's the one playing — pause writes the live
-      // position, and that write must land before the played flag is set or it
-      // reads as a replay and clears it again.
-      if !model.isCompleted {
-        AudioManager.shared.pauseIfCurrent(episodeId: key)
-      }
-      model.setCompleted(!model.isCompleted)
-      model.lastPlaybackPosition = 0
-      context.saveOrLog()
-    } else {
-      // Create new model if doesn't exist
-      let model = EpisodeDownloadModel(
-        episodeTitle: episode.episodeInfo.title,
-        podcastTitle: episode.podcastTitle,
-        audioURL: episode.episodeInfo.audioURL ?? "",
-        isCompleted: true,
-        imageURL: episode.imageURL,
-        pubDate: episode.episodeInfo.pubDate
-      )
-      context.insert(model)
-      context.saveOrLog()
-    }
-
-    // Post notification — the completion observer will reload Up Next
-    NotificationCenter.default.post(name: .episodeCompletionChanged, object: nil)
+    let model = LibraryEpisodeActions.storedModel(for: episode, in: context)
+    LibraryEpisodeActions.setPlayed(!model.isCompleted, on: model)
   }
 }

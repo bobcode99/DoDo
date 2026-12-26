@@ -143,7 +143,7 @@ class PodcastInfoModel {
   ///
   /// didSet pushes to iCloud (SubscriptionSyncCoordinator) here rather than
   /// at each call site: subscribe/unsubscribe is toggled directly on this
-  /// property from ~8 places (PodcastSubscriptionViewModel, HomeViewModel,
+  /// property from ~8 places (HomeViewModel,
   /// SearchView, EpisodeListView, PodcastContextMenu). Centralizing means
   /// Mutate through `setSubscribed(_:)`, never directly: SwiftData quietly
   /// ignores property observers on managed @Model instances, so a `didSet`
@@ -175,7 +175,7 @@ class PodcastInfoModel {
   // MARK: - Denormalized grid fields
   // Mirror the handful of podcast-level values the Library grid renders +
   // sorts on, so the grid never has to decode the full `podcastInfo` episode
-  // blob just to draw artwork and a date. Kept in sync by `applyPodcastInfo`
+  // blob just to draw artwork and a date. Kept in sync by `applyShowFields`
   // / init; legacy rows are backfilled by `EpisodeRowMigration`.
 
   /// Podcast artwork URL (mirrors podcastInfo.imageURL).
@@ -188,6 +188,13 @@ class PodcastInfoModel {
   /// Stores either an ETag token or a Last-Modified date string from the last
   /// successful RSS fetch (AntennaPod dual-field trick). nil = never fetched.
   var httpCacheHeader: String?
+
+  /// First and latest refresh failure since the feed last answered, both nil
+  /// while it works. See `PodcastInfoModel+FeedHealth`.
+  var feedFailingSince: Date?
+  var feedLastFailure: Date?
+  /// A `FeedProblem` raw value: why the latest refresh failed.
+  var feedProblemRaw: String?
 
   /// Predicted date of the next new episode based on release cadence analysis.
   /// nil = not yet analysed or cadence is irregular.
@@ -343,23 +350,9 @@ class PodcastInfoModel {
     }.filter { !$0.value.isEmpty }
   }
 
-  /// The single funnel for replacing the stored podcast snapshot. SwiftData
-  /// silently ignores property observers on `@Model`, so assigning
-  /// `podcastInfo` directly leaves the denormalized `title`/`rssUrl` mirrors
-  /// stale — which then breaks every `#Predicate { $0.title == … }` /
-  /// `{ $0.rssUrl == … }` lookup after a feed renames (downloads, AI analysis,
-  /// and queue items keyed by the old title silently orphan). Always assign
-  /// the podcast snapshot through here so the query mirrors stay in sync.
-  /// Leaves the show as it was when its episodes can't be read.
-  func applyPodcastInfo(_ info: PodcastInfo) {
-    guard let modelContext else { return applyShowFields(info) }
-    do {
-      write(info, over: try storedEpisodes(in: modelContext), in: modelContext)
-    } catch {
-      Logger.episodeRows.error("Episode update failed: \(error.localizedDescription, privacy: .public)")
-    }
-  }
-
+  /// Copies the show's own fields from a feed. SwiftData ignores property
+  /// observers on `@Model`, so the columns that queries match on (`title`,
+  /// `rssUrl`) stay right only when every write goes through here.
   func applyShowFields(_ info: PodcastInfo) {
     self.feedDescription = info.podcastInfoDescription
     self.feedPeopleJSON = info.peopleJSON

@@ -39,13 +39,6 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
   @AppStorage(Constants.hasCompletedOnboardingKey) private var hasCompletedOnboarding = false
 
   @State private var coordinator = TabNavigationCoordinator()
-  /// Transient playback/queue problem to surface. Carries its own title so one
-  /// alert can serve every such notification instead of stacking a modifier per
-  /// message kind.
-  ///
-  /// LocalizedStringResource, not String: a String title takes Text's
-  /// StringProtocol path and is never localized.
-  @State private var playbackAlert: (title: LocalizedStringResource, message: String)?
   /// Matches a Library artwork tile to the episode list that zooms out of it.
   /// Declared here because it has to be visible to both the grid and the
   /// `navigationDestinations()` handlers, which live in separate branches.
@@ -121,85 +114,17 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
         handleNotificationNavigation(target: target)
       }
     }
-    .onChange(of: coordinator.homeRouter.path.count) { oldCount, newCount in
+    .onChange(of: coordinator.activeRouter.path.count) { oldCount, newCount in
       // Clear deep link tracker when user navigates back so future widget taps work
       if newCount < oldCount {
         coordinator.lastDeepLinkedEpisodeRouteID = nil
       }
     }
-    .task {
-      for await notification in NotificationCenter.default.notifications(
-        named: .audioPlaybackUnavailable)
-      {
-        if let message = notification.userInfo?["message"] as? String {
-          playbackAlert = (title: "Can't Play Episode", message: message)
-        }
-      }
-    }
-    .task {
-      // Adding to a full queue used to no-op silently, which reads as a broken
-      // menu item rather than a limit.
-      for await notification in NotificationCenter.default.notifications(
-        named: .queueLimitReached)
-      {
-        if let message = notification.userInfo?["message"] as? String {
-          playbackAlert = (title: "Queue Is Full", message: message)
-        }
-      }
-    }
-    .alert(playbackAlert?.title ?? "", item: $playbackAlert) { _ in
-      Button("OK", role: .cancel) {}
-    } message: { alert in
-      Text(alert.message)
-    }
+    .playbackAlerts()
   }
 
   private func handleNotificationNavigation(target: NotificationNavigationTarget) {
-    let route: EpisodeDetailRoute
-    // Prefer lookup by audioURL (unique key) so we always get the full episode
-    // including description, transcript, and AI analysis — even for non-ASCII titles.
-    if !target.audioURL.isEmpty,
-       let result = notificationManager.findEpisodeByAudioURL(target.audioURL) {
-      route = EpisodeDetailRoute(
-        episode: result.episode,
-        podcastTitle: result.podcastTitle,
-        fallbackImageURL: result.imageURL,
-        podcastLanguage: result.language
-      )
-    } else if let result = notificationManager.findEpisode(
-      podcastTitle: target.podcastTitle,
-      episodeTitle: target.episodeTitle
-    ) {
-      route = EpisodeDetailRoute(
-        episode: result.episode,
-        podcastTitle: target.podcastTitle,
-        fallbackImageURL: result.imageURL,
-        podcastLanguage: result.language
-      )
-    } else {
-      // Episode not found in SwiftData — use data from the current playback episode
-      // (restored from UserDefaults) so we still have the description and metadata.
-      // Only when it *is* that episode: a shared link to anything else showed the
-      // playing episode's description and date under the shared one's title.
-      let currentEp = AudioManager.shared.currentEpisode.flatMap {
-        $0.title == target.episodeTitle && $0.podcastTitle == target.podcastTitle ? $0 : nil
-      }
-      let episode = PodcastEpisodeInfo(
-        title: target.episodeTitle,
-        podcastEpisodeDescription: currentEp?.episodeDescription,
-        pubDate: currentEp?.pubDate,
-        audioURL: target.audioURL.isEmpty ? nil : target.audioURL,
-        imageURL: target.imageURL.isEmpty ? nil : target.imageURL,
-        duration: currentEp?.duration,
-        guid: currentEp?.guid
-      )
-      route = EpisodeDetailRoute(
-        episode: episode,
-        podcastTitle: target.podcastTitle,
-        fallbackImageURL: target.imageURL.isEmpty ? nil : target.imageURL,
-        podcastLanguage: target.language
-      )
-    }
+    let route = notificationManager.episodeRoute(for: target)
 
     // Skip if the same episode detail is already the most recent deep-linked route
     // This prevents stacking duplicate screens when the user taps the widget repeatedly

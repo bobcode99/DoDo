@@ -33,7 +33,7 @@ struct AutoDownloadShowsView: View {
         }
       }
     }
-    .navigationTitle("Auto Download")
+    .navigationTitle("Per Show")
     .platformToolbarTitleDisplayMode()
     .toolbar {
       if !podcasts.isEmpty {
@@ -57,11 +57,25 @@ struct AutoDownloadShowsView: View {
 }
 
 private struct AutoDownloadShowRow: View {
-  @Bindable var podcast: PodcastInfoModel
+  let podcast: PodcastInfoModel
   @Environment(\.modelContext) private var modelContext
 
+  /// Applies a pick made on this row. An `onChange` would also run for every
+  /// row "Set All" touches, which already prunes and backfills once for all.
+  private var policy: Binding<String> {
+    Binding {
+      podcast.autoDownloadPolicyRaw
+    } set: { raw in
+      podcast.autoDownloadPolicyRaw = raw
+      modelContext.saveOrLog()
+      DownloadManager.shared.pruneAutoDownloads()
+      let title = podcast.title
+      Task { await AutoDownloadCoordinator.shared.backfill(podcastTitle: title) }
+    }
+  }
+
   var body: some View {
-    Picker(selection: $podcast.autoDownloadPolicyRaw) {
+    Picker(selection: policy) {
       ForEach([AutoDownloadPolicy.useDefault] + AutoDownloadPolicy.choices, id: \.self) { policy in
         Text(policy.displayName).tag(policy.rawValue)
       }
@@ -75,11 +89,5 @@ private struct AutoDownloadShowRow: View {
     #if os(iOS)
     .pickerStyle(.menu)
     #endif
-    .onChange(of: podcast.autoDownloadPolicyRaw) {
-      modelContext.saveOrLog()
-      DownloadManager.shared.pruneAutoDownloads()
-      let title = podcast.title
-      Task { await AutoDownloadCoordinator.shared.backfill(podcastTitle: title) }
-    }
   }
 }

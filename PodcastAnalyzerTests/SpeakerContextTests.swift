@@ -155,22 +155,11 @@ struct VTTSpeakerTests {
     <v Bob Chen>Let's begin.
     """
 
-    @Test("Speaker names are recovered from voice tags")
-    func namesRecovered() {
-        #expect(VTTParser.speakerNames(in: vtt) == ["Bob Chen", "Dr. Jane Doe"])
-    }
-
-    @Test("A transcript without voice tags yields no names")
-    func noTags() {
-        let plain = "WEBVTT\n\n00:00:01.000 --> 00:00:04.000\nJust text.\n"
-        #expect(VTTParser.speakerNames(in: plain).isEmpty)
-    }
-
     @Test("The visible transcript text still has its tags stripped")
     func textStillClean() {
         let segments = VTTParser.parseSegments(from: vtt)
         let text = segments.map(\.text).joined(separator: " ")
-        #expect(!text.contains("<v"), "the name is kept as metadata, not left in the prose")
+        #expect(!text.contains("<v"), "the tag is markup, not prose")
         #expect(text.contains("Welcome to the show."))
     }
 }

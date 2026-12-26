@@ -34,7 +34,8 @@ struct MacEpisodeCommands: Commands {
         .disabled(episode == nil)
 
       Button("Download Episode") { episode?.startDownload() }
-        .keyboardShortcut("d", modifiers: [.command, .option])
+        // Not Option-Command-D: the system takes that to hide the Dock.
+        .keyboardShortcut("d", modifiers: [.command, .shift])
         .disabled(episode == nil || episode?.hasLocalAudio == true)
     }
   }

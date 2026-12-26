@@ -49,7 +49,7 @@ struct MacEpisodeDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                EpisodeDetailHeaderView(viewModel: viewModel)
+                EpisodeDetailHeaderView(viewModel: viewModel, showDeleteConfirmation: $showDeleteConfirmation)
 
                 actionButtons
 

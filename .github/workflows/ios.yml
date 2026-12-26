@@ -10,6 +10,9 @@ jobs:
   build:
     name: Build and Test default scheme using any available iPhone simulator
     runs-on: xcode-27
+    env:
+      # The image defaults to an older Xcode 27.
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
 
     steps:
       - name: Checkout
@@ -80,3 +83,14 @@ jobs:
           [ -d TestResults.xcresult ] || exit 0
           xcrun xcresulttool get test-results summary --path TestResults.xcresult --compact |
             ruby -rjson -e 'JSON.parse(STDIN.read)["testFailures"].each { |f| msg = f["failureText"].gsub("%", "%25").gsub("\r", "%0D").gsub("\n", "%0A"); puts "::error title=#{f["testIdentifierString"]}::#{msg}" }'
+
+      - name: Keep the results of a failed run
+        # The log says only "Crash: DoDo"; the stack is in the crash report.
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-failure
+          path: |
+            TestResults.xcresult
+            ~/Library/Logs/DiagnosticReports/DoDo*.ips
+          retention-days: 7

@@ -28,10 +28,7 @@ struct TrendingEpisodeRow: View {
   }()
 
   private var formattedDuration: String {
-    guard let millis = episode.episode.trackTimeMillis else { return "" }
-    return Duration.milliseconds(millis).formatted(
-      .units(allowed: [.hours, .minutes], width: .abbreviated).locale(Formatters.appLocale)
-    )
+    episode.episode.trackTimeMillis.flatMap { Formatters.formatDuration(TimeInterval($0) / 1000) } ?? ""
   }
 
   private var relativeDate: String {

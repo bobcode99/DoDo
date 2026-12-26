@@ -159,16 +159,19 @@ struct AutoPlayNextTests {
         }
     }
 
-    @Test("With a finished episode saved as a candidate, auto-play moves on to the next one")
+    @Test("With a finished episode saved as a candidate, auto-play and Play move on to the next one")
     func staleCandidateSkippedEndToEnd() throws {
+        let manager = AudioManager.shared
+        let previous = manager.autoPlayCandidates
+        defer { manager.updateAutoPlayCandidates(previous) }
         try withCoordinator { coordinator in
             coordinator.savePlaybackPosition(update: update("A", position: 1800))
 
-            let next = AudioManager.nextAutoPlayEpisode(
-                from: [episode("A"), episode("B")], excluding: episode("Current").id,
-                isCompleted: { PlaybackStateCoordinator.isCompleted(podcastTitle: $0.podcastTitle, episodeTitle: $0.title) }
-            )
-            #expect(next?.title == "B")
+            manager.updateAutoPlayCandidates([episode("A"), episode("B")])
+            #expect(manager.nextUnplayedCandidate?.title == "B")
+
+            manager.updateAutoPlayCandidates([episode("A")])
+            #expect(manager.nextUnplayedCandidate == nil, "nothing to start, so the mini player's Play is off")
         }
     }
 }

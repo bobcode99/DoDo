@@ -18,11 +18,6 @@ public enum TranscriptDownloadState: Equatable, Sendable {
   case downloaded
   case failed(error: String)
 
-  public var isAvailable: Bool {
-    if case .available = self { return true }
-    return false
-  }
-
   public var isDownloading: Bool {
     if case .downloading = self { return true }
     return false
@@ -62,7 +57,7 @@ public actor TranscriptDownloadService {
     episodeTitle: String,
     podcastTitle: String
   ) async throws {
-    let downloadKey = makeDownloadKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
+    let downloadKey = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
 
     // Check if already downloading
     guard !activeDownloads.contains(downloadKey) else {
@@ -131,13 +126,6 @@ public actor TranscriptDownloadService {
     logger.info("Saved RSS transcript for: \(episodeTitle)")
   }
 
-  /// Check if a local transcript exists for an episode
-  public func hasLocalTranscript(episodeTitle: String, podcastTitle: String) async -> Bool {
-    await MainActor.run {
-      TranscriptStore.shared.exists(episodeTitle: episodeTitle, podcastTitle: podcastTitle)
-    }
-  }
-
   /// Get the download state for an episode
   public func getDownloadState(
     episodeTitle: String,
@@ -146,12 +134,15 @@ public actor TranscriptDownloadService {
     transcriptType: String?
   ) async -> TranscriptDownloadState {
     // Check if already downloaded
-    if await hasLocalTranscript(episodeTitle: episodeTitle, podcastTitle: podcastTitle) {
+    let exists = await MainActor.run {
+      TranscriptStore.shared.exists(episodeTitle: episodeTitle, podcastTitle: podcastTitle)
+    }
+    if exists {
       return .downloaded
     }
 
     // Check if currently downloading
-    let downloadKey = makeDownloadKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
+    let downloadKey = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
     if activeDownloads.contains(downloadKey) {
       return .downloading(progress: 0.5)  // We don't have granular progress
     }
@@ -164,19 +155,7 @@ public actor TranscriptDownloadService {
     return .notAvailable
   }
 
-  /// Delete downloaded transcript
-  public func deleteTranscript(episodeTitle: String, podcastTitle: String) async throws {
-    try await MainActor.run {
-      try TranscriptStore.shared.delete(episodeTitle: episodeTitle, podcastTitle: podcastTitle)
-    }
-    logger.info("Deleted transcript for: \(podcastTitle) - \(episodeTitle)")
-  }
-
   // MARK: - Private Helpers
-
-  private func makeDownloadKey(podcastTitle: String, episodeTitle: String) -> String {
-    "\(podcastTitle)\u{1F}\(episodeTitle)"
-  }
 
   private func isVTTContent(_ content: String, mimeType: String) -> Bool {
     let typeLC = mimeType.lowercased()
@@ -211,7 +190,7 @@ public actor TranscriptDownloadService {
       let endTime = TimeInterval((index + 1) * 5)
 
       srtContent += "\(segmentIndex)\n"
-      srtContent += "\(formatSRTTime(startTime)) --> \(formatSRTTime(endTime))\n"
+      srtContent += "\(SRTFormatter.formatTimeSafe(startTime)) --> \(SRTFormatter.formatTimeSafe(endTime))\n"
       srtContent += "\(sentence).\n"
       srtContent += "\n"
 
@@ -219,14 +198,6 @@ public actor TranscriptDownloadService {
     }
 
     return srtContent
-  }
-
-  private func formatSRTTime(_ time: TimeInterval) -> String {
-    let hours = Int(time) / 3600
-    let minutes = (Int(time) % 3600) / 60
-    let seconds = Int(time) % 60
-    let milliseconds = Int((time.truncatingRemainder(dividingBy: 1)) * 1000)
-    return String(format: "%02d:%02d:%02d,%03d", hours, minutes, seconds, milliseconds)
   }
 }
 
@@ -242,15 +213,15 @@ public enum TranscriptDownloadError: LocalizedError {
   public var errorDescription: String? {
     switch self {
     case .alreadyDownloading:
-      return "Transcript download is already in progress"
+      return String.appLocalizedNonisolated("Transcript download is already in progress")
     case .downloadFailed(let statusCode):
-      return "Download failed with status code: \(statusCode)"
+      return String(format: String.appLocalizedNonisolated("The server answered with HTTP %lld."), statusCode)
     case .invalidContent:
-      return "Invalid transcript content"
+      return String.appLocalizedNonisolated("Invalid transcript content")
     case .conversionFailed:
-      return "Failed to convert transcript format"
+      return String.appLocalizedNonisolated("Failed to convert transcript format")
     case .saveFailed(let error):
-      return "Failed to save transcript: \(error.localizedDescription)"
+      return String(format: String.appLocalizedNonisolated("Failed to save transcript: %@"), error.localizedDescription)
     }
   }
 }

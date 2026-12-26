@@ -14,13 +14,4 @@ final class TabRouter {
   func push<V: Hashable>(_ value: V) {
     path.append(value)
   }
-
-  func pop() {
-    guard !path.isEmpty else { return }
-    path.removeLast()
-  }
-
-  func popToRoot() {
-    path = NavigationPath()
-  }
 }

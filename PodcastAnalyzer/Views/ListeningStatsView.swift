@@ -38,11 +38,7 @@ struct ListeningStatsView: View {
             weeklyChart
           }
 
-          // Top Shows chart
           if !viewModel.topPodcasts.isEmpty {
-            topShowsChart
-
-            // Ranked list
             topShowsList
           }
         }
@@ -144,58 +140,13 @@ struct ListeningStatsView: View {
     .background(.regularMaterial, in: .rect(cornerRadius: 12))
   }
 
-  // MARK: - Top Shows Chart
-
-  private var topShowsChart: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text("Top Shows")
-        .font(.headline)
-
-      Chart(viewModel.topPodcasts) { stat in
-        BarMark(
-          x: .value("Hours", stat.totalHours),
-          y: .value("Podcast", stat.podcastTitle)
-        )
-        .foregroundStyle(.indigo.gradient)
-        .cornerRadius(4)
-        .annotation(position: .trailing, spacing: 4) {
-          hoursText(stat.totalHours, fractionDigits: 1)
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-        }
-      }
-      .chartYAxis {
-        AxisMarks { value in
-          AxisValueLabel {
-            if let title = value.as(String.self) {
-              Text(title)
-                .font(.caption)
-                .lineLimit(1)
-            }
-          }
-        }
-      }
-      .chartXAxis {
-        AxisMarks { value in
-          AxisGridLine()
-          AxisValueLabel {
-            if let hours = value.as(Double.self) {
-              hoursText(hours, fractionDigits: 0)
-                .font(.caption2)
-            }
-          }
-        }
-      }
-      .frame(height: CGFloat(viewModel.topPodcasts.count) * 60)
-    }
-    .padding(16)
-    .glassEffect(.regular, in: .rect(cornerRadius: 12))
-  }
-
   // MARK: - Top Shows List
 
   private var topShowsList: some View {
     VStack(alignment: .leading, spacing: 12) {
+      Text("Top Shows")
+        .font(.headline)
+
       ForEach(viewModel.topPodcasts.enumerated(), id: \.element.id) { index, stat in
         HStack(spacing: 12) {
           // Rank

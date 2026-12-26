@@ -51,26 +51,51 @@ nonisolated struct SRTParser {
         var lines: [String] = []
         for (index, segment) in segments.enumerated() {
             lines.append("\(index + 1)")
-            lines.append("\(formatTimestamp(segment.startTime)) --> \(formatTimestamp(segment.endTime))")
+            lines.append("\(SRTFormatter.formatTimeSafe(segment.startTime)) --> \(SRTFormatter.formatTimeSafe(segment.endTime))")
             lines.append(segment.text)
             lines.append("")
         }
         return lines.joined(separator: "\n")
     }
 
-    private static func formatTimestamp(_ time: TimeInterval) -> String {
-        let hours = Int(time) / 3600
-        let minutes = (Int(time) % 3600) / 60
-        let seconds = Int(time) % 60
-        let milliseconds = Int((time.truncatingRemainder(dividingBy: 1)) * 1000)
-        return String(format: "%02d:%02d:%02d,%03d", hours, minutes, seconds, milliseconds)
+    /// Reads a subtitle file the user picked. Chinese subtitle files are often
+    /// Big5, GB18030 or UTF-16 rather than UTF-8.
+    static func decodeText(_ data: Data) -> String? {
+        if let utf8 = String(data: data, encoding: .utf8) { return utf8 }
+        if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) {
+            return String(data: data, encoding: .utf16)
+        }
+        let candidates: [CFStringEncodings] = [.big5_HKSCS_1999, .GB_18030_2000]
+        let encodings = candidates.map {
+            CFStringConvertEncodingToNSStringEncoding(CFStringEncoding($0.rawValue))
+        } + [String.Encoding.windowsCP1252.rawValue]
+        var converted: NSString?
+        let found = NSString.stringEncoding(
+            for: data,
+            encodingOptions: [
+                .suggestedEncodingsKey: encodings,
+                .useOnlySuggestedEncodingsKey: true,
+                .allowLossyKey: false,
+            ],
+            convertedString: &converted,
+            usedLossyConversion: nil)
+        return found == 0 ? nil : converted as String?
+    }
+
+    /// SubRip files normally end lines with CRLF, and `.newlines` splits that
+    /// pair into two breaks, which reads as the end of the cue.
+    private static func lines(of content: String) -> [String] {
+        content
+            .replacingOccurrences(of: "\u{FEFF}", with: "")
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .components(separatedBy: .newlines)
     }
 
     /// Parse SRT content and extract plain text transcript
     /// - Parameter srtContent: Raw SRT file content
     /// - Returns: Plain text transcript with all text concatenated
     static func extractPlainText(from srtContent: String) -> String {
-        let lines = srtContent.components(separatedBy: .newlines)
+        let lines = lines(of: srtContent)
         var transcriptText: [String] = []
 
         var isTextLine = false
@@ -108,7 +133,7 @@ nonisolated struct SRTParser {
     /// - Parameter srtContent: Raw SRT file content
     /// - Returns: Array of transcript segments with timing information
     static func parseSegments(from srtContent: String) -> [TranscriptSegment] {
-        let lines = srtContent.components(separatedBy: .newlines)
+        let lines = lines(of: srtContent)
         var segments: [TranscriptSegment] = []
 
         var currentIndex: Int?
@@ -193,35 +218,5 @@ nonisolated struct SRTParser {
         let seconds = Double(components[2]) ?? 0
 
         return hours * 3600 + minutes * 60 + seconds
-    }
-
-    /// Estimate token count for text (rough approximation)
-    /// Used for progress estimation with cloud providers
-    /// - Parameters:
-    ///   - text: Input text
-    ///   - language: Language code (e.g., "en", "zh", "ja")
-    /// - Returns: Estimated token count
-    nonisolated static func estimateTokenCount(for text: String, language: String = "en") -> Int {
-        // English/European: ~4 chars per token
-        // Asian languages (CJK): ~1.5 chars per token
-        let langPrefix = String(language.lowercased().prefix(2))
-        let isAsianLanguage = ["zh", "ja", "ko"].contains(langPrefix)
-        let charsPerToken = isAsianLanguage ? 1.5 : 4.0
-
-        return Int(ceil(Double(text.count) / charsPerToken))
-    }
-}
-
-// MARK: - TranscriptSegment Extension
-extension TranscriptSegment {
-    /// Get text content for a range of segments
-    /// - Parameters:
-    ///   - segments: Array of transcript segments
-    ///   - startIndex: Starting segment index
-    ///   - endIndex: Ending segment index
-    /// - Returns: Combined text from segments in range
-    static func getText(from segments: [TranscriptSegment], startIndex: Int, endIndex: Int) -> String {
-        let filtered = segments.filter { $0.id >= startIndex && $0.id <= endIndex }
-        return CJKTextUtils.joinTexts(filtered.map { $0.text })
     }
 }

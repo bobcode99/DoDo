@@ -2,7 +2,7 @@
 //  LibraryQuickAccessSection.swift
 //  PodcastAnalyzer
 //
-//  Quick-access navigation cards at the top of the Library tab.
+//  Links to the episode lists at the top of the Library tab.
 //  Extracted from LibraryView so SwiftUI can diff it independently.
 //
 
@@ -10,7 +10,7 @@ import SwiftUI
 
 struct LibraryQuickAccessSection: View {
   /// Observed directly so the high-churn episode counts (download progress,
-  /// saved/downloaded changes) re-render only this card row instead of
+  /// saved/downloaded changes) re-render only these links instead of
   /// LibraryView.body and the whole podcast grid below it.
   let viewModel: LibraryViewModel
 
@@ -21,109 +21,93 @@ struct LibraryQuickAccessSection: View {
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
   var body: some View {
-    let savedCount = viewModel.savedEpisodes.count
-    let downloadedCount = viewModel.downloadedEpisodes.count + viewModel.downloadingEpisodes.count
-    let latestCount = viewModel.latestEpisodes.count
-    return VStack(alignment: .leading, spacing: 12) {
-      HStack(spacing: 12) {
-        NavigationLink(value: LibrarySubpageRoute.saved) {
-          QuickAccessCard(
-            icon: "star.fill",
-            iconColor: .yellow,
-            title: "Saved",
-            count: savedCount,
-            isLoading: false
-          )
-        }
-        .buttonStyle(.plain)
+    let isRegularWidth = horizontalSizeClass == .regular
+    // Two columns on a wide screen, so the shows below start higher.
+    let columns = isRegularWidth
+      ? AnyLayout(HStackLayout(alignment: .top, spacing: 0))
+      : AnyLayout(VStackLayout(spacing: 0))
 
-        NavigationLink(value: LibrarySubpageRoute.downloaded) {
-          QuickAccessCard(
-            icon: "arrow.down.circle.fill",
-            iconColor: .green,
-            title: "Downloaded",
-            count: downloadedCount,
-            isLoading: false
-          )
-        }
-        .buttonStyle(.plain)
-      }
-
+    VStack(spacing: 12) {
       // Isolated subview observes TranscriptManager so progress ticks don't
       // invalidate the rest of LibraryQuickAccessSection on every update.
       TranscriptingCard(showSheet: $showTranscriptProgressSheet)
 
-      NavigationLink(value: LibrarySubpageRoute.latest) {
-        HStack {
-          HStack(spacing: 8) {
-            Image(systemName: "clock.fill")
-              .font(.body)
-              .foregroundStyle(.tint)
-            Text("Latest Episodes")
-              .font(.subheadline)
-              .fontWeight(.medium)
-              .foregroundStyle(.primary)
-          }
-
-          Spacer()
-
-          HStack(spacing: 4) {
-            Text("\(latestCount)")
-              .font(.caption)
-              .foregroundStyle(.secondary)
-            Image(systemName: "chevron.right")
-              .font(.caption)
-              .foregroundStyle(.secondary)
-          }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .background(.regularMaterial, in: .rect(cornerRadius: 12))
-      }
-      .buttonStyle(.plain)
-
-      if horizontalSizeClass == .regular {
-        // Side by side, so the shows below start higher on a wide, short screen.
-        HStack(spacing: 12) {
-          ForEach([LibraryEpisodeCollection.inProgress, .history, .transcribed], id: \.self) {
-            collectionRow($0)
-              .background(.regularMaterial, in: .rect(cornerRadius: 12))
-          }
-        }
-      } else {
+      columns {
         VStack(spacing: 0) {
-          collectionRow(.inProgress)
-          Divider().padding(.leading, 44)
-          collectionRow(.history)
-          Divider().padding(.leading, 44)
-          collectionRow(.transcribed)
+          LibraryLink(route: .latest, title: "Latest Episodes", symbol: "clock.fill", tint: .tint)
+          LibraryLink(.inProgress)
+          LibraryLink(
+            route: .saved, title: "Saved", symbol: "star.fill", tint: .yellow,
+            count: viewModel.savedEpisodes.count, showsDivider: !isRegularWidth)
         }
-        .background(.regularMaterial, in: .rect(cornerRadius: 12))
+        VStack(spacing: 0) {
+          LibraryLink(
+            route: .downloaded, title: "Downloaded", symbol: "arrow.down.circle.fill", tint: .green,
+            count: viewModel.downloadedEpisodes.count + viewModel.downloadingEpisodes.count)
+          LibraryLink(.history)
+          LibraryLink(.transcribed, showsDivider: false)
+        }
       }
+      .background(.regularMaterial, in: .rect(cornerRadius: 12))
     }
   }
+}
 
-  private func collectionRow(_ collection: LibraryEpisodeCollection) -> some View {
-    NavigationLink(value: LibrarySubpageRoute.collection(collection)) {
+// MARK: - Link row
+
+private struct LibraryLink<Tint: ShapeStyle>: View {
+  let route: LibrarySubpageRoute
+  let title: LocalizedStringKey
+  let symbol: String
+  let tint: Tint
+  var count: Int?
+  var showsDivider = true
+
+  @ScaledMetric(relativeTo: .body) private var iconWidth: Double = 24
+
+  var body: some View {
+    NavigationLink(value: route) {
       HStack(spacing: 8) {
-        Image(systemName: collection.symbol)
+        Image(systemName: symbol)
           .font(.body)
-          .foregroundStyle(collection.tint)
-          .frame(width: 20)
-        Text(collection.title)
+          .foregroundStyle(tint)
+          .frame(width: iconWidth)
+          .accessibilityHidden(true)
+        Text(title)
           .font(.subheadline)
           .fontWeight(.medium)
           .foregroundStyle(.primary)
         Spacer()
+        if let count {
+          Text(count, format: .number)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .accessibilityLabel(Text("\(count) episodes"))
+        }
         Image(systemName: "chevron.right")
           .font(.caption)
           .foregroundStyle(.secondary)
+          .accessibilityHidden(true)
       }
       .padding(.horizontal, 16)
       .padding(.vertical, 14)
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
+    .overlay(alignment: .bottom) {
+      if showsDivider {
+        // Starts under the title.
+        Divider().padding(.leading, 16 + iconWidth + 8)
+      }
+    }
+  }
+}
+
+extension LibraryLink where Tint == Color {
+  init(_ collection: LibraryEpisodeCollection, showsDivider: Bool = true) {
+    self.init(
+      route: .collection(collection), title: collection.title, symbol: collection.symbol,
+      tint: collection.tint, showsDivider: showsDivider)
   }
 }
 

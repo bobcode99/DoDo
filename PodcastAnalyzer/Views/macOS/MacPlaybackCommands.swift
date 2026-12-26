@@ -20,16 +20,18 @@ struct MacPlaybackCommands: Commands {
         .keyboardShortcut(.space, modifiers: [])
         .disabled(!hasEpisode)
 
+      // Command and Shift-Command arrows move the cursor in text fields, and a
+      // menu shortcut would take them first.
       Button("Skip Forward", action: skipForward)
-        .keyboardShortcut(.rightArrow)
+        .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
         .disabled(!hasEpisode)
 
       Button("Skip Back", action: skipBackward)
-        .keyboardShortcut(.leftArrow)
+        .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
         .disabled(!hasEpisode)
 
       Button("Play Next Episode", action: audioManager.playNextInQueue)
-        .keyboardShortcut(.rightArrow, modifiers: [.command, .shift])
+        .keyboardShortcut(.rightArrow, modifiers: [.command, .option, .shift])
         .disabled(audioManager.queue.isEmpty)
 
       Divider()

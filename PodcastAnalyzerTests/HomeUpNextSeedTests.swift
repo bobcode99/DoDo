@@ -24,8 +24,6 @@ struct HomeUpNextSeed {
     /// `currentEpisode` observer then reloads Up Next on the next change —
     /// against a freed store, crashing the host. Keeping stores alive makes that
     /// late reload harmless.
-    /// ponytail: a few in-memory stores per run; give HomeViewModel a teardown
-    /// that stops its observers if more suites need this.
     private static var retainedStores: [ModelContainer] = []
 
     private func episode() -> PlaybackEpisode {
@@ -76,7 +74,6 @@ struct HomeUpNextSeed {
             try await Task.sleep(for: .milliseconds(10))
         }
         #expect(viewModel.hasLoadedUpNext, "the full load lands and replaces the seed")
-        viewModel.cleanup()
     }
 
     @Test("The current episode is in Up Next as soon as Home appears")

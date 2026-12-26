@@ -21,7 +21,7 @@ struct WatchPlayableEpisode: Identifiable, Hashable, Codable, Sendable {
 
   /// The project-wide composite key (see CLAUDE.md), so a position written
   /// here lands on the same CloudKit row the phone reads.
-  var progressKey: String { "\(podcastTitle)\u{1F}\(title)" }
+  var progressKey: String { EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: title) }
 
   var playbackURL: URL? {
     if let localPath, FileManager.default.fileExists(atPath: localPath) {

@@ -24,10 +24,16 @@ struct TranscriptGeneratingView: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            ring
-            Text(headline)
-                .font(.headline)
-                .multilineTextAlignment(.center)
+            // Combined on their own, so the steps and Cancel stay separate
+            // VoiceOver elements.
+            VStack(spacing: 18) {
+                ring
+                Text(headline)
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text("\(Text(headline)), \(Int(progress * 100)) percent"))
             pipeline
             chips
             Button("Cancel", role: .cancel, action: onCancel)
@@ -38,8 +44,6 @@ struct TranscriptGeneratingView: View {
         .padding(.horizontal, 24)
         .glassEffect(.regular, in: .rect(cornerRadius: 16))
         .padding(.horizontal)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("\(Text(headline)), \(Int(progress * 100)) percent"))
     }
 
     // LocalizedStringResource, not String(localized:): that reads the system
@@ -138,7 +142,7 @@ struct TranscriptGeneratingView: View {
             Stage(title: "Upload to server", detail: nil,
                   state: progress > 0 ? .done : .active),
             Stage(title: "Transcribe on server", detail: nil,
-                  state: progress >= 0.99 ? .done : .active),
+                  state: progress >= 0.99 ? .done : (progress > 0 ? .active : .pending)),
             Stage(title: "Finalize", detail: nil,
                   state: progress >= 0.99 ? .active : .pending),
         ]

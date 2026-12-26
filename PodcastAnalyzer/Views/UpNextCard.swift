@@ -22,7 +22,10 @@ struct UpNextCard: View {
   @Environment(\.modelContext) private var modelContext
   /// Badge row height, scaled with Dynamic Type so the caption2 text never clips.
   @ScaledMetric(relativeTo: .caption2) private var badgeRowHeight: CGFloat = 14
-  @State private var statusObserver: EpisodeStatusObserver?
+  @State private var hasTranscript = false
+  @State private var hasAIAnalysis = false
+
+  private var statusChecker: EpisodeStatusChecker { EpisodeStatusChecker(episode: episode) }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
@@ -30,20 +33,18 @@ struct UpNextCard: View {
       ZStack(alignment: .bottomTrailing) {
         CachedArtworkImage(urlString: episode.imageURL, size: width, cornerRadius: 12)
 
-        // Status icons overlay (reactive)
-        if let observer = statusObserver {
-          EpisodeStatusIcons(
-            isStarred: episode.isStarred,
-            isDownloaded: observer.isDownloaded,
-            hasTranscript: observer.hasTranscript,
-            hasAIAnalysis: observer.hasAIAnalysis,
-            isDownloading: observer.isDownloading,
-            downloadProgress: observer.downloadProgress,
-            isTranscribing: observer.isTranscribing,
-            isCompact: true,
-            episodeKey: observer.episodeKey
-          )
-        }
+        EpisodeStatusIcons(
+          episodeKey: episode.id,
+          isStarred: episode.isStarred,
+          downloadState: statusChecker.downloadState,
+          hasTranscript: hasTranscript,
+          hasAIAnalysis: hasAIAnalysis,
+          onArtwork: true
+        )
+        .font(.caption2.bold())
+        // The cover doesn't grow with the text size, so its icons stop early.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(4)
       }
 
       // Podcast title
@@ -94,12 +95,8 @@ struct UpNextCard: View {
     }
     .frame(width: width, alignment: .top)
     .task(id: episode.id) {
-      let observer = EpisodeStatusObserver(episode: episode)
-      observer.setModelContext(modelContext)
-      statusObserver = observer
-    }
-    .onDisappear {
-      statusObserver?.cleanup()
+      hasTranscript = statusChecker.hasTranscript
+      hasAIAnalysis = statusChecker.hasAIAnalysis(in: modelContext)
     }
   }
 }

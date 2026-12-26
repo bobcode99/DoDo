@@ -11,12 +11,7 @@ import SwiftUI
 // MARK: - View
 
 struct UpNextListView: View {
-  let episodes: [LibraryEpisode]
-  let onToggleStar: (LibraryEpisode) -> Void
-  let onTogglePlayed: (LibraryEpisode) -> Void
-  let onDownload: (LibraryEpisode) -> Void
-  let onDeleteDownload: (LibraryEpisode) -> Void
-  let onDismiss: (LibraryEpisode) -> Void
+  let viewModel: HomeViewModel
 
   @Environment(\.modelContext) private var modelContext
   @State private var episodeToDelete: LibraryEpisode?
@@ -29,6 +24,7 @@ struct UpNextListView: View {
   // Episodes arrive pre-ordered by HomeViewModel as a single composite-scored list:
   // now-playing pinned at position 0, then everything else by score (which already
   // privileges fresh-from-engaged > in-progress > suggestions).
+  private var episodes: [LibraryEpisode] { viewModel.upNextEpisodes }
   private var nowPlayingId: String? { audioManager.currentEpisode?.id }
 
   var body: some View {
@@ -38,9 +34,8 @@ struct UpNextListView: View {
       }
     }
     .listStyle(.plain)
-    .onAppear { batchFetchEpisodeModels() }
-    .onChange(of: episodes.count) { _, _ in
-      batchFetchEpisodeModels()
+    .onChange(of: episodes, initial: true) {
+      episodeModels = LibraryEpisodeActions.batchFetchEpisodeModels(from: modelContext)
     }
     .animation(.default, value: episodes.map(\.id))
     .navigationTitle("Up Next")
@@ -62,7 +57,7 @@ struct UpNextListView: View {
     }
     .confirmationDialog("Delete Download", item: $episodeToDelete, titleVisibility: .visible) { episode in
       Button("Delete", role: .destructive) {
-        onDeleteDownload(episode)
+        LibraryEpisodeActions.deleteDownload(episode, episodeModels: episodeModels, context: modelContext)
       }
       Button("Cancel", role: .cancel) {}
     } message: { _ in
@@ -75,43 +70,31 @@ struct UpNextListView: View {
     EpisodeRowView(
       libraryEpisode: episode,
       episodeModel: episodeModels[episode.id],
-      onToggleStar: { onToggleStar(episode) },
-      onDownload: { onDownload(episode) },
+      onToggleStar: { viewModel.toggleStar(for: episode) },
+      onDownload: { LibraryEpisodeActions.downloadEpisode(episode) },
       onDeleteRequested: { episodeToDelete = episode },
-      onTogglePlayed: { onTogglePlayed(episode) },
-      // "Remove from Up Next" now means "get this off the list", and the list
-      // holds two kinds of row: a queued episode is dequeued, a suggested one
-      // is dismissed. The now-playing row can't be removed from either.
+      onTogglePlayed: { viewModel.togglePlayed(for: episode) },
+      // "Remove from Up Next" means "get this off the list". A queued episode
+      // is dequeued and dismissed, or it would come back as a suggestion. The
+      // now-playing row can't be removed.
       onRemoveFromUpNext: episode.id == nowPlayingId
         ? nil
         : {
           if let queued = AudioManager.shared.queue.first(where: { $0.id == episode.id }) {
             AudioManager.shared.removeFromQueue(queued)
-          } else {
-            onDismiss(episode)
           }
+          viewModel.dismissFromUpNext(episode)
         }
     )
     .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-  }
-
-  // MARK: - Episode Model Fetch
-
-  private func batchFetchEpisodeModels() {
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>()
-    guard let results = try? modelContext.fetch(descriptor) else { return }
-    var models: [String: EpisodeDownloadModel] = [:]
-    for model in results {
-      models[model.id] = model
-    }
-    episodeModels = models
   }
 }
 
 // MARK: - Preview
 
 #Preview {
-  let mockEpisodes = [
+  let viewModel = HomeViewModel()
+  viewModel.upNextEpisodes = [
     LibraryEpisode(
       id: "podcast1\u{1F}episode1",
       podcastTitle: "The Swift Podcast",
@@ -150,15 +133,8 @@ struct UpNextListView: View {
     )
   ]
 
-  NavigationStack {
-    UpNextListView(
-      episodes: mockEpisodes,
-      onToggleStar: { _ in },
-      onTogglePlayed: { _ in },
-      onDownload: { _ in },
-      onDeleteDownload: { _ in },
-      onDismiss: { _ in }
-    )
+  return NavigationStack {
+    UpNextListView(viewModel: viewModel)
   }
   .modelContainer(for: PodcastInfoModel.self, inMemory: true)
 }

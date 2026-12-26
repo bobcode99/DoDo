@@ -23,11 +23,11 @@ nonisolated enum DownloadPayloadValidator {
   /// enough to reject them — but a *text* payload at that size never is.
   static let suspiciousBytes: Int64 = 1_048_576
 
-  /// Human-readable reason to fail the download, or `nil` when the payload
+  /// Why the download fails, as a string catalog key, or `nil` when the payload
   /// looks like real audio.
   static func rejectionReason(fileSize: Int64, contentType: String?) -> String? {
     if fileSize < minimumBytes {
-      return "The download was empty or truncated (\(fileSize) bytes). The episode may no longer be available."
+      return "The download was empty or incomplete. The episode may no longer be available."
     }
 
     if fileSize < suspiciousBytes, isTextual(contentType) {

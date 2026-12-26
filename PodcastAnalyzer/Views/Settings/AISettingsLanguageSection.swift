@@ -89,7 +89,7 @@ struct AISettingsLanguageSection: View {
         switch settings.analysisLanguage {
         case .deviceLanguage:
             let preferredLanguage = Locale.preferredLanguages.first ?? "en"
-            let languageName = Locale.current.localizedString(forLanguageCode: preferredLanguage) ?? "English"
+            let languageName = Formatters.appLocale.localizedString(forIdentifier: preferredLanguage) ?? "English"
             return Text("Will respond in: \(languageName)")
         case .matchPodcast:
             return Text("Will respond in: Same as podcast language")
@@ -100,7 +100,7 @@ struct AISettingsLanguageSection: View {
             }
             return Text("Will respond in: \(trimmed)")
         default:
-            return Text("Will respond in: \(settings.analysisLanguage.rawValue)")
+            return Text("Will respond in: \(Text(settings.analysisLanguage.displayName))")
         }
     }
 }

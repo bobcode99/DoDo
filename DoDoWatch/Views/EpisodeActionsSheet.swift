@@ -18,7 +18,8 @@ struct EpisodeActionsSheet: View {
     let key = episode.progressKey
     let podcastTitle = episode.podcastTitle
     _downloads = Query(filter: #Predicate<WatchDownloadModel> { $0.id == key })
-    _progress = Query(filter: #Predicate<PlaybackProgressModel> { $0.id == key })
+    _progress = Query(
+      filter: #Predicate<PlaybackProgressModel> { $0.id == key }, sort: \.updatedAt, order: .reverse)
     _shows = Query(filter: #Predicate<SubscribedPodcastModel> { $0.title == podcastTitle })
   }
 

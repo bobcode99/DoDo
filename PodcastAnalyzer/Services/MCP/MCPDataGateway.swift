@@ -8,7 +8,8 @@
 //  off the main actor.
 //
 
-#if os(macOS)
+// Also in debug builds: the tests only run on iOS.
+#if os(macOS) || DEBUG
 import Foundation
 import SwiftData
 
@@ -122,6 +123,20 @@ nonisolated enum MCPGatewayError: Error, CustomStringConvertible {
   }
 }
 
+// MARK: - Engine Names
+
+extension TranscriptEngine {
+  /// The names the `generate_transcript` schema advertises.
+  init?(mcpName: String) {
+    switch mcpName.lowercased() {
+    case "applespeech": self = .appleSpeech
+    case "whisper": self = .whisper
+    case "yapserver": self = .yapServer
+    default: return nil
+    }
+  }
+}
+
 // MARK: - Gateway
 
 /// All methods on this type run on the main actor because SwiftData's
@@ -181,11 +196,7 @@ final class MCPDataGateway {
     let sorted = model.podcastInfo.episodes.sorted {
       ($0.pubDate ?? .distantPast) > ($1.pubDate ?? .distantPast)
     }
-    var recent: [MCPEpisodeStubDTO] = []
-    for episode in sorted.prefix(10) {
-      recent.append(await mapEpisodeStub(episode, podcastTitle: model.title))
-    }
-    return (dto, recent)
+    return (dto, try episodeStubs(sorted.prefix(10), podcastTitle: model.title))
   }
 
   // MARK: list_episodes
@@ -208,11 +219,7 @@ final class MCPDataGateway {
     let requested = min(Self.maxEpisodeLimit, max(1, limit ?? 50))
     let end = min(episodes.count, start + requested)
     guard start < end else { return [] }
-    var stubs: [MCPEpisodeStubDTO] = []
-    for episode in episodes[start..<end] {
-      stubs.append(await mapEpisodeStub(episode, podcastTitle: podcastTitle))
-    }
-    return stubs
+    return try episodeStubs(episodes[start..<end], podcastTitle: podcastTitle)
   }
 
   // MARK: get_episode
@@ -327,12 +334,13 @@ final class MCPDataGateway {
     engineRaw: String?,
     language: String?
   ) async throws -> MCPTranscriptJobDTO {
-    let jobKey = "\(podcastTitle)\u{1F}\(episodeTitle)"
+    let jobKey = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
 
     let manager = TranscriptManager.shared
 
-    // Already in-flight or recently completed → return current status without re-queueing.
-    if let existing = manager.activeJobs[jobKey] {
+    // In flight → return current status without re-queueing. A failed job, or a
+    // completed one whose transcript is gone, can be asked for again.
+    if let existing = manager.activeJobs[jobKey], existing.status.isInFlight {
       return Self.jobDTO(from: existing.status, jobKey: jobKey, message: "Job already exists.")
     }
 
@@ -350,7 +358,7 @@ final class MCPDataGateway {
     // Resolve engine selection.
     let engine: TranscriptEngine?
     if let raw = engineRaw?.lowercased(), !raw.isEmpty {
-      engine = TranscriptEngine(rawValue: raw)
+      engine = TranscriptEngine(mcpName: raw)
       guard engine != nil else {
         throw MCPGatewayError.invalidArgument("Unknown engine '\(raw)'. Valid: appleSpeech, whisper, yapServer.")
       }
@@ -385,6 +393,8 @@ final class MCPDataGateway {
       )
     }
 
+    // `queueTranscript` ignores a key that still holds a completed job.
+    manager.cancelJob(episodeTitle: episodeTitle, podcastTitle: podcastTitle)
     manager.queueTranscript(
       episodeTitle: episodeTitle,
       podcastTitle: podcastTitle,
@@ -415,28 +425,41 @@ final class MCPDataGateway {
   }
 
   private func fetchDownload(podcastTitle: String, episodeTitle: String) throws -> EpisodeDownloadModel? {
-    let id = "\(podcastTitle)\u{1F}\(episodeTitle)"
+    let id = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
     let descriptor = FetchDescriptor<EpisodeDownloadModel>(
       predicate: #Predicate { $0.id == id }
     )
     return try modelContext.fetch(descriptor).first
   }
 
-  private func mapEpisodeStub(_ episode: PodcastEpisodeInfo, podcastTitle: String) async -> MCPEpisodeStubDTO {
-    let download = try? fetchDownload(podcastTitle: podcastTitle, episodeTitle: episode.title)
-    let hasTranscriptFlag = hasTranscript(podcastTitle: podcastTitle, episodeTitle: episode.title)
-    return MCPEpisodeStubDTO(
-      title: episode.title,
-      pubDate: episode.pubDate,
-      durationSeconds: episode.duration,
-      audioURL: episode.audioURL,
-      imageURL: episode.imageURL,
-      hasTranscript: hasTranscriptFlag,
-      hasAIAnalysis: hasAIAnalysis(podcastTitle: podcastTitle, episodeTitle: episode.title),
-      isCompleted: download?.isCompleted ?? false,
-      lastPlaybackPosition: download?.lastPlaybackPosition ?? 0,
-      hasLocalAudio: download?.hasLocalAudioFile ?? false
-    )
+  /// One fetch per table for the whole page, not three per episode.
+  private func episodeStubs(
+    _ episodes: some Sequence<PodcastEpisodeInfo>, podcastTitle: String
+  ) throws -> [MCPEpisodeStubDTO] {
+    let downloads = try modelContext.fetch(
+      FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.podcastTitle == podcastTitle }))
+    let downloadsByID = Dictionary(downloads.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    let analyses = try modelContext.fetch(
+      FetchDescriptor<EpisodeAIAnalysis>(predicate: #Predicate { $0.podcastTitle == podcastTitle }))
+    let analyzedTitles = Set(analyses.filter(\.hasAnalysis).map(\.episodeTitle))
+    let transcriptIDs = TranscriptStore.shared.existingEpisodeIds()
+
+    return episodes.map { episode in
+      let key = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episode.title)
+      let download = downloadsByID[key]
+      return MCPEpisodeStubDTO(
+        title: episode.title,
+        pubDate: episode.pubDate,
+        durationSeconds: episode.duration,
+        audioURL: episode.audioURL,
+        imageURL: episode.imageURL,
+        hasTranscript: transcriptIDs.contains(key),
+        hasAIAnalysis: analyzedTitles.contains(episode.title),
+        isCompleted: download?.isCompleted ?? false,
+        lastPlaybackPosition: download?.lastPlaybackPosition ?? 0,
+        hasLocalAudio: download?.hasLocalAudioFile ?? false
+      )
+    }
   }
 
   private func hasTranscript(podcastTitle: String, episodeTitle: String) -> Bool {

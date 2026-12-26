@@ -9,7 +9,6 @@ import SwiftUI
 
 struct ActiveDownloadsView: View {
   let viewModel: LibraryViewModel
-  private let downloadManager = DownloadManager.shared
 
   var body: some View {
     Group {
@@ -22,7 +21,7 @@ struct ActiveDownloadsView: View {
       } else {
         List {
           ForEach(viewModel.downloadingEpisodes) { episode in
-            ActiveDownloadRow(episode: episode, downloadManager: downloadManager)
+            ActiveDownloadRow(episode: episode)
               .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
           }
         }

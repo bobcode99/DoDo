@@ -13,14 +13,10 @@ import UIKit
 #endif
 
 struct EpisodeRowView: View {
-  /// Status glyphs are deliberately small, but they still have to grow with the
-  /// user's text size. `@ScaledMetric` keeps the default appearance and scales
-  /// from there; a bare `.system(size:)` did not move at all.
-  @ScaledMetric private var badgeIconSize: Double = 10
-
   /// Set once at the app root from UserDefaults, not read per row — see
   /// EpisodeRowAppearance.swift.
   @Environment(\.episodeRowPlayButtonEdge) private var playButtonEdge
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   let episode: PodcastEpisodeInfo
   let podcastTitle: String
@@ -29,6 +25,9 @@ struct EpisodeRowView: View {
   let downloadManager: DownloadManager
   let episodeModel: EpisodeDownloadModel?
   var showArtwork: Bool = true
+  /// The list holds episodes of several shows, so the row names its show and
+  /// its menu leads there.
+  let mixesShows: Bool
   let onToggleStar: () -> Void
   let onDownload: () -> Void
   let onDeleteRequested: () -> Void
@@ -78,6 +77,7 @@ struct EpisodeRowView: View {
     self.precomputedHasTranscript = precomputedHasTranscript
     self.precomputedHasAIAnalysis = precomputedHasAIAnalysis
     self.showArtwork = showArtwork
+    self.mixesShows = false
     self.onToggleStar = onToggleStar
     self.onDownload = onDownload
     self.onDeleteRequested = onDeleteRequested
@@ -91,6 +91,7 @@ struct EpisodeRowView: View {
     downloadManager: DownloadManager = DownloadManager.shared,
     episodeModel: EpisodeDownloadModel? = nil,
     showArtwork: Bool = true,
+    mixesShows: Bool = true,
     onToggleStar: @escaping () -> Void,
     onDownload: @escaping () -> Void,
     onDeleteRequested: @escaping () -> Void,
@@ -109,6 +110,7 @@ struct EpisodeRowView: View {
     self.precomputedHasTranscript = nil
     self.precomputedHasAIAnalysis = nil
     self.showArtwork = showArtwork
+    self.mixesShows = mixesShows
     self.onToggleStar = onToggleStar
     self.onDownload = onDownload
     self.onDeleteRequested = onDeleteRequested
@@ -122,10 +124,6 @@ struct EpisodeRowView: View {
   /// `isPlaying` / `currentEpisode` itself, so reading `.shared` here does
   /// not register the row as an audio-manager dependency.
   private var audioManager: AudioManager { .shared }
-  private var transcriptManager: TranscriptManager { .shared }
-  private let applePodcastService = ApplePodcastService()
-  @State private var shareTask: Task<Void, Never>?
-  @State private var cachedPlainDescription: String?
   /// Resolved status. Seeded from the parent's batched snapshots when it has
   /// them; otherwise filled in once from `.onAppear`, same fallback shape as
   /// `precomputedDownloadState`. Both underlying checks are SwiftData fetches,
@@ -133,11 +131,6 @@ struct EpisodeRowView: View {
   /// twenty on the main thread during a Library → EpisodeList push.
   @State private var resolvedHasCaptions = false
   @State private var resolvedHasAIAnalysis = false
-
-  // OR, not `??`: the snapshot is a point-in-time read, so a transcript that
-  // finished while this row was on screen must still win over its stale `false`.
-  private var hasCaptions: Bool { resolvedHasCaptions || (precomputedHasTranscript ?? false) }
-  private var hasAIAnalysis: Bool { resolvedHasAIAnalysis || (precomputedHasAIAnalysis ?? false) }
 
   // MARK: - Download state
   //
@@ -149,8 +142,8 @@ struct EpisodeRowView: View {
   // snapshots the state once per row). When nil (Library views with already-downloaded
   // episodes), we fall back to a lazy one-time read via statusChecker.
   //
-  // The statusChecker is only used for non-hot-path properties (episodeKey, hasCaptions,
-  // playbackURL). It is NOT accessed during body evaluation for download state.
+  // The statusChecker is only used for non-hot-path properties (episodeKey, hasCaptions).
+  // It is NOT accessed during body evaluation for download state.
 
   private var downloadState: DownloadState {
     if let precomputed = precomputedDownloadState { return precomputed }
@@ -169,20 +162,6 @@ struct EpisodeRowView: View {
     EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episode.title)
   }
 
-  private var playbackURL: String {
-    if case .downloaded(let path) = downloadState {
-      return URL(fileURLWithPath: path).absoluteString
-    }
-    return episode.audioURL ?? ""
-  }
-
-  /// Used only by `.onChange` to refresh `hasCaptions` when the row's
-  /// transcript job finishes. The status chip itself is rendered by an
-  /// isolated subview that owns the manager subscription.
-  private var transcriptJob: TranscriptJob? {
-    transcriptManager.activeJobs[episodeKey]
-  }
-
   private var isStarred: Bool { episodeModel?.isStarred ?? false }
   private var isCompleted: Bool { episodeModel?.isCompleted ?? false }
   private var playbackProgress: Double { episodeModel?.progress ?? 0 }
@@ -191,19 +170,24 @@ struct EpisodeRowView: View {
     episode.imageURL ?? fallbackImageURL ?? ""
   }
 
-  private var plainDescription: String? {
-    BackgroundSyncManager.plainSummary(episode.podcastEpisodeDescription)
+  private static let artworkSize: CGFloat = 64
+  private static let artworkSpacing: CGFloat = 12
+
+  /// Lines the controls up with the title, except where large text needs the
+  /// whole width.
+  private var controlsIndent: CGFloat {
+    showArtwork && !dynamicTypeSize.isAccessibilitySize ? Self.artworkSize + Self.artworkSpacing : 0
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: 0) {
       NavigationLink(value: EpisodeDetailRoute(
         episode: episode,
         podcastTitle: podcastTitle,
         fallbackImageURL: fallbackImageURL,
         podcastLanguage: podcastLanguage
       )) {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: .top, spacing: Self.artworkSpacing) {
           if showArtwork {
             episodeThumbnail
           }
@@ -212,10 +196,16 @@ struct EpisodeRowView: View {
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
+      .navigationLinkIndicatorVisibility(.hidden)
 
-      bottomStatusBar
+      controls
+        .padding(.leading, controlsIndent)
+        .padding(.top, dynamicTypeSize.isAccessibilitySize ? 6 : 0)
     }
-    .padding(.vertical, 8)
+    // The controls are 44pt tall around smaller glyphs, which is already most
+    // of the space the bottom needs, until large text fills them.
+    .padding(.top, 10)
+    .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? 10 : 2)
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       trailingSwipeActions
     }
@@ -226,9 +216,6 @@ struct EpisodeRowView: View {
       contextMenuContent
     }
     .onAppear {
-      if cachedPlainDescription == nil {
-        cachedPlainDescription = plainDescription
-      }
       // Only when the parent had no batched snapshot to give us — both of
       // these are SwiftData fetches, so a list of one podcast's episodes
       // resolves them once up front instead of twice per appearing row.
@@ -245,20 +232,13 @@ struct EpisodeRowView: View {
         resolvedHasAIAnalysis = checker.hasAIAnalysis(in: modelContext)
       }
     }
-    .onChange(of: transcriptJob?.status) { _, status in
-      // When the transcript job for THIS row finishes, show the icon without
-      // needing to leave and return. Wins over a stale `false` snapshot.
-      if case .completed = status {
-        resolvedHasCaptions = true
-      }
-    }
   }
 
   @ViewBuilder
   private var episodeThumbnail: some View {
     ZStack(alignment: .bottomTrailing) {
       // Using CachedAsyncImage for better performance
-      CachedArtworkImage(urlString: episodeImageURL, size: 90, cornerRadius: 8)
+      CachedArtworkImage(urlString: episodeImageURL, size: Self.artworkSize, cornerRadius: 8)
 
       // Audio-manager observation is isolated inside this subview so the
       // whole row doesn't re-render on every isPlaying / currentTime tick.
@@ -269,50 +249,24 @@ struct EpisodeRowView: View {
     }
   }
 
-  /// Format episode date - relative for today, otherwise abbreviated
-  private func formatEpisodeDate(_ date: Date) -> String {
-    if Calendar.current.isDateInToday(date) {
-      // A bare RelativeDateTimeFormatter follows the *device* language, so this
-      // stayed Chinese after switching the app to English.
-      return Formatters.formatRelativeDate(date, locale: Formatters.appLocale)
-    } else {
-      return Formatters.formatDate(date)
-    }
-  }
-
   // Every line is reserved whether or not it has content, so all rows are the
-  // same height: titles run 1-3 lines, descriptions and dates are often missing
-  // entirely, and `cachedPlainDescription` only arrives in `.onAppear` — without
-  // a reserved budget each of those resized the row. `reservesSpace` rather than
-  // a fixed frame so the budget still scales with Dynamic Type.
-  @ViewBuilder
+  // same height. `reservesSpace` rather than a fixed frame so the budget still
+  // scales with Dynamic Type.
   private var episodeInfo: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      // Date row
-      Text(episode.pubDate.map(formatEpisodeDate) ?? "")
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .lineLimit(1, reservesSpace: true)
+    VStack(alignment: .leading, spacing: 4) {
+      EpisodeMetadataLine(podcastTitle: mixesShows ? podcastTitle : nil, date: episode.pubDate)
 
-      // Title
       Text(episode.title)
         .font(.subheadline)
         .fontWeight(.semibold)
         .lineLimit(2, reservesSpace: true)
         .foregroundStyle(.primary)
-
-      // Description
-      Text(cachedPlainDescription ?? "")
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .lineLimit(2, reservesSpace: true)
-        .accessibilityHidden(true)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   @ViewBuilder
-  private var bottomStatusBar: some View {
+  private var controls: some View {
     // The two controls swap ends. Both branches are leaves, so a flip costs one
     // teardown when the user changes the setting — nothing during scroll.
     HStack(spacing: 6) {
@@ -322,58 +276,15 @@ struct EpisodeRowView: View {
         ellipsisMenu
       }
 
-      // Download progress — live ring (Apple style, no numbers). The ring
-      // polls DownloadManager.inFlightProgress itself, so it stays current
-      // even between the parent's snapshot rebuilds.
-      if case .downloading = downloadState {
-        LiveDownloadProgressRing(episodeKey: episodeKey, size: 16, symbol: "arrow.down")
-      } else if case .finishing = downloadState {
-        ProgressView()
-          .scaleEffect(0.5)
-          .frame(width: 16, height: 16)
-      }
-
-      // Status indicators
-      HStack(spacing: 4) {
-        if isStarred {
-          Image(systemName: "star.fill")
-            .font(.system(size: badgeIconSize))
-            .foregroundStyle(.yellow)
-            .accessibilityLabel("Starred")
-        }
-
-        if isDownloaded {
-          Image(systemName: "arrow.down.circle.fill")
-            .font(.system(size: badgeIconSize))
-            .foregroundStyle(.green)
-            .accessibilityLabel("Downloaded")
-        }
-
-        if hasCaptions {
-          Image(systemName: "captions.bubble.fill")
-            .font(.system(size: badgeIconSize))
-            .foregroundStyle(.purple)
-            .accessibilityLabel("Transcript")
-        } else {
-          // Transcript-manager observation is isolated in this subview so
-          // the row body doesn't re-render on every transcript progress tick.
-          EpisodeRowTranscriptIndicator(episodeKey: episodeKey)
-        }
-
-        if hasAIAnalysis {
-          Image(systemName: "sparkles")
-            .font(.system(size: badgeIconSize))
-            .foregroundStyle(.orange)
-            .accessibilityLabel("AI Analysis")
-        }
-
-        if isCompleted {
-          Image(systemName: "checkmark.circle.fill")
-            .font(.system(size: badgeIconSize))
-            .foregroundStyle(.green)
-            .accessibilityLabel("Played")
-        }
-      }
+      EpisodeStatusIcons(
+        episodeKey: episodeKey,
+        isStarred: isStarred,
+        downloadState: downloadState,
+        hasTranscript: precomputedHasTranscript ?? resolvedHasCaptions,
+        hasAIAnalysis: precomputedHasAIAnalysis ?? resolvedHasAIAnalysis,
+        isCompleted: isCompleted
+      )
+      .font(.caption2)
 
       Spacer()
 
@@ -390,8 +301,7 @@ struct EpisodeRowView: View {
     LivePlaybackButton(
       episodeTitle: episode.title,
       podcastTitle: podcastTitle,
-      duration: episodeModel?.duration,
-      formattedDuration: episode.formattedDuration,
+      duration: knownDuration,
       lastPlaybackPosition: episodeModel?.lastPlaybackPosition ?? 0,
       playbackProgress: playbackProgress,
       isCompleted: isCompleted,
@@ -399,6 +309,11 @@ struct EpisodeRowView: View {
       style: .compact,
       isDisabled: episode.audioURL == nil
     )
+  }
+
+  private var knownDuration: TimeInterval? {
+    if let measured = episodeModel?.duration, measured > 0 { return measured }
+    return episode.duration.map(TimeInterval.init)
   }
 
   private var ellipsisMenu: some View {
@@ -410,7 +325,8 @@ struct EpisodeRowView: View {
         .foregroundStyle(.secondary)
         // 44x44 is Apple's minimum touch target; the glyph stays visually the
         // same size, the hit area around it grows to meet it.
-        .frame(width: 44, height: 44)
+        // At the row's edge, not centred in the target, so it lines up.
+        .frame(width: 44, height: 44, alignment: playButtonEdge == .leading ? .trailing : .leading)
         .contentShape(.rect)
     }
     .accessibilityLabel("Episode options")
@@ -420,9 +336,9 @@ struct EpisodeRowView: View {
   @ViewBuilder
   private var contextMenuContent: some View {
     EpisodeMenuActions(
+      goToShow: mixesShows ? { showRoute } : nil,
       isStarred: isStarred,
       isCompleted: isCompleted,
-      hasLocalAudio: isDownloaded,
       downloadState: downloadState,
       audioURL: episode.audioURL,
       onToggleStar: onToggleStar,
@@ -436,7 +352,7 @@ struct EpisodeRowView: View {
       },
       onDeleteDownload: onDeleteRequested,
       onShare: {
-        shareEpisode()
+        EpisodeSharing.share(title: episode.title, guid: episode.guid, audioURL: episode.audioURL)
       },
       onPlayNext: {
         guard let playbackEpisode else { return }
@@ -448,6 +364,14 @@ struct EpisodeRowView: View {
       },
       onRemoveFromUpNext: onRemoveFromUpNext
     )
+  }
+
+  private var showRoute: PodcastBrowseRoute? {
+    let title = podcastTitle
+    let shows = (try? modelContext.fetch(
+      FetchDescriptor<PodcastInfoModel>(predicate: #Predicate { $0.title == title }))) ?? []
+    // A show once opened from search can be stored next to the followed one.
+    return (shows.first(where: \.isSubscribed) ?? shows.first).map { PodcastBrowseRoute(podcastModel: $0) }
   }
 
   /// Queue shape of this row. `nil` when the episode has no audio URL, which
@@ -479,7 +403,7 @@ struct EpisodeRowView: View {
     Button(action: onToggleStar) {
       Label(
         isStarred ? "Unstar" : "Star",
-        systemImage: isStarred ? "star.slash" : "star.fill"
+        systemImage: isStarred ? "star.fill" : "star"
       )
     }
     .tint(.yellow)
@@ -498,12 +422,6 @@ struct EpisodeRowView: View {
         Label("Cancel", systemImage: "xmark.circle")
       }
       .tint(.orange)
-    } else if case .finishing = downloadState {
-      Button(action: {}) {
-        Label("Saving", systemImage: "arrow.down.circle.dotted")
-      }
-      .tint(.gray)
-      .disabled(true)
     } else if episode.audioURL != nil {
       Button(action: onDownload) {
         Label("Download", systemImage: "arrow.down.circle")
@@ -525,7 +443,7 @@ struct EpisodeRowView: View {
   }
 
   private func playAction() {
-    guard episode.audioURL != nil else { return }
+    guard let audioURL = episode.audioURL else { return }
 
     let imageURL = episode.imageURL ?? fallbackImageURL ?? ""
 
@@ -533,7 +451,7 @@ struct EpisodeRowView: View {
       id: episodeKey,
       title: episode.title,
       podcastTitle: podcastTitle,
-      audioURL: playbackURL,
+      audioURL: audioURL,
       imageURL: imageURL,
       episodeDescription: episode.podcastEpisodeDescription,
       pubDate: episode.pubDate,
@@ -541,112 +459,7 @@ struct EpisodeRowView: View {
       guid: episode.guid
     )
 
-    // Completed episodes always restart from 0 — lastPlaybackPosition on a
-    // completed episode sits near the end (set by the completion sweep), so
-    // using it raw here seeks a freshly-created AVPlayerItem to its own end.
-    let startTime = (episodeModel?.isCompleted ?? false) ? 0 : (episodeModel?.lastPlaybackPosition ?? 0)
-    let useDefaultSpeed = startTime == 0
-
-    audioManager.play(
-      episode: playbackEpisode,
-      audioURL: playbackURL,
-      startTime: startTime,
-      imageURL: imageURL,
-      useDefaultSpeed: useDefaultSpeed
-    )
-  }
-
-  private func shareEpisode() {
-    shareTask?.cancel()
-    shareTask = Task {
-      do {
-        // Use timeout with task group
-        let appleUrl = try await withThrowingTaskGroup(of: String?.self) { group -> String? in
-          group.addTask {
-            try await applePodcastService.getAppleEpisodeLink(
-              episodeTitle: episode.title,
-              episodeGuid: episode.guid
-            )
-          }
-          group.addTask {
-            try await Task.sleep(for: .seconds(5))
-            throw CancellationError()
-          }
-          // `next()` vends the element optional wrapped in its own optional
-          // (nil = the group is empty). Unwrap the outer one; the inner nil is
-          // a legitimate "no Apple link found".
-          guard let result = try await group.next() else { return nil }
-          group.cancelAll()
-          return result
-        }
-        if !Task.isCancelled {
-          shareWithURL(appleUrl ?? episode.audioURL)
-        }
-      } catch {
-        if !Task.isCancelled {
-          shareWithURL(episode.audioURL)
-        }
-      }
-    }
-  }
-
-  private func shareWithURL(_ urlString: String?) {
-    guard let urlString, let url = URL(string: urlString) else {
-      return
-    }
-    PlatformShareSheet.share(url: url)
-  }
-}
-
-// MARK: - Transcript Indicator
-
-/// Small chip showing transcript generation progress for this row.
-/// Owns the `TranscriptManager.shared.activeJobs` subscription so transcript
-/// progress ticks only re-render this view, not the entire row.
-private struct EpisodeRowTranscriptIndicator: View {
-  @ScaledMetric private var progressTextSize: Double = 8
-
-  let episodeKey: String
-
-  private var transcriptManager: TranscriptManager { .shared }
-
-  private var job: TranscriptJob? {
-    transcriptManager.activeJobs[episodeKey]
-  }
-
-  var body: some View {
-    if let job {
-      switch job.status {
-      case .downloadingModel(let progress):
-        HStack(spacing: 2) {
-          ProgressView().scaleEffect(0.35)
-          Text("Model")
-            .font(.system(size: progressTextSize))
-            .foregroundStyle(.purple)
-          Text("\(Int(progress * 100))%")
-            .font(.system(size: progressTextSize))
-            .foregroundStyle(.purple)
-        }
-      case .transcribing(let progress):
-        HStack(spacing: 2) {
-          ProgressView().scaleEffect(0.35)
-          Text("\(Int(progress * 100))%")
-            .font(.system(size: progressTextSize))
-            .foregroundStyle(.purple)
-          if let parts = job.partProgress {
-            Text("\(min(parts.completed + 1, parts.total))/\(parts.total)")
-              .font(.system(size: progressTextSize))
-              .foregroundStyle(.purple.opacity(0.7))
-          }
-        }
-      case .queued, .waitingForDownload:
-        HStack(spacing: 2) {
-          ProgressView().scaleEffect(0.35)
-        }
-      case .completed, .failed:
-        EmptyView()
-      }
-    }
+    audioManager.play(episode: playbackEpisode, audioURL: audioURL, imageURL: imageURL)
   }
 }
 
@@ -673,7 +486,7 @@ private struct EpisodeRowPlayingIndicator: View {
         .foregroundStyle(.white)
         .padding(4)
         // The monochrome default would put the white glyph on white glass.
-        .glassEffect(.regular.tint(accent ?? .blue), in: .rect(cornerRadius: 4))
+        .glassEffect(.regular.tint(accent ?? .black), in: .rect(cornerRadius: 4))
         .padding(4)
     }
   }

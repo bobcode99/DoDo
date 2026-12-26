@@ -168,6 +168,12 @@ struct EpisodeListView: View {
     }
   }
 
+  /// Read from the source as well, so the banner is there from the first frame.
+  private var feedModel: PodcastInfoModel? {
+    if case .model(let model) = source { return model }
+    return podcastModel
+  }
+
   private var isSubscribed: Bool {
     // `podcastModel` is only assigned once `.task` runs, and the header draws
     // before that — read the source directly so "Follow" doesn't flip to
@@ -248,6 +254,8 @@ struct EpisodeListView: View {
             pendingPlay = false
             playTargetEpisode(viewModel: vm)
           }
+        } else {
+          viewModel?.resume()
         }
         await viewModel?.refreshPodcast()
         await lookupApplePodcastURL(title: podcastModel.title)
@@ -315,6 +323,11 @@ struct EpisodeListView: View {
     guard case .browse(let collectionId, let podcastName, _, _, let appleURL) = source else {
       return
     }
+    // Back from a pushed page: keep the filter and scroll position.
+    if let viewModel {
+      viewModel.resume()
+      return
+    }
 
     isLoadingRSS = true
     loadError = nil
@@ -349,8 +362,7 @@ struct EpisodeListView: View {
         throw URLError(.badServerResponse)
       }
 
-      // Fetch RSS with caching
-      let info = try await RSSCacheService.shared.fetchPodcast(from: feedUrl)
+      let info = try await PodcastRssService().fetchPodcast(from: feedUrl)
 
       // Persist to SwiftData with isSubscribed = false (browsed podcast)
       let model = modelContext.insertPodcast(info, isSubscribed: false)
@@ -431,6 +443,15 @@ struct EpisodeListView: View {
           .listRowSeparator(.hidden)
           .listRowBackground(Color.clear)
 
+        if let model = feedModel, let problem = model.feedProblem {
+          FeedProblemBanner(podcast: model, problem: problem) {
+            await viewModel?.refreshPodcast(force: true)
+          }
+          .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+          .listRowSeparator(.hidden)
+          .listRowBackground(Color.clear)
+        }
+
         // A plain row, not the episode section's `header:`. As a header a plain
         // List pins it, so the chips stayed parked under the navigation bar
         // while the backlog ran past underneath; here the whole screen scrolls
@@ -509,6 +530,9 @@ extension EpisodeListView {
   @ViewBuilder
   private func episodeRows(viewModel: EpisodeListViewModel?) -> some View {
     if let viewModel {
+      if viewModel.filteredEpisodes.isEmpty {
+        noEpisodes(viewModel: viewModel)
+      }
       ForEach(viewModel.filteredEpisodes) { episode in
         let key = viewModel.makeEpisodeKey(episode)
         EpisodeRowView(
@@ -526,22 +550,38 @@ extension EpisodeListView {
           showArtwork: showEpisodeArtwork,
           onToggleStar: {
             viewModel.toggleStar(for: episode)
+            withAnimation { viewModel.episodeStatusChanged() }
           },
           onDownload: { viewModel.downloadEpisode(episode) },
           onDeleteRequested: { episodeToDelete = episode },
           onTogglePlayed: {
             viewModel.togglePlayed(for: episode)
+            withAnimation { viewModel.episodeStatusChanged() }
           }
         )
         .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
       }
     } else {
-      ProgressView("Loading episodes\u{2026}")
+      ProgressView("Loading episodes...")
         .frame(maxWidth: .infinity)
         .padding(.vertical)
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
     }
+  }
+
+  private func noEpisodes(viewModel: EpisodeListViewModel) -> some View {
+    ContentUnavailableView {
+      Label("No Episodes", systemImage: viewModel.selectedFilter.icon)
+    } actions: {
+      if viewModel.selectedFilter != .all {
+        Button("Show All") {
+          withAnimation(.easeInOut(duration: 0.2)) { viewModel.selectedFilter = .all }
+        }
+      }
+    }
+    .listRowSeparator(.hidden)
+    .listRowBackground(Color.clear)
   }
 
   @ViewBuilder
@@ -551,11 +591,12 @@ extension EpisodeListView {
       PodcastSettingsView(podcast: model) {
         // Promote the user's freshly-saved filter into a visible result —
         // switch the chip row to .custom so the list updates immediately.
+        // Saving an emptied filter goes back to every episode.
         // Always assigning (even when already .custom) is intentional:
         // didSet fires unconditionally, so the filter re-evaluates against
         // the new include/exclude/min-duration values.
         withAnimation(.easeInOut(duration: 0.2)) {
-          viewModel?.selectedFilter = .custom
+          viewModel?.selectedFilter = viewModel?.hasCustomFilter == true ? .custom : .all
         }
       }
     case .transcribeBackfill(let model):
@@ -566,7 +607,7 @@ extension EpisodeListView {
   // MARK: - Apple Podcast Lookup
 
   private func lookupApplePodcastURL(title: String) async {
-    let cacheKey = "applePodcastURL_\(title.lowercased())"
+    let cacheKey = "applePodcastLink_\(title.lowercased())"
     if let cached = UserDefaults.standard.string(forKey: cacheKey),
        let url = URL(string: cached) {
       applePodcastURL = url
@@ -574,9 +615,10 @@ extension EpisodeListView {
     }
     do {
       let podcasts = try await applePodcastService.searchPodcasts(term: title, limit: 5)
+      // No name match, no link: the first hit is some other show.
       if let match = podcasts.first(where: {
         $0.collectionName.lowercased() == title.lowercased()
-      }) ?? podcasts.first {
+      }) {
         let urlString = "https://podcasts.apple.com/podcast/id\(match.collectionId)"
         applePodcastURL = URL(string: urlString)
         UserDefaults.standard.set(urlString, forKey: cacheKey)
@@ -670,6 +712,8 @@ extension EpisodeListView {
           pendingPlay = true
         }
       },
+      // What to resume moves whenever something here starts or stops.
+      onPlaybackChange: { viewModel?.loadEpisodeModels() },
       onToggleSubscribe: {
         if isSubscribed {
           showUnsubscribeConfirmation = true
@@ -725,42 +769,22 @@ extension EpisodeListView {
     else { return }
 
     let podcastTitle = viewModel.podcastInfo.title
-    let key = viewModel.makeEpisodeKey(episode)
-    let model = viewModel.episodeModels[key]
     let imageURL = episode.imageURL ?? viewModel.podcastInfo.imageURL
-
-    // Prefer the downloaded file, same as a row's play button does.
-    let state = downloadManager.getDownloadState(
-      episodeTitle: episode.title,
-      podcastTitle: podcastTitle
-    )
-    let playbackURL: String
-    if case .downloaded(let path) = state {
-      playbackURL = URL(fileURLWithPath: path).absoluteString
-    } else {
-      playbackURL = audioURL
-    }
-
-    // A completed episode restarts: its saved position sits at the very end,
-    // so seeking a fresh player item there would stop it immediately.
-    let startTime = (model?.isCompleted ?? false) ? 0 : (model?.lastPlaybackPosition ?? 0)
 
     AudioManager.shared.play(
       episode: PlaybackEpisode(
-        id: key,
+        id: viewModel.makeEpisodeKey(episode),
         title: episode.title,
         podcastTitle: podcastTitle,
-        audioURL: playbackURL,
+        audioURL: audioURL,
         imageURL: imageURL,
         episodeDescription: episode.podcastEpisodeDescription,
         pubDate: episode.pubDate,
         duration: episode.duration,
         guid: episode.guid
       ),
-      audioURL: playbackURL,
-      startTime: startTime,
-      imageURL: imageURL,
-      useDefaultSpeed: startTime == 0
+      audioURL: audioURL,
+      imageURL: imageURL
     )
   }
 
@@ -795,20 +819,6 @@ extension EpisodeListView {
       Divider()
     }
 
-    if isSubscribed {
-      Button(role: .destructive) {
-        showUnsubscribeConfirmation = true
-      } label: {
-        Label("Unsubscribe", systemImage: "minus.circle")
-      }
-    } else {
-      Button(action: subscribe) {
-        Label("Subscribe", systemImage: "plus.circle")
-      }
-    }
-
-    Divider()
-
     Button(action: {
       Task { await viewModel?.refreshPodcast(force: true) }
     }) {
@@ -840,7 +850,7 @@ extension EpisodeListView {
     VStack(alignment: .leading, spacing: 8) {
       ScrollView(.horizontal) {
         HStack(spacing: 7) {
-          ForEach(EpisodeFilter.allCases, id: \.self) { filter in
+          ForEach(viewModel.availableFilters, id: \.self) { filter in
             FilterChip(
               title: filter.title,
               icon: filter.icon,

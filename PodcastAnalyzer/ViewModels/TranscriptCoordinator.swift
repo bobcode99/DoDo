@@ -18,14 +18,12 @@ import SwiftData
 
 private let logger = Logger(subsystem: "com.podcast.analyzer", category: "TranscriptCoordinator")
 
-/// Playback bridge — the coordinator needs the audio manager for
-/// `seekToSegment` and the local file path for generation checks.
+/// Playback bridge — the coordinator needs playback for `seekToSegment` and
+/// the local file path for generation checks.
 @MainActor
 protocol TranscriptPlaybackBridge: AnyObject {
-  var audioManager: AudioManager { get }
   var localAudioPath: String? { get }
-  var isPlayingThisEpisode: Bool { get }
-  func playAction()
+  func playAction(at startTime: TimeInterval?)
 }
 
 /// Translation bridge — called once SRT parsing finishes so any cached
@@ -102,6 +100,10 @@ final class TranscriptCoordinator {
   /// Synchronous mirror of the stored transcript's generation date for view rendering.
   var cachedTranscriptDate: Date?
 
+  /// The stored transcript's provenance. Held here because the view reads it on
+  /// every playback tick, too often for a fetch.
+  var transcriptSource = ""
+
   // MARK: - Inputs / Host
 
   @ObservationIgnored let episode: PodcastEpisodeInfo
@@ -117,10 +119,8 @@ final class TranscriptCoordinator {
   @ObservationIgnored private var rssTranscriptCheckTask: Task<Void, Never>?
   @ObservationIgnored private var rssTranscriptDownloadTask: Task<Void, Never>?
   @ObservationIgnored private var loadExistingTranscriptTask: Task<Void, Never>?
-  @ObservationIgnored private var loadTranscriptDateTask: Task<Void, Never>?
-  @ObservationIgnored private var seekTask: Task<Void, Never>?
 
-  @ObservationIgnored private var isObservingTranscriptManager = false
+  @ObservationIgnored private var transcriptObservation: ObservationTracking.Token?
 
   // MARK: - Init / Setup
 
@@ -147,13 +147,6 @@ final class TranscriptCoordinator {
   // MARK: - Computed
 
   var hasTranscript: Bool { !transcriptText.isEmpty }
-
-  /// Stored transcript's generation date. UI should read `cachedTranscriptDate`.
-  var transcriptGeneratedAt: Date? {
-    get async {
-      TranscriptStore.shared.generatedAt(episodeTitle: episode.title, podcastTitle: podcastTitle)
-    }
-  }
 
   /// Plain-text paragraphs assembled from segments — used for clipboard, share, AI.
   var cleanTranscriptText: String {
@@ -187,11 +180,6 @@ final class TranscriptCoordinator {
     return false
   }
 
-  var hasDownloadedRSSTranscript: Bool {
-    if case .downloaded = rssTranscriptState { return true }
-    return false
-  }
-
   var transcriptSentences: [TranscriptSentence] { groupedSentences }
 
   // MARK: - Episode key
@@ -214,11 +202,17 @@ final class TranscriptCoordinator {
   private func syncTranscriptState() {
     guard let job = TranscriptManager.shared.activeJobs[episodeKey] else {
       // The job vanished while we still show progress: it was cancelled
-      // elsewhere, e.g. cancelling its download drops a waiting job. A
-      // finished job reports .completed before it is removed.
+      // elsewhere, e.g. cancelling its download drops a waiting job, or it
+      // finished while nothing was observing. A transcript from before the
+      // job is still stored.
       if isTranscriptProcessing {
-        isObservingTranscriptManager = false
         transcriptState = .idle
+        if TranscriptStore.shared.exists(episodeTitle: episode.title, podcastTitle: podcastTitle) {
+          loadExistingTranscriptTask?.cancel()
+          loadExistingTranscriptTask = Task { [weak self] in
+            await self?.loadExistingTranscript()
+          }
+        }
       }
       return
     }
@@ -255,21 +249,13 @@ final class TranscriptCoordinator {
   }
 
   private func observeTranscriptManager() {
-    guard !isObservingTranscriptManager else { return }
-    isObservingTranscriptManager = true
-    startTranscriptObservation()
-  }
-
-  private func startTranscriptObservation() {
-    guard isObservingTranscriptManager else { return }
-    withObservationTracking {
+    guard transcriptObservation == nil else { return }
+    transcriptObservation = observeChanges {
       _ = TranscriptManager.shared.activeJobs
-    } onChange: { [weak self] in
-      Task { @MainActor in
-        guard let self, self.isObservingTranscriptManager else { return }
-        self.syncTranscriptState()
-        self.startTranscriptObservation()
-      }
+    } perform: { [weak self] in
+      // A change can still be on its way here when the observation ends.
+      guard let self, transcriptObservation != nil else { return }
+      syncTranscriptState()
     }
   }
 
@@ -369,8 +355,13 @@ final class TranscriptCoordinator {
       } else {
         guard !Task.isCancelled else { return }
         self.checkRSSTranscriptAvailability()
-        self.checkAndObserveTranscriptJob()
       }
+
+      // With or without a stored transcript: a regeneration may be running,
+      // or a job may be started elsewhere while the page is open.
+      guard !Task.isCancelled else { return }
+      self.observeTranscriptManager()
+      self.syncTranscriptState()
     }
   }
 
@@ -420,8 +411,9 @@ final class TranscriptCoordinator {
       episodeTitle: episode.title,
       podcastTitle: podcastTitle
     )
-    isObservingTranscriptManager = false
     transcriptState = .idle
+    // Cancelling a regeneration leaves the old transcript in place.
+    checkTranscriptStatus()
   }
 
   /// Regenerate transcript from downloaded audio, replacing any RSS transcript.
@@ -451,6 +443,9 @@ final class TranscriptCoordinator {
     }
 
     transcriptSegments = segments
+    transcriptSource = TranscriptStore.shared.source(
+      episodeTitle: episode.title, podcastTitle: podcastTitle
+    )
     transcriptText = TranscriptStore.shared.loadSRT(
       episodeTitle: episode.title, podcastTitle: podcastTitle
     ) ?? ""
@@ -460,16 +455,6 @@ final class TranscriptCoordinator {
     transcriptState = .completed
     regroupSentences()
     await host?.loadTranslationsAfterParsing()
-  }
-
-  func loadTranscriptDate() {
-    loadTranscriptDateTask?.cancel()
-    loadTranscriptDateTask = Task { [weak self] in
-      guard let self else { return }
-      let date = await self.transcriptGeneratedAt
-      guard !Task.isCancelled else { return }
-      self.cachedTranscriptDate = date
-    }
   }
 
   /// Decode common HTML entities — used by translation
@@ -485,17 +470,7 @@ final class TranscriptCoordinator {
     guard let host else { return }
     let targetTime = segment.startTime
     logger.info("seekToSegment id=\(segment.id) target=\(targetTime, format: .fixed(precision: 3))s")
-    if !host.isPlayingThisEpisode {
-      host.playAction()
-      seekTask?.cancel()
-      seekTask = Task { [weak self] in
-        try? await Task.sleep(for: .seconds(0.3))
-        guard let self, !Task.isCancelled, let host = self.host else { return }
-        host.audioManager.seek(to: targetTime)
-      }
-    } else {
-      host.audioManager.seek(to: targetTime)
-    }
+    host.playAction(at: targetTime)
   }
 
   // MARK: - Sentence Grouping & Search
@@ -527,14 +502,12 @@ final class TranscriptCoordinator {
   // MARK: - Cleanup
 
   func cleanup() {
-    isObservingTranscriptManager = false
+    transcriptObservation = nil
 
     checkTranscriptTask?.cancel(); checkTranscriptTask = nil
     rssTranscriptCheckTask?.cancel(); rssTranscriptCheckTask = nil
     rssTranscriptDownloadTask?.cancel(); rssTranscriptDownloadTask = nil
     loadExistingTranscriptTask?.cancel(); loadExistingTranscriptTask = nil
-    loadTranscriptDateTask?.cancel(); loadTranscriptDateTask = nil
-    seekTask?.cancel(); seekTask = nil
 
     transcriptText = ""
     transcriptSegments = []
@@ -609,7 +582,7 @@ extension TranscriptCoordinator {
     let lang = podcastLanguage.lowercased()
     let resolved = resolvedLanguage(lang)
     if standard.contains(where: { $0.id == resolved }) { return standard }
-    let displayName = Locale.current.localizedString(forLanguageCode: lang) ?? lang
+    let displayName = Formatters.appLocale.localizedString(forIdentifier: lang) ?? lang
     let name = String(format: String.appLocalized("%@ (podcast)"), displayName)
     return [SettingsViewModel.TranscriptLocaleOption(id: lang, name: name)] + standard
   }
@@ -618,13 +591,13 @@ extension TranscriptCoordinator {
   var transcriptLanguageName: String {
     if effectiveEngine == .whisper, selectedTranscriptLanguage == nil {
       if let detected = transcriptDetectedLanguage {
-        return pickerLocales.first { $0.id == detected }?.name
-          ?? Locale.current.localizedString(forLanguageCode: detected)
+        return pickerLocales.first { $0.id == detected }?.displayName
+          ?? Formatters.appLocale.localizedString(forIdentifier: detected)
           ?? detected
       }
       return String.appLocalized("Auto-detect")
     }
     let code = selectedTranscriptLanguage ?? podcastLanguage
-    return pickerLocales.first { $0.id == resolvedLanguage(code) }?.name ?? code
+    return pickerLocales.first { $0.id == resolvedLanguage(code) }?.displayName ?? code
   }
 }

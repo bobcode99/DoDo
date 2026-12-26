@@ -106,24 +106,6 @@ struct EpisodeAdvance {
 
     // MARK: - Queue
 
-    @Test("A finished stream plays the next queued episode on the same player")
-    func queueAdvanceReusesPlayer() async throws {
-        try await withCleanManager(autoPlay: false) {
-            start(episode("A"))
-            let player = try #require(manager.player)
-            manager.queue = [episode("B")]
-
-            try await finishCurrentEpisode()
-
-            #expect(manager.currentEpisode?.title == "B")
-            #expect(manager.isPlaying)
-            #expect(manager.queue.isEmpty)
-            #expect(manager.player === player, "the player is kept; only its item is swapped")
-            let url = (manager.player?.currentItem?.asset as? AVURLAsset)?.url
-            #expect(url?.absoluteString == "https://example.com/B.mp3")
-        }
-    }
-
     @Test("The queue wins over autoplay suggestions")
     func queueBeatsAutoplay() async throws {
         try await withCleanManager(autoPlay: true) {
@@ -135,54 +117,6 @@ struct EpisodeAdvance {
 
             #expect(manager.currentEpisode?.title == "Queued")
             #expect(manager.queue.isEmpty)
-        }
-    }
-
-    // MARK: - Autoplay
-
-    @Test("With autoplay on, the top Up Next suggestion plays and the finished one is dropped")
-    func autoplayPicksTopCandidate() async throws {
-        try await withCleanManager(autoPlay: true) {
-            start(episode("A"))
-            let player = try #require(manager.player)
-            let expected = try await finishCurrentEpisode(offering: [episode("A"), episode("C"), episode("D")])
-
-            #expect(expected != nil)
-            #expect(manager.currentEpisode?.id == expected?.id, "normally C, unless the host's Up Next just replaced the list")
-            #expect(manager.isPlaying)
-            #expect(!manager.autoPlayCandidates.contains { $0.title == "A" }, "the finished episode is never offered again")
-            #expect(manager.player === player)
-        }
-    }
-
-    @Test("With autoplay off and no queue, playback stops rewound to the start")
-    func nothingNextStopsAtStart() async throws {
-        try await withCleanManager(autoPlay: false) {
-            start(episode("A"))
-            manager.autoPlayCandidates = [episode("C")]
-
-            try await finishCurrentEpisode()
-
-            #expect(!manager.isPlaying)
-            #expect(manager.currentEpisode?.title == "A", "the finished episode stays loaded for replay")
-            #expect(manager.currentTime == 0)
-        }
-    }
-
-    // MARK: - Sleep timer
-
-    @Test("Sleep timer 'end of episode' stops instead of advancing")
-    func sleepTimerEndOfEpisodeStops() async throws {
-        try await withCleanManager(autoPlay: true) {
-            start(episode("A"))
-            manager.queue = [episode("B")]
-            manager.setSleepTimer(.endOfEpisode)
-
-            try await finishCurrentEpisode()
-
-            #expect(!manager.isPlaying)
-            #expect(manager.queue.map(\.title) == ["B"], "queue untouched for next time")
-            #expect(manager.sleepTimerOption == .off, "the timer is spent")
         }
     }
 
@@ -359,6 +293,8 @@ struct EpisodeAdvance {
             #expect(manager.isPlaying)
             #expect(manager.queue.isEmpty)
             #expect(manager.player === player)
+            let url = (manager.player?.currentItem?.asset as? AVURLAsset)?.url
+            #expect(url?.absoluteString == "https://example.com/B.mp3")
         }
     }
 
@@ -402,6 +338,7 @@ struct EpisodeAdvance {
             try await finishCurrentEpisode()
 
             #expect(!manager.isPlaying)
+            #expect(manager.player?.rate == 0, "skip-outro ends with audio still running")
             #expect(manager.queue.map(\.title) == ["B"])
             #expect(manager.sleepTimerOption == .off)
         }
@@ -445,5 +382,4 @@ struct EpisodeAdvance {
         }
     }
 }
-
 }

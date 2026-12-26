@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import PodcastAnalyzer
 
@@ -24,5 +25,31 @@ import Testing
 
     #expect(AutoDownloadPolicy.allNew.covers(title: "x", pubDate: nil, latestTitles: [], now: now))
     #expect(!AutoDownloadPolicy.off.covers(title: "x", pubDate: now, latestTitles: [], now: now))
+  }
+
+  @Test("Downloading by hand takes over a failed automatic attempt")
+  func manualDownloadIsKept() throws {
+    let schema = Schema([EpisodeDownloadModel.self])
+    let container = try ModelContainer(
+      for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)])
+    let manager = DownloadManager.shared
+    let previous = manager.modelContainer
+    manager.modelContainer = container
+    defer { manager.modelContainer = previous }
+
+    let row = EpisodeDownloadModel(episodeTitle: "Kept", podcastTitle: "Auto Mark", audioURL: "")
+    row.isAutoDownloaded = true
+    container.mainContext.insert(row)
+    try container.mainContext.save()
+    func isMarked() throws -> Bool? {
+      try ModelContext(container).fetch(FetchDescriptor<EpisodeDownloadModel>()).first?.isAutoDownloaded
+    }
+
+    // No audio URL, so nothing is really downloaded.
+    let episode = PodcastEpisodeInfo(title: "Kept")
+    manager.downloadEpisode(episode: episode, podcastTitle: "Auto Mark", requestedByUser: false)
+    #expect(try isMarked() == true)
+    manager.downloadEpisode(episode: episode, podcastTitle: "Auto Mark")
+    #expect(try isMarked() == false)
   }
 }

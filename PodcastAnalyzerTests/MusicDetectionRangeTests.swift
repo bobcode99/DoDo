@@ -32,34 +32,6 @@ struct MusicDetectionRangeTests {
         #expect(range(0, 0).duration == 0)
     }
 
-    @Test("Overlap is symmetric and only counts a shared interval, not a shared edge")
-    func overlap() {
-        let intro = range(0, 30)
-
-        #expect(intro.overlaps(with: range(20, 40)))
-        #expect(range(20, 40).overlaps(with: intro))
-        #expect(intro.overlaps(with: range(5, 10)))   // fully contained
-        #expect(intro.overlaps(with: range(40, 50)) == false)
-        // Touching at the boundary is not an overlap: the ranges are half-open,
-        // so speech starting exactly where music ends is speech.
-        #expect(intro.overlaps(with: range(30, 40)) == false)
-    }
-
-    @Test("A zero-length range never overlaps itself")
-    func emptyRangeDoesNotOverlapItself() {
-        #expect(range(10, 10).overlaps(with: range(10, 10)) == false)
-    }
-
-    @Test("A zero-length probe strictly inside a range does report an overlap")
-    func emptyProbeInsideARange() {
-        // Documenting the arithmetic rather than endorsing it: `start < other.end
-        // && other.start < end` is true for an empty range in the interior. The
-        // classifier never emits empty ranges, so this is a boundary note, not a
-        // path the app takes.
-        #expect(range(0, 30).overlaps(with: range(10, 10)))
-        #expect(range(10, 10).overlaps(with: range(0, 30)))
-    }
-
     @Test("Containment includes the start and excludes the end")
     func containment() {
         let music = range(10, 20)

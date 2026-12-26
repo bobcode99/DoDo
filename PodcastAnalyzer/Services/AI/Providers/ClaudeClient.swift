@@ -116,8 +116,8 @@ nonisolated struct ClaudeClient: AIProviderClient {
         }
 
         if httpResponse.statusCode != 200 {
-            let errorBody = String(data: data, encoding: .utf8) ?? "Unknown error"
-            throw CloudAIError.apiError(statusCode: httpResponse.statusCode, message: errorBody)
+            throw AIProviderHelpers.httpError(
+                status: httpResponse.statusCode, body: String(data: data, encoding: .utf8) ?? "")
         }
 
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -172,11 +172,9 @@ nonisolated struct ClaudeClient: AIProviderClient {
         }
 
         if httpResponse.statusCode != 200 {
-            let errorMessage = try await AIProviderHelpers.readStreamError(from: bytes)
-            if let parsed = AIProviderHelpers.parseErrorMessage(from: errorMessage) {
-                throw CloudAIError.apiError(statusCode: httpResponse.statusCode, message: parsed)
-            }
-            throw CloudAIError.apiError(statusCode: httpResponse.statusCode, message: errorMessage.isEmpty ? "Claude request failed" : errorMessage)
+            throw AIProviderHelpers.httpError(
+                status: httpResponse.statusCode,
+                body: try await AIProviderHelpers.readStreamError(from: bytes))
         }
 
         var fullContent = ""
@@ -215,10 +213,7 @@ nonisolated struct ClaudeClient: AIProviderClient {
             throw AIProviderHelpers.outputBudgetExhausted(provider)
         }
         if fullContent.isEmpty {
-            throw CloudAIError.apiError(
-                statusCode: 200,
-                message: "Claude returned an empty response. The prompt may exceed the model's context window — try a shorter episode or a model with a larger context."
-            )
+            throw AIProviderHelpers.emptyResponse(provider)
         }
 
         return fullContent

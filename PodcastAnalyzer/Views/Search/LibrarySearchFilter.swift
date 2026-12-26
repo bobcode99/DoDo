@@ -14,6 +14,22 @@ struct LibrarySearchEpisode {
     let podcastTitle: String
     let podcastImageURL: String
     let podcastLanguage: String
+
+    /// Nil without audio.
+    var playbackEpisode: PlaybackEpisode? {
+        guard let audioURL = episode.audioURL else { return nil }
+        return PlaybackEpisode(
+            id: EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episode.title),
+            title: episode.title,
+            podcastTitle: podcastTitle,
+            audioURL: audioURL,
+            imageURL: episode.imageURL ?? podcastImageURL,
+            episodeDescription: episode.podcastEpisodeDescription,
+            pubDate: episode.pubDate,
+            duration: episode.duration,
+            guid: episode.guid
+        )
+    }
 }
 
 enum LibrarySearchFilter {

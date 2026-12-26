@@ -9,6 +9,8 @@
 import SwiftData
 import AppIntents
 import Foundation
+import Nuke
+import SwiftUI
 
 // MARK: - Import Podcasts Intent
 
@@ -36,7 +38,11 @@ struct ImportPodcastsIntent: AppIntent {
         let rssURLs = parseRSSURLs(from: combinedText)
 
         if rssURLs.isEmpty {
-            return .result(value: "No RSS feed URLs found in the provided text.")
+            return .result(value: String(localized: "No RSS feed URLs found in the provided text."))
+        }
+
+        guard let container = AppIntentsModelStore.container else {
+            throw PodcastIntentError.libraryUnavailable
         }
 
         // Importing *is* completing setup — if this ran from first-launch
@@ -45,14 +51,9 @@ struct ImportPodcastsIntent: AppIntent {
         // podcastanalyzer://import-podcasts handler in the App struct.
         UserDefaults.standard.set(true, forKey: Constants.hasCompletedOnboardingKey)
 
-        // Post notification to trigger import in the app
-        NotificationCenter.default.post(
-            name: .importPodcastsRequested,
-            object: nil,
-            userInfo: ["rssURLs": rssURLs]
-        )
+        PodcastImportManager.shared.startImport(rssURLs, into: container)
 
-        return .result(value: "Importing \(rssURLs.count) podcasts. Please wait...")
+        return .result(value: String(localized: "Importing \(rssURLs.count) podcasts. Please wait..."))
     }
 
     private func parseRSSURLs(from text: String) -> [String] {
@@ -216,14 +217,14 @@ struct GetCurrentTranscriptIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
         // Get the current episode's transcript from the audio manager
-        let transcript = await getCurrentTranscript()
+        let transcript = try await getCurrentTranscript()
         return .result(value: transcript)
     }
 
     @MainActor
-    private func getCurrentTranscript() -> String {
+    private func getCurrentTranscript() throws -> String {
         guard let episode = AudioManager.shared.currentEpisode else {
-            return "No episode is currently playing."
+            throw PodcastIntentError.nothingPlaying
         }
 
         // Transcripts live in SwiftData (TranscriptStore), not caption files.
@@ -233,7 +234,7 @@ struct GetCurrentTranscriptIntent: AppIntent {
             return text
         }
 
-        return "No transcript available for this episode."
+        throw PodcastIntentError.noTranscript
     }
 }
 
@@ -280,6 +281,41 @@ enum ShortcutAnalysisType: String, Codable, CaseIterable, Sendable {
     case entities = "Entities"
     case fullAnalysis = "Full Analysis"
     case askQuestion = "Ask Question"
+
+    /// What people read. The raw value is what saved shortcuts store.
+    nonisolated var title: LocalizedStringResource {
+        switch self {
+        case .summary: "Summary"
+        case .highlights: "Highlights"
+        case .entities: "Entities"
+        case .fullAnalysis: "Full Analysis"
+        case .askQuestion: "Ask Question"
+        }
+    }
+}
+
+// MARK: - Errors
+
+/// Thrown rather than returned, so Siri and Shortcuts don't report success or
+/// hand the sentence to the next action as if it were the result.
+nonisolated enum PodcastIntentError: Error, CustomLocalizedStringResourceConvertible {
+    case nothingPlaying
+    case nothingToResume
+    case noTranscript
+    case libraryUnavailable
+    case showNotFound
+    case noPlayableEpisode
+
+    var localizedStringResource: LocalizedStringResource {
+        switch self {
+        case .nothingPlaying: "No episode is currently playing."
+        case .nothingToResume: "There is no episode to resume yet."
+        case .noTranscript: "No transcript available for this episode."
+        case .libraryUnavailable: "Your library isn't available. Open DoDo and try again."
+        case .showNotFound: "That podcast is no longer in your library."
+        case .noPlayableEpisode: "That podcast has no episode to play."
+        }
+    }
 }
 
 struct AnalysisTypeEntity: AppEntity, Sendable {
@@ -291,7 +327,7 @@ struct AnalysisTypeEntity: AppEntity, Sendable {
     }
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: "\(type.rawValue)")
+        DisplayRepresentation(title: type.title)
     }
 
     static var defaultQuery: AnalysisTypeQuery { AnalysisTypeQuery() }
@@ -328,7 +364,7 @@ struct PlayLastEpisodeIntent: AudioPlaybackIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        SiriPlaybackController.play()
+        try SiriPlaybackController.play()
         return .result()
     }
 }
@@ -342,7 +378,9 @@ struct PlayPauseIntent: AudioPlaybackIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        SiriPlaybackController.togglePlayPause()
+        try SiriPlaybackController.togglePlayPause()
+        // The system redraws the card by itself, but only seconds later.
+        NowPlayingSnippetIntent.reload()
         return .result()
     }
 }
@@ -365,7 +403,7 @@ struct PausePodcastIntent: AudioPlaybackIntent {
 struct SkipForwardIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Skip Forward"
     static let description = IntentDescription(
-        "Skip forward 15 seconds in the current episode"
+        "Skip forward in the current episode"
     )
 
     @MainActor
@@ -379,13 +417,53 @@ struct SkipForwardIntent: AudioPlaybackIntent {
 struct SkipBackwardIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Skip Backward"
     static let description = IntentDescription(
-        "Skip backward 15 seconds in the current episode"
+        "Skip backward in the current episode"
     )
 
     @MainActor
     func perform() async throws -> some IntentResult {
         SiriPlaybackController.skipBackward()
         return .result()
+    }
+}
+
+/// "What's playing?": answers with the episode and a card to control it from.
+struct WhatsPlayingIntent: AppIntent {
+    static let title: LocalizedStringResource = "What's Playing"
+    static let description = IntentDescription(
+        "Shows the current podcast episode with playback controls"
+    )
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetIntent {
+        guard let episode = AudioManager.shared.currentEpisode else {
+            return .result(dialog: "Nothing is playing.", snippetIntent: NowPlayingSnippetIntent())
+        }
+        return .result(
+            dialog: "\(episode.title), from \(episode.podcastTitle)",
+            snippetIntent: NowPlayingSnippetIntent())
+    }
+}
+
+/// The card behind `WhatsPlayingIntent`. The system runs it again after each
+/// button on it, so it only reads.
+struct NowPlayingSnippetIntent: SnippetIntent {
+    static let title: LocalizedStringResource = "Now Playing"
+    static let isDiscoverable = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ShowsSnippetView {
+        let player = AudioManager.shared
+        var artwork: PlatformImage?
+        if let address = player.currentEpisode?.imageURL,
+            let url = URL(string: AppleArtworkURL.canonical(address)) {
+            // The card is drawn once, so its artwork has to be loaded by then.
+            artwork = try? await ImagePipeline.shared.image(
+                for: ImageRequest(url: url, processors: [.resize(width: 80)]))
+        }
+        return .result(
+            view: NowPlayingSnippetView(
+                episode: player.currentEpisode, isPlaying: player.isPlaying, artwork: artwork))
     }
 }
 
@@ -422,9 +500,6 @@ extension PodcastAppEntity {
 struct PodcastEntityQuery: EntityStringQuery {
     @MainActor
     func entities(for identifiers: [String]) async throws -> [PodcastAppEntity] {
-        #if DEBUG && os(iOS)
-        NowPlayingLaunchProbe.log("PodcastEntityQuery.entities(for: \(identifiers))")
-        #endif
         let needles = Set(identifiers)
         return AppIntentsModelStore.subscribedPodcasts { needles.contains($0.rssUrl) }
     }
@@ -458,51 +533,37 @@ struct PlayPodcastByNameIntent: AudioPlaybackIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard let container = AppIntentsModelStore.container else { return .result() }
+        guard let container = AppIntentsModelStore.container else {
+            throw PodcastIntentError.libraryUnavailable
+        }
         let context = container.mainContext
 
         let rssUrl = podcast.id
         let podcastDescriptor = FetchDescriptor<PodcastInfoModel>(
             predicate: #Predicate<PodcastInfoModel> { $0.rssUrl == rssUrl }
         )
-        guard let model = try? context.fetch(podcastDescriptor).first else { return .result() }
+        guard let model = try? context.fetch(podcastDescriptor).first else {
+            throw PodcastIntentError.showNotFound
+        }
 
         let sortedEpisodes = model.podcastInfo.episodes.sorted {
             ($0.pubDate ?? .distantPast) > ($1.pubDate ?? .distantPast)
         }
         guard let latest = sortedEpisodes.first(where: { ($0.audioURL ?? "").isEmpty == false }),
-              let audioURL = latest.audioURL else { return .result() }
+              let audioURL = latest.audioURL else { throw PodcastIntentError.noPlayableEpisode }
 
-        // Resume from saved position if any.
-        let podcastTitle = model.title
-        let episodeTitle = latest.title
-        let episodeKey = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
-        var startTime: TimeInterval = 0
-        let downloadDescriptor = FetchDescriptor<EpisodeDownloadModel>(
-            predicate: #Predicate<EpisodeDownloadModel> { $0.id == episodeKey }
-        )
-        if let saved = try? context.fetch(downloadDescriptor).first, !saved.isCompleted {
-            startTime = saved.lastPlaybackPosition
-        }
-
-        let playbackEpisode = PlaybackEpisode(
-            id: latest.id,
-            title: latest.title,
-            podcastTitle: podcastTitle,
-            audioURL: audioURL,
-            imageURL: latest.imageURL ?? model.imageURL,
-            episodeDescription: latest.podcastEpisodeDescription,
-            pubDate: latest.pubDate,
-            duration: latest.duration,
-            guid: latest.guid
-        )
-
-        AudioManager.shared.play(
-            episode: playbackEpisode,
-            audioURL: audioURL,
-            startTime: startTime,
-            imageURL: playbackEpisode.imageURL,
-            useDefaultSpeed: startTime == 0
+        AudioManager.shared.ensurePlaying(
+            PlaybackEpisode(
+                id: EpisodeKeyUtils.makeKey(podcastTitle: model.title, episodeTitle: latest.title),
+                title: latest.title,
+                podcastTitle: model.title,
+                audioURL: audioURL,
+                imageURL: latest.imageURL ?? model.imageURL,
+                episodeDescription: latest.podcastEpisodeDescription,
+                pubDate: latest.pubDate,
+                duration: latest.duration,
+                guid: latest.guid
+            )
         )
 
         return .result()
@@ -535,16 +596,19 @@ enum AppIntentsModelStore {
 
 @MainActor
 private enum SiriPlaybackController {
-    static func play() {
+    static func play() throws {
+        guard AudioManager.shared.currentEpisode != nil else {
+            throw PodcastIntentError.nothingToResume
+        }
         AudioManager.shared.resume()
     }
 
-    static func togglePlayPause() {
+    static func togglePlayPause() throws {
         let audioManager = AudioManager.shared
         if audioManager.isPlaying {
             audioManager.pause()
         } else {
-            play()
+            try play()
         }
     }
 
@@ -630,7 +694,7 @@ struct PodcastAnalyzerShortcuts: AppShortcutsProvider {
                 "Fast forward podcast in \(.applicationName)"
             ],
             shortTitle: "Skip Forward",
-            systemImageName: "goforward.15"
+            systemImageName: "goforward"
         )
 
         AppShortcut(
@@ -641,7 +705,7 @@ struct PodcastAnalyzerShortcuts: AppShortcutsProvider {
                 "Rewind podcast in \(.applicationName)"
             ],
             shortTitle: "Skip Backward",
-            systemImageName: "gobackward.15"
+            systemImageName: "gobackward"
         )
 
         AppShortcut(
@@ -677,6 +741,17 @@ struct PodcastAnalyzerShortcuts: AppShortcutsProvider {
             shortTitle: "Analyze Transcript",
             systemImageName: "sparkles"
         )
+
+        AppShortcut(
+            intent: WhatsPlayingIntent(),
+            phrases: [
+                "What's playing in \(.applicationName)",
+                "What's playing on \(.applicationName)",
+                "Show the current episode in \(.applicationName)"
+            ],
+            shortTitle: "What's Playing",
+            systemImageName: "waveform"
+        )
     }
 }
 
@@ -684,6 +759,4 @@ struct PodcastAnalyzerShortcuts: AppShortcutsProvider {
 
 extension Notification.Name {
     static let shortcutsAnalysisCompleted = Notification.Name("shortcutsAnalysisCompleted")
-    static let shortcutsAnalysisRequested = Notification.Name("shortcutsAnalysisRequested")
-    static let importPodcastsRequested = Notification.Name("importPodcastsRequested")
 }

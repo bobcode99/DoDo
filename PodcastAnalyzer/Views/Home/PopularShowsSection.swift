@@ -2,7 +2,7 @@
 //  PopularShowsSection.swift
 //  PodcastAnalyzer
 //
-//  Vertical list of top podcasts for the current region.
+//  The first few of the region's top podcasts.
 //
 
 import SwiftUI
@@ -11,15 +11,17 @@ struct PopularShowsSection: View {
   let viewModel: HomeViewModel
 
   @State private var subscribeError: String?
+  @State private var columnCount = 1
   @ScaledMetric(relativeTo: .largeTitle) private var emptyGlyphSize: CGFloat = 40
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      VStack(alignment: .leading, spacing: 2) {
-        header
-        freshnessCaption
-      }
-      .padding(.horizontal)
+      HomeSectionHeader(
+        title: Text("Popular Shows"),
+        subtitle: savedCaption,
+        isLoading: viewModel.isLoadingTopPodcasts,
+        route: viewModel.topPodcasts.isEmpty ? nil : PopularShowsDestination()
+      )
 
       if viewModel.topPodcasts.isEmpty && !viewModel.isLoadingTopPodcasts {
         emptyState
@@ -47,44 +49,10 @@ struct PopularShowsSection: View {
     }
   }
 
-  /// "Updated 2h ago" online, "Offline · saved 2h ago" when showing saved data.
-  @ViewBuilder
-  private var freshnessCaption: some View {
-    if let fetchedAt = viewModel.popularShowsFetchedAt {
-      HStack(spacing: 4) {
-        if viewModel.isOffline {
-          Image(systemName: "wifi.slash")
-          Text("Offline · saved \(fetchedAt, format: .relative(presentation: .named))")
-        } else {
-          Text("Updated \(fetchedAt, format: .relative(presentation: .named))")
-        }
-      }
-      .font(.caption)
-      .foregroundStyle(.secondary)
-    }
-  }
-
-  private var header: some View {
-    HStack {
-      Text("Popular Shows")
-        .font(.title2)
-        .bold()
-
-      Spacer()
-
-      if viewModel.isLoadingTopPodcasts {
-        ProgressView()
-          .scaleEffect(0.8)
-      }
-
-      if !viewModel.topPodcasts.isEmpty {
-        NavigationLink(value: PopularShowsDestination()) {
-          Text("See All")
-            .font(.subheadline)
-            .foregroundStyle(.tint)
-        }
-      }
-    }
+  /// How old the shown chart is, once it can't be refreshed.
+  private var savedCaption: Text? {
+    guard viewModel.isOffline, let fetchedAt = viewModel.popularShowsFetchedAt else { return nil }
+    return Text("Offline · saved \(fetchedAt, format: .relative(presentation: .named))")
   }
 
   private var emptyState: some View {
@@ -108,7 +76,7 @@ struct PopularShowsSection: View {
 
   private var list: some View {
     LazyVGrid(columns: TopPodcastRow.columns, spacing: 0) {
-      ForEach(viewModel.topPodcasts.prefix(25).enumerated(), id: \.element.id) { index, podcast in
+      ForEach(viewModel.topPodcasts.prefix(5 * columnCount).enumerated(), id: \.element.id) { index, podcast in
         TopPodcastRow(
           podcast: podcast,
           rank: index + 1,
@@ -117,6 +85,11 @@ struct PopularShowsSection: View {
         )
       }
     }
-    .padding(.horizontal)
+    .onGeometryChange(for: Int.self) { proxy in
+      TopPodcastRow.columnCount(width: proxy.size.width)
+    } action: { count in
+      columnCount = count
+    }
+    .padding(.horizontal, HomeLayout.inset)
   }
 }

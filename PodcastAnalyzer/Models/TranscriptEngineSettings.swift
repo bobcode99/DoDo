@@ -26,7 +26,7 @@ enum TranscriptEngine: String, CaseIterable, Identifiable {
         }
     }
 
-    var description: String {
+    var description: LocalizedStringResource {
         switch self {
         case .appleSpeech:
             "Built-in on-device speech recognition. Fast setup, no extra download required."
@@ -82,34 +82,13 @@ enum WhisperModelVariant: String, CaseIterable, Identifiable {
         }
     }
 
-    var approximateSizeBytes: Int64 {
-        switch self {
-        case .tiny: 75_000_000
-        case .base: 142_000_000
-        case .small: 466_000_000
-        case .medium: 1_500_000_000
-        case .largeV3Turbo: 1_600_000_000
-        }
-    }
-
-    var accuracyNote: String {
+    var accuracyNote: LocalizedStringResource {
         switch self {
         case .tiny: "Fastest, lowest accuracy"
         case .base: "Good balance for older devices"
         case .small: "Recommended — best accuracy/speed ratio"
         case .medium: "High accuracy, macOS recommended"
         case .largeV3Turbo: "Highest accuracy, Apple Silicon recommended"
-        }
-    }
-
-    /// Which platform/device this model best suits.
-    var recommendedFor: String {
-        switch self {
-        case .tiny: "iPhone 11 and older / iPod Touch"
-        case .base: "iPhone 12–13 / older Macs"
-        case .small: "iPhone 14+ / iPad / any Mac"
-        case .medium: "macOS (Apple Silicon recommended)"
-        case .largeV3Turbo: "macOS Apple Silicon (M1+)"
         }
     }
 
@@ -203,7 +182,7 @@ final class WhisperModelManager {
 
     /// Checks which models are already downloaded on disk and updates statuses.
     func checkAllModelStatuses() {
-        for variant in WhisperModelVariant.allCases {
+        for variant in WhisperModelVariant.allCases where !status(for: variant).isDownloading {
             let exists = WhisperModelManager.modelExistsOnDisk(variant)
             modelStatuses[variant] = exists ? .ready : .notDownloaded
         }
@@ -219,25 +198,31 @@ final class WhisperModelManager {
         guard !(modelStatuses[variant]?.isDownloading ?? false) else { return }
         guard modelStatuses[variant] != .ready else { return }
 
-        downloadTasks[variant]?.cancel()
+        let previous = downloadTasks[variant]
         modelStatuses[variant] = .downloading(progress: 0)
 
         downloadTasks[variant] = Task { [weak self] in
+            // A cancelled download deletes its folder as it unwinds; let it
+            // finish before writing there again.
+            await previous?.value
             guard let self else { return }
             do {
+                try Task.checkCancellation()
                 try await WhisperTranscriptService.downloadModel(
                     variant: variant,
                     onProgress: { [weak self] progress in
                         Task { @MainActor [weak self] in
+                            guard self?.status(for: variant).isDownloading == true else { return }
                             self?.modelStatuses[variant] = .downloading(progress: progress)
                         }
                     }
                 )
                 modelStatuses[variant] = .ready
                 logger.info("Whisper model downloaded: \(variant.rawValue)")
-            } catch is CancellationError {
-                modelStatuses[variant] = .notDownloaded
             } catch {
+                WhisperModelManager.deleteModelFromDisk(variant)
+                // cancelDownload has already set the status.
+                guard !Task.isCancelled else { return }
                 modelStatuses[variant] = .error(error.localizedDescription)
                 logger.error("Whisper model download failed: \(error.localizedDescription, privacy: .public)")
             }
@@ -246,7 +231,6 @@ final class WhisperModelManager {
 
     func cancelDownload(_ variant: WhisperModelVariant) {
         downloadTasks[variant]?.cancel()
-        downloadTasks[variant] = nil
         if modelStatuses[variant]?.isDownloading ?? false {
             modelStatuses[variant] = .notDownloaded
         }
@@ -262,34 +246,33 @@ final class WhisperModelManager {
     // MARK: - Disk Helpers
 
     /// WhisperKit's HubApi stores models in `~/Documents/huggingface/models/argmaxinc/whisperkit-coreml/`.
-    private static func modelDirectory(for variant: WhisperModelVariant) -> URL {
+    nonisolated static func modelDirectory(for variant: WhisperModelVariant) -> URL {
         let documentsDir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         return documentsDir
             .appendingPathComponent("huggingface/models/argmaxinc/whisperkit-coreml")
             .appendingPathComponent(variant.rawValue)
     }
 
+    /// Present while a download is under way, so a quit mid-way doesn't leave
+    /// a partial folder that reads as a model. Marking the unfinished rather than
+    /// the finished keeps models downloaded before the marker existed.
+    nonisolated static func incompleteMarker(for directory: URL) -> URL {
+        directory.appendingPathExtension("incomplete")
+    }
+
+    static func isModelComplete(at directory: URL) -> Bool {
+        FileManager.default.fileExists(atPath: directory.path)
+            && !FileManager.default.fileExists(atPath: incompleteMarker(for: directory).path)
+    }
+
     static func modelExistsOnDisk(_ variant: WhisperModelVariant) -> Bool {
-        FileManager.default.fileExists(atPath: modelDirectory(for: variant).path)
+        isModelComplete(at: modelDirectory(for: variant))
     }
 
     static func deleteModelFromDisk(_ variant: WhisperModelVariant) {
-        try? FileManager.default.removeItem(at: modelDirectory(for: variant))
-    }
-
-    static func modelSizeOnDisk(_ variant: WhisperModelVariant) -> Int64 {
-        let modelDir = modelDirectory(for: variant)
-        guard let enumerator = FileManager.default.enumerator(
-            at: modelDir,
-            includingPropertiesForKeys: [.fileSizeKey]
-        ) else { return 0 }
-        var total: Int64 = 0
-        for case let url as URL in enumerator {
-            if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize {
-                total += Int64(size)
-            }
-        }
-        return total
+        let directory = modelDirectory(for: variant)
+        try? FileManager.default.removeItem(at: directory)
+        try? FileManager.default.removeItem(at: incompleteMarker(for: directory))
     }
 }
 

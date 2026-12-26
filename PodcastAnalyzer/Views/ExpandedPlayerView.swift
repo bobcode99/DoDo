@@ -1,13 +1,10 @@
+#if os(iOS)
 import SwiftData
 import SwiftUI
-import OSLog
-
-private let logger = Logger(subsystem: "com.podcast.analyzer", category: "ExpandedPlayerView")
 
 struct ExpandedPlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var viewModel = ExpandedPlayerViewModel()
     @State private var showQueue = false
 
@@ -30,37 +27,8 @@ struct ExpandedPlayerView: View {
                     onNavigateToEpisodeDetail: { navigateToEpisodeDetail(transcript: false) },
                     onOpenTranscript: { navigateToEpisodeDetail(transcript: true) },
                     onNavigateToPodcast: navigateToPodcast,
-                    onOpenQueue: openQueue
+                    onOpenQueue: { showQueue = true }
                 )
-
-                // Dim rather than blur. `.blur` is installed unconditionally even
-                // at radius 0, which forced the whole player subtree — artwork
-                // shadow, glass controls, scrubber — into an offscreen buffer that
-                // re-rasterized on every playback tick.
-                if showQueue {
-                    Color.black.opacity(0.25)
-                        .ignoresSafeArea()
-                        .allowsHitTesting(false)
-                        .transition(.opacity)
-
-                    QueueOverlay(
-                        queue: viewModel.queue,
-                        onPlayItem: { index in
-                            viewModel.skipToQueueItem(at: index)
-                            withAnimation { showQueue = false }
-                        },
-                        onRemoveItem: { index in
-                            viewModel.removeFromQueue(at: index)
-                        },
-                        onMoveItems: { source, destination in
-                            viewModel.moveInQueue(from: source, to: destination)
-                        },
-                        onDismiss: {
-                            withAnimation { showQueue = false }
-                        }
-                    )
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
-                }
             }
             .onAppear {
                 viewModel.setModelContext(modelContext)
@@ -72,11 +40,8 @@ struct ExpandedPlayerView: View {
                 viewModel.checkEpisodeChange()
             }
         }
-    }
-
-    private func openQueue() {
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-            showQueue = true
+        .sheet(isPresented: $showQueue) {
+            QueueSheet(viewModel: viewModel)
         }
     }
 
@@ -110,13 +75,7 @@ struct ExpandedPlayerView: View {
     }
 
     private func navigateToPodcast() {
-        if viewModel.podcastModel == nil {
-            viewModel.loadPodcastModel()
-        }
-        guard let podcastModel = viewModel.podcastModel else {
-            logger.warning("Podcast not found in library for navigation")
-            return
-        }
+        guard let podcastModel = viewModel.podcastModel else { return }
         dismiss()
         onNavigateToPodcast?(podcastModel)
     }
@@ -134,3 +93,4 @@ struct ExpandedPlayerView: View {
                 .presentationSizing(.player)
         }
 }
+#endif

@@ -34,6 +34,12 @@ final class MCPServerManager {
   }
   var port: Int {
     didSet {
+      // 0 binds a random port the UI can't show, and low ports need root.
+      let valid = Self.validPort(port)
+      guard port == valid else {
+        port = valid
+        return
+      }
       UserDefaults.standard.set(port, forKey: Self.keyPort)
       // Port changed while running → restart.
       if enabled { reconcile(forceRestart: true) }
@@ -41,6 +47,10 @@ final class MCPServerManager {
   }
   /// Live bearer token (mirrors Keychain).
   var bearerToken: String
+
+  private static func validPort(_ port: Int) -> Int {
+    min(max(port, 1024), 65535)
+  }
 
   // MARK: - Status
 
@@ -78,13 +88,13 @@ final class MCPServerManager {
       defaults.set(Self.defaultPort, forKey: Self.keyPort)
     }
     self.enabled = defaults.bool(forKey: Self.keyEnabled)
-    self.port = defaults.integer(forKey: Self.keyPort)
+    self.port = Self.validPort(defaults.integer(forKey: Self.keyPort))
     // An empty token is not a usable one — `start()` refuses to listen with it
     // rather than accepting `Authorization: Bearer ` from anyone.
     self.bearerToken = (try? MCPTokenStore.loadOrCreate()) ?? ""
   }
 
-  // MARK: - Bootstrap (called from App init)
+  // MARK: - Bootstrap (called once, at launch)
 
   func bootstrap(modelContainer: ModelContainer) {
     self.modelContainer = modelContainer
@@ -148,12 +158,12 @@ final class MCPServerManager {
 
   private func start() async {
     guard let container = modelContainer else {
-      status = .error("Model container not initialized")
+      status = .error(.appLocalized("Model container not initialized"))
       return
     }
     // Without a token every request would authenticate, so don't open the port.
     guard !bearerToken.isEmpty else {
-      status = .error("No auth token available — regenerate it in Settings")
+      status = .error(.appLocalized("No auth token available — regenerate it in Settings"))
       return
     }
     let gateway = MCPDataGateway(modelContainer: container)

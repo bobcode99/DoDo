@@ -12,8 +12,8 @@ struct PopularShowsListView: View {
   var viewModel: HomeViewModel
 
   /// Read live from the view model rather than taking a snapshot at push time.
-  /// Switching region calls `invalidateDiscoveryContent()`, which empties
-  /// `topPodcasts` before the new ones land — a frozen array left this screen
+  /// Switching region can empty `topPodcasts` before the new ones land — a
+  /// frozen array left this screen
   /// showing the previous country's chart, and an empty one left it blank with
   /// no indication anything was happening. Same reasoning as the Up Next route
   /// in HomeView.swift.

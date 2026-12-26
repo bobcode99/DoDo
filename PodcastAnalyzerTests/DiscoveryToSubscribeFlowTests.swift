@@ -237,42 +237,6 @@ struct DiscoveryToSubscribeFlowTests {
         #expect(stored.podcastInfo.episodes.count == 2)
     }
 
-    @Test("Subscribing to the same feed twice updates the existing show, never duplicates it")
-    func resubscribeUpsertsByFeedURL() throws {
-        let container = try makeContainer()
-        let context = container.mainContext
-        let feed = "https://example.com/dup-feed.xml"
-
-        let first = PodcastInfoModel(
-            podcastInfo: makeInfo(title: "Old Name", rss: feed),
-            lastUpdated: Date(timeIntervalSince1970: 0),
-            isSubscribed: false
-        )
-        context.insert(first)
-        try context.save()
-
-        // Second subscribe: the view model looks up by RSS URL, flips the flag
-        // and refreshes the payload rather than inserting.
-        let existing = try #require(try context.fetch(FetchDescriptor<PodcastInfoModel>(
-            predicate: #Predicate { $0.rssUrl == feed }
-        )).first)
-        existing.setSubscribed(true)
-        existing.applyPodcastInfo(makeInfo(
-            title: "New Name",
-            rss: feed,
-            episodes: [PodcastEpisodeInfo(title: "Episode 1", audioURL: "https://example.com/1.mp3")]
-        ))
-        try context.save()
-
-        let all = try context.fetch(FetchDescriptor<PodcastInfoModel>(
-            predicate: #Predicate { $0.rssUrl == feed }
-        ))
-        #expect(all.count == 1, "resubscribing must not create a second row for the same feed")
-        #expect(all.first?.isSubscribed == true)
-        #expect(all.first?.title == "New Name", "the refreshed feed title must reach the mirror")
-        #expect(all.first?.episodeCount == 1)
-    }
-
     @Test("Unsubscribing keeps the cached show but clears the subscribed flag")
     func unsubscribeKeepsCachedShow() throws {
         let container = try makeContainer()

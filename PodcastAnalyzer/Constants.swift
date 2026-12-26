@@ -26,7 +26,6 @@ struct Constants {
   static let libraryString: LocalizedStringKey = "Library"
   static let analysisString: LocalizedStringKey = "Analysis"
   static let settingsString: LocalizedStringKey = "Settings"
-  static let searchString: LocalizedStringKey = "Search"
 
   /// UserDefaults key for the first-launch onboarding flag. Shared because
   /// views read it through `@AppStorage` while the import intent and the
@@ -38,16 +37,9 @@ struct Constants {
   static let libraryIconName = "books.vertical.fill"
   static let analysisIconName = "sparkles"
   static let settingsIconName = "gearshape.fill"
-  static let searchIconName = "magnifyingglass.circle.fill"
 
   // Apple RSS Marketing API for top podcasts
   static let appleRSSBaseURL = "https://rss.marketingtools.apple.com/api/v2"
-
-  /// Every Apple Podcasts storefront, verified by probing the API — see
-  /// `Storefronts.swift` and `locales.md`. Was 25 hand-written entries; the
-  /// real set is 174, and hand-maintaining it meant the picker silently
-  /// omitted most of the world.
-  static var podcastRegions: [Storefront] { Storefront.all }
 
   /// Region to use before the user picks one. Derived from the device's
   /// locale (Settings → General → Language & Region) — no location permission

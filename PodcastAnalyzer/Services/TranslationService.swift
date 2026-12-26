@@ -14,34 +14,6 @@ import NaturalLanguage
 import Translation
 #endif
 
-// MARK: - Translation Error
-
-enum TranslationError: LocalizedError {
-  case languageNotSupported(String)
-  case sessionCreationFailed(Error)
-  case translationFailed(Error)
-  case noSegmentsToTranslate
-  case cancelled
-  case invalidConfiguration
-
-  var errorDescription: String? {
-    switch self {
-    case .languageNotSupported(let lang):
-      return "Language not supported: \(lang)"
-    case .sessionCreationFailed(let error):
-      return "Failed to create translation session: \(error.localizedDescription)"
-    case .translationFailed(let error):
-      return "Translation failed: \(error.localizedDescription)"
-    case .noSegmentsToTranslate:
-      return "No segments to translate"
-    case .cancelled:
-      return "Translation was cancelled"
-    case .invalidConfiguration:
-      return "Invalid translation configuration"
-    }
-  }
-}
-
 // MARK: - Translation Status
 
 enum TranslationStatus: Equatable {

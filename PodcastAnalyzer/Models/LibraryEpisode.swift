@@ -9,13 +9,6 @@
 import Foundation
 
 struct LibraryEpisode: Identifiable, Hashable {
-  static func == (lhs: LibraryEpisode, rhs: LibraryEpisode) -> Bool {
-    lhs.id == rhs.id
-  }
-  func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
-
   let id: String
   let podcastTitle: String
   let imageURL: String?
@@ -29,10 +22,6 @@ struct LibraryEpisode: Identifiable, Hashable {
   /// More accurate than `episodeInfo.duration` which comes from potentially
   /// wrong RSS metadata. Zero means not yet measured.
   let savedDuration: TimeInterval
-
-  var hasProgress: Bool {
-    lastPlaybackPosition > 0 && !isCompleted
-  }
 
   /// Progress percentage (0.0 to 1.0).
   /// Prefers `savedDuration` (measured by AVPlayer) over RSS metadata duration.

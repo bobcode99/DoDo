@@ -19,7 +19,6 @@ struct NotificationNavigationTarget: Equatable {
   let episodeTitle: String
   let audioURL: String
   let imageURL: String
-  let language: String
 }
 
 // MARK: - Notification Navigation Manager
@@ -50,18 +49,64 @@ class NotificationNavigationManager {
 
     // Improved lookup logic
     func findEpisode(podcastTitle: String, episodeTitle: String) -> (episode: PodcastEpisodeInfo, imageURL: String?, language: String)? {
-        guard let context = modelContext else { return nil }
-
-        let descriptor = FetchDescriptor<PodcastInfoModel>(
-            predicate: #Predicate { $0.title == podcastTitle }
-        )
-
-        guard let podcast = try? context.fetch(descriptor).first,
+        guard let podcast = podcast(titled: podcastTitle),
               let episode = podcast.episode(titled: episodeTitle) else {
             return nil
         }
 
-        return (episode, podcast.imageURL, "en")
+        return (episode, podcast.imageURL, podcast.feedLanguage)
+    }
+
+    private func podcast(titled title: String) -> PodcastInfoModel? {
+        let descriptor = FetchDescriptor<PodcastInfoModel>(
+            predicate: #Predicate { $0.title == title }
+        )
+        return try? modelContext?.fetch(descriptor).first
+    }
+
+    /// The page a target points at: the stored episode, or one built from what
+    /// the link carried.
+    func episodeRoute(for target: NotificationNavigationTarget) -> EpisodeDetailRoute {
+        // Prefer lookup by audioURL (unique key) so we always get the full episode
+        // including description, transcript, and AI analysis — even for non-ASCII titles.
+        if !target.audioURL.isEmpty, let result = findEpisodeByAudioURL(target.audioURL) {
+            return EpisodeDetailRoute(
+                episode: result.episode,
+                podcastTitle: result.podcastTitle,
+                fallbackImageURL: result.imageURL,
+                podcastLanguage: result.language
+            )
+        }
+        if let result = findEpisode(podcastTitle: target.podcastTitle, episodeTitle: target.episodeTitle) {
+            return EpisodeDetailRoute(
+                episode: result.episode,
+                podcastTitle: target.podcastTitle,
+                fallbackImageURL: result.imageURL,
+                podcastLanguage: result.language
+            )
+        }
+        // Episode not found in SwiftData — use data from the current playback episode
+        // (restored from UserDefaults) so we still have the description and metadata.
+        // Only when it *is* that episode: a shared link to anything else showed the
+        // playing episode's description and date under the shared one's title.
+        let currentEp = AudioManager.shared.currentEpisode.flatMap {
+            $0.title == target.episodeTitle && $0.podcastTitle == target.podcastTitle ? $0 : nil
+        }
+        let episode = PodcastEpisodeInfo(
+            title: target.episodeTitle,
+            podcastEpisodeDescription: currentEp?.episodeDescription,
+            pubDate: currentEp?.pubDate,
+            audioURL: target.audioURL.isEmpty ? nil : target.audioURL,
+            imageURL: target.imageURL.isEmpty ? nil : target.imageURL,
+            duration: currentEp?.duration,
+            guid: currentEp?.guid
+        )
+        return EpisodeDetailRoute(
+            episode: episode,
+            podcastTitle: target.podcastTitle,
+            fallbackImageURL: target.imageURL.isEmpty ? nil : target.imageURL,
+            podcastLanguage: podcast(titled: target.podcastTitle)?.feedLanguage
+        )
     }
 
     /// Find episode by audio URL (for widget deep links)
@@ -78,8 +123,7 @@ class NotificationNavigationManager {
             podcastTitle: result.podcastTitle,
             episodeTitle: result.episode.title,
             audioURL: audioURL,
-            imageURL: result.imageURL ?? "",
-            language: result.language
+            imageURL: result.imageURL ?? ""
         )
         shouldNavigate = true
     }
@@ -97,32 +141,34 @@ class NotificationNavigationManager {
                 podcastTitle: result.podcastTitle,
                 episodeTitle: result.episode.title,
                 audioURL: audioURL,
-                imageURL: result.imageURL ?? imageURL,
-                language: result.language
+                imageURL: result.imageURL ?? imageURL
             )
         } else {
             navigationTarget = NotificationNavigationTarget(
                 podcastTitle: podcastTitle,
                 episodeTitle: title,
                 audioURL: audioURL,
-                imageURL: imageURL,
-                language: "en"
+                imageURL: imageURL
             )
         }
         shouldNavigate = true
     }
 
+    var nowPlayingTarget: NotificationNavigationTarget? {
+        AudioManager.shared.currentEpisode.map {
+            NotificationNavigationTarget(
+                podcastTitle: $0.podcastTitle,
+                episodeTitle: $0.title,
+                audioURL: $0.audioURL,
+                imageURL: $0.imageURL ?? ""
+            )
+        }
+    }
+
     /// Navigate to currently playing episode
     func navigateToNowPlaying() {
-        guard let currentEpisode = AudioManager.shared.currentEpisode else { return }
-
-        navigationTarget = NotificationNavigationTarget(
-            podcastTitle: currentEpisode.podcastTitle,
-            episodeTitle: currentEpisode.title,
-            audioURL: currentEpisode.audioURL,
-            imageURL: currentEpisode.imageURL ?? "",
-            language: "en"
-        )
+        guard let nowPlayingTarget else { return }
+        navigationTarget = nowPlayingTarget
         shouldNavigate = true
     }
 }
@@ -188,14 +234,12 @@ final class NotificationTapDelegate: NSObject, UNUserNotificationCenterDelegate 
         if response.actionIdentifier == NewEpisodeNotification.playAction, !audioURL.isEmpty {
             await MainActor.run {
                 let episode = PlaybackEpisode(
-                    id: "\(podcastTitle)\u{1F}\(episodeTitle)",
+                    id: EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle),
                     title: episodeTitle,
                     podcastTitle: podcastTitle,
                     audioURL: audioURL,
                     imageURL: imageURL.isEmpty ? nil : imageURL)
-                AudioManager.shared.play(
-                    episode: episode, audioURL: audioURL,
-                    imageURL: imageURL.isEmpty ? nil : imageURL)
+                AudioManager.shared.ensurePlaying(episode)
             }
             return
         }

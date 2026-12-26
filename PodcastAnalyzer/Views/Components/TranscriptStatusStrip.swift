@@ -160,7 +160,7 @@ struct TranscriptStatusStrip: View {
         }
         let code = viewModel.podcastLanguage
         if code.isEmpty { return String.appLocalized("Auto") }
-        return code.uppercased()
+        return Formatters.appLocale.localizedString(forLanguageCode: code) ?? code.uppercased()
     }
 
     private var languageAccessibilityLabel: LocalizedStringResource {

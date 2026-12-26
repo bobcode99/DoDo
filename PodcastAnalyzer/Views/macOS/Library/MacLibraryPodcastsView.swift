@@ -10,14 +10,22 @@ import SwiftData
 import SwiftUI
 
 struct MacLibraryPodcastsView: View {
-  @State private var viewModel = LibraryViewModel(modelContext: nil)
+  let viewModel: LibraryViewModel
   @Environment(\.modelContext) private var modelContext
+  @State private var errorMessage: String?
 
   @Query(
     filter: #Predicate<PodcastInfoModel> { $0.isSubscribed },
     sort: \.lastUpdated,
     order: .reverse
   ) private var subscribedPodcasts: [PodcastInfoModel]
+
+  private var podcasts: [PodcastInfoModel] {
+    subscribedPodcasts.sorted {
+      PodcastRecencyOrder.isOrderedBefore(
+        $0.latestEpisodeDate, $0.title, $1.latestEpisodeDate, $1.title)
+    }
+  }
 
   private let columns = [
     GridItem(.adaptive(minimum: 150, maximum: 180), spacing: 16)
@@ -26,23 +34,28 @@ struct MacLibraryPodcastsView: View {
   var body: some View {
     ScrollView {
       LazyVGrid(columns: columns, spacing: 20) {
-        ForEach(viewModel.podcastsSortedByLatestEpisode) { podcast in
+        ForEach(podcasts) { podcast in
           NavigationLink(value: PodcastBrowseRoute(podcastModel: podcast)) {
             MacPodcastGridCell(podcast: podcast)
           }
           .buttonStyle(.plain)
+          .podcastContextMenu(podcast: podcast, modelContext: modelContext, onError: { errorMessage = $0 })
         }
       }
       .padding(24)
     }
     .overlay {
-      if viewModel.podcastsSortedByLatestEpisode.isEmpty {
+      if subscribedPodcasts.isEmpty {
         ContentUnavailableView(
           "No Subscriptions",
           systemImage: "square.stack.3d.up",
           description: Text("Search and subscribe to podcasts to build your library")
         )
       }
+    }
+    .alert("Error", item: $errorMessage) { _ in
+    } message: { message in
+      Text(message)
     }
     .navigationTitle("Your Podcasts")
     .toolbar {
@@ -56,13 +69,6 @@ struct MacLibraryPodcastsView: View {
     }
     .onAppear {
       viewModel.setModelContext(modelContext)
-      viewModel.setPodcasts(subscribedPodcasts)
-    }
-    .onDisappear {
-      viewModel.cleanup()
-    }
-    .onChange(of: subscribedPodcasts) { _, newPodcasts in
-      viewModel.setPodcasts(newPodcasts)
     }
   }
 }
@@ -86,6 +92,9 @@ struct MacPodcastGridCell: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       CachedArtworkImage(urlString: podcast.imageURL, size: 150, cornerRadius: 10)
+        .overlay(alignment: .topTrailing) {
+          if podcast.feedProblem != nil { FeedProblemBadge() }
+        }
 
       Text(podcast.title)
         .font(.caption)

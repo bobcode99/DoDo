@@ -99,10 +99,7 @@ class EpisodeDownloadModel {
     autoDownloadEnabled: Bool = true,
     upNextDismissedAt: Date? = nil
   ) {
-    // Use Unit Separator (U+001F) as delimiter - same as DownloadManager
-    // Fall back to | for backward compatibility with existing data
-    let delimiter = "\u{1F}"
-    self.id = "\(podcastTitle)\(delimiter)\(episodeTitle)"
+    self.id = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
     self.episodeTitle = episodeTitle
     self.podcastTitle = podcastTitle
     self.audioURL = audioURL
@@ -130,7 +127,8 @@ class EpisodeDownloadModel {
 
   /// The single funnel for played/unplayed changes. Stamps `lastPlayedDate`
   /// (so the auto-delete sweep's grace window works) and `progressUpdatedAt`,
-  /// then force-pushes to iCloud so "mark played" syncs across devices.
+  /// force-pushes to iCloud so "mark played" syncs across devices, and tells
+  /// Up Next and the download sweep.
   /// Exists because a `didSet` on the property never fires for managed
   /// instances — see the comment on `isCompleted`.
   @MainActor
@@ -142,6 +140,7 @@ class EpisodeDownloadModel {
     }
     progressUpdatedAt = Date()
     PlaybackProgressSyncCoordinator.shared.push(from: self, force: true)
+    NotificationCenter.default.post(name: .episodeCompletionChanged, object: nil)
   }
 
   /// Progress percentage (0.0 to 1.0)
@@ -154,22 +153,5 @@ class EpisodeDownloadModel {
   var hasLocalAudioFile: Bool {
     guard let path = localAudioPath, !path.isEmpty else { return false }
     return FileManager.default.fileExists(atPath: path)
-  }
-
-  /// Formatted remaining time (always shows seconds)
-  var remainingTimeString: String? {
-    guard duration > 0 else { return nil }
-    let remaining = duration - lastPlaybackPosition
-    if remaining <= 0 { return nil }
-
-    let totalSeconds = Int(remaining)
-    let hours = totalSeconds / 3600
-    let minutes = (totalSeconds % 3600) / 60
-    let seconds = totalSeconds % 60
-
-    if hours > 0 {
-      return "\(hours)h \(minutes)m \(seconds)s left"
-    }
-    return "\(minutes)m \(seconds)s left"
   }
 }

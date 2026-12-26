@@ -109,22 +109,12 @@ struct VTTParser: Sendable {
     var srtContent = ""
     for segment in segments {
       srtContent += "\(segment.id)\n"
-      srtContent += "\(formatSRTTime(segment.startTime)) --> \(formatSRTTime(segment.endTime))\n"
+      srtContent += "\(SRTFormatter.formatTimeSafe(segment.startTime)) --> \(SRTFormatter.formatTimeSafe(segment.endTime))\n"
       srtContent += "\(segment.text)\n"
       srtContent += "\n"
     }
 
     return srtContent
-  }
-
-  // MARK: - Extract Plain Text
-
-  /// Extract plain text from VTT content (no timestamps)
-  /// - Parameter vttContent: Raw VTT file content
-  /// - Returns: Plain text transcript
-  nonisolated static func extractPlainText(from vttContent: String) -> String {
-    let segments = parseSegments(from: vttContent)
-    return CJKTextUtils.joinTexts(segments.map { $0.text })
   }
 
   // MARK: - Private Helpers
@@ -161,37 +151,6 @@ struct VTTParser: Sendable {
     }
   }
 
-  /// Format TimeInterval to SRT timestamp format (HH:MM:SS,mmm)
-  private nonisolated static func formatSRTTime(_ time: TimeInterval) -> String {
-    let hours = Int(time) / 3600
-    let minutes = (Int(time) % 3600) / 60
-    let seconds = Int(time) % 60
-    let milliseconds = Int((time.truncatingRemainder(dividingBy: 1)) * 1000)
-    return String(format: "%02d:%02d:%02d,%03d", hours, minutes, seconds, milliseconds)
-  }
-
-  /// Speaker names carried by `<v Name>` voice tags, in first-appearance order.
-  ///
-  /// These used to be stripped and thrown away with the rest of the markup, which
-  /// discarded the only per-line speaker attribution a transcript can carry. The
-  /// tag is still removed from the visible text — only the name is kept.
-  public nonisolated static func speakerNames(in vtt: String) -> [String] {
-    guard let regex = try? NSRegularExpression(pattern: "<v\\s+([^>]+)>") else { return [] }
-    let range = NSRange(vtt.startIndex..., in: vtt)
-    var seen = Set<String>()
-    var names: [String] = []
-    for match in regex.matches(in: vtt, range: range) {
-      guard match.numberOfRanges > 1,
-            let nameRange = Range(match.range(at: 1), in: vtt) else { continue }
-      // A cue can be `<v Bob Chen>` or `<v.loud Bob Chen>`; the class suffix
-      // lives on the tag name, so what's captured here is already just the name.
-      let name = String(vtt[nameRange]).trimmingCharacters(in: .whitespacesAndNewlines)
-      guard !name.isEmpty, seen.insert(name.lowercased()).inserted else { continue }
-      names.append(name)
-    }
-    return names
-  }
-
   /// Strip VTT formatting tags from text
   /// Handles: <v Speaker>, <c.class>, <b>, <i>, <u>, etc.
   private nonisolated static func stripVTTTags(_ text: String) -> String {
@@ -217,55 +176,9 @@ struct VTTParser: Sendable {
     )
 
     // Decode HTML entities
-    result = decodeHTMLEntities(result)
+    result = SRTParser.decodeHTMLEntities(result)
 
     return result.trimmingCharacters(in: .whitespaces)
-  }
-
-  /// Decode common HTML entities in text
-  private nonisolated static func decodeHTMLEntities(_ text: String) -> String {
-    var result = text
-
-    // Common HTML entities
-    let entities: [(String, String)] = [
-      ("&nbsp;", " "),
-      ("&amp;", "&"),
-      ("&lt;", "<"),
-      ("&gt;", ">"),
-      ("&quot;", "\""),
-      ("&apos;", "'"),
-      ("&#39;", "'"),
-      ("&rsquo;", "'"),
-      ("&lsquo;", "'"),
-      ("&rdquo;", "\""),
-      ("&ldquo;", "\""),
-      ("&ndash;", "–"),
-      ("&mdash;", "—"),
-      ("&hellip;", "…"),
-      ("&#160;", " "),  // Numeric form of &nbsp;
-    ]
-
-    for (entity, replacement) in entities {
-      result = result.replacingOccurrences(of: entity, with: replacement)
-    }
-
-    // Handle numeric HTML entities (&#NNN;)
-    if let regex = try? NSRegularExpression(pattern: "&#(\\d+);", options: []) {
-      let nsString = result as NSString
-      let matches = regex.matches(in: result, options: [], range: NSRange(location: 0, length: nsString.length))
-
-      // Process matches in reverse to avoid index shifting
-      for match in matches.reversed() where match.numberOfRanges >= 2 {
-        let codeRange = match.range(at: 1)
-        if let code = Int(nsString.substring(with: codeRange)),
-           let scalar = Unicode.Scalar(code) {
-          let replacement = String(Character(scalar))
-          result = (result as NSString).replacingCharacters(in: match.range, with: replacement)
-        }
-      }
-    }
-
-    return result
   }
 }
 
@@ -276,11 +189,5 @@ extension VTTParser {
   nonisolated static func isVTTContent(_ content: String) -> Bool {
     let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
     return trimmed.hasPrefix("WEBVTT")
-  }
-
-  /// Check if MIME type indicates VTT format
-  nonisolated static func isVTTType(_ mimeType: String) -> Bool {
-    let type = mimeType.lowercased()
-    return type.contains("vtt") || type == "text/vtt"
   }
 }

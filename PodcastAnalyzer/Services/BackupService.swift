@@ -30,18 +30,19 @@ final class BackupService {
 
     // MARK: - Export
 
-    enum BackupError: LocalizedError {
+    enum BackupError: Error {
         case noContext
         case unsupportedVersion(Int)
-        case readFailed
         case decodeFailed
 
-        var errorDescription: String? {
+        /// Not `LocalizedError`: its requirement is nonisolated, and the in-app
+        /// language is read on the main actor.
+        @MainActor var message: String {
             switch self {
-            case .noContext: "Backup service is not connected to the database."
-            case .unsupportedVersion(let version): "This backup was made by a newer app version (v\(version))."
-            case .readFailed: "Could not read the selected file."
-            case .decodeFailed: "The selected file is not a valid PodcastAnalyzer backup."
+            case .noContext: String.appLocalized("Backup service is not connected to the database.")
+            case .unsupportedVersion(let version):
+                String(format: String.appLocalized("This backup was made by a newer app version (v%lld)."), version)
+            case .decodeFailed: String.appLocalized("The selected file is not a valid PodcastAnalyzer backup.")
             }
         }
     }
@@ -51,7 +52,7 @@ final class BackupService {
 
         isExporting = true
         progress = 0
-        status = "Gathering library…"
+        status = String.appLocalized("Gathering library…")
         defer { isExporting = false }
 
         let podcastModels = (try? ctx.fetch(FetchDescriptor<PodcastInfoModel>())) ?? []
@@ -62,7 +63,7 @@ final class BackupService {
         let analysisModels = (try? ctx.fetch(FetchDescriptor<EpisodeAIAnalysis>())) ?? []
 
         progress = 0.5
-        status = "Encoding…"
+        status = String.appLocalized("Encoding…")
 
         let archive = BackupArchive(
             version: BackupArchive.currentVersion,
@@ -89,7 +90,7 @@ final class BackupService {
         try data.write(to: url, options: .atomic)
 
         progress = 1
-        status = "Export ready"
+        status = String.appLocalized("Export ready")
         logger.info("Wrote backup with \(archive.podcasts.count) podcasts, \(archive.episodes.count) episodes, \(archive.queue.count) queue items.")
         return url
     }
@@ -102,7 +103,7 @@ final class BackupService {
         var podcastsFailed: Int = 0
         var episodesInserted: Int = 0
         var episodesUpdated: Int = 0
-        var queueReplaced: Int = 0
+        var queueAdded: Int = 0
         var analysesUpserted: Int = 0
         var settingsApplied: Int = 0
         var formatHintsRestored: Int = 0
@@ -118,7 +119,7 @@ final class BackupService {
             return try decoder.decode(BackupArchive.self, from: data)
         } catch {
             logger.error("Backup decode failed: \(error.localizedDescription, privacy: .public)")
-            lastError = BackupError.decodeFailed.errorDescription
+            lastError = BackupError.decodeFailed.message
             return nil
         }
     }
@@ -126,7 +127,7 @@ final class BackupService {
     /// Step 1 of a restore: subscribe via PodcastImportManager (de-dupes by
     /// rssUrl/title, fetches RSS only when the podcast is unknown).
     private func importSubscriptions(_ rssURLs: [String], in ctx: ModelContext, summary: inout ImportSummary) async {
-        status = "Importing podcasts…"
+        status = String.appLocalized("Importing podcasts…")
         progress = 0.05
         PodcastImportManager.shared.setModelContext(ctx)
         await PodcastImportManager.shared.importPodcasts(from: rssURLs)
@@ -135,7 +136,9 @@ final class BackupService {
             summary.podcastsMerged = results.skipped
             summary.podcastsFailed = results.failed
             if !results.failedPodcasts.isEmpty {
-                summary.warnings.append("Could not subscribe to: \(results.failedPodcasts.joined(separator: ", "))")
+                summary.warnings.append(String(
+                    format: String.appLocalized("Could not subscribe to: %@"),
+                    results.failedPodcasts.formatted(.list(type: .and))))
             }
         }
         // Tell the import sheet PodcastImportManager owns to dismiss itself,
@@ -145,14 +148,14 @@ final class BackupService {
 
     func importBackup(from url: URL) async {
         guard let ctx = modelContext else {
-            lastError = BackupError.noContext.errorDescription
+            lastError = BackupError.noContext.message
             return
         }
 
         isImporting = true
         showProgressSheet = true
         progress = 0
-        status = "Reading file…"
+        status = String.appLocalized("Reading file…")
         lastError = nil
         lastSummary = nil
         defer { isImporting = false }
@@ -163,7 +166,7 @@ final class BackupService {
         guard let archive = decodeArchive(at: url) else { return }
 
         guard archive.version <= BackupArchive.currentVersion else {
-            lastError = BackupError.unsupportedVersion(archive.version).errorDescription
+            lastError = BackupError.unsupportedVersion(archive.version).message
             return
         }
 
@@ -178,14 +181,14 @@ final class BackupService {
         }
 
         // 2. Per-podcast settings — apply to the rows that now exist.
-        status = "Applying podcast settings…"
+        status = String.appLocalized("Applying podcast settings…")
         progress = 0.45
         for bp in subscribedPodcasts {
             applyPodcastSettings(bp, in: ctx, warnings: &summary.warnings)
         }
 
         // 3. Episodes — smart merge by composite id "{podcastTitle}\u{1F}{episodeTitle}".
-        status = "Restoring episodes…"
+        status = String.appLocalized("Restoring episodes…")
         let totalEpisodes = max(archive.episodes.count, 1)
         for (i, be) in archive.episodes.enumerated() {
             // Hold progress between 0.55 and 0.85 for the episode pass.
@@ -193,14 +196,19 @@ final class BackupService {
             upsertEpisode(be, in: ctx, summary: &summary)
         }
 
-        // 4. Queue — replace entirely.
-        status = "Restoring queue…"
+        // 4. Queue — add to what is already there.
+        status = String.appLocalized("Restoring queue…")
         progress = 0.88
-        replaceQueue(with: archive.queue, in: ctx, summary: &summary)
+        let audio = AudioManager.shared
+        audio.queue = appendQueue(
+            archive.queue, to: audio.queue, playingID: audio.currentEpisode?.id,
+            limit: audio.maxQueueSize, in: ctx, summary: &summary)
+        // Supersedes a debounced write of the queue as it was before the restore.
+        PlaybackStateCoordinator.shared?.saveQueue(audio.queue)
 
         // 5. AI analyses & quick tags — upsert by (episodeTitle, podcastTitle) /
         //    (episodeAudioURL, episodeTitle).
-        status = "Restoring AI analyses…"
+        status = String.appLocalized("Restoring AI analyses…")
         progress = 0.93
         for ba in archive.aiAnalyses {
             upsertAIAnalysis(ba, in: ctx, summary: &summary)
@@ -213,7 +221,7 @@ final class BackupService {
         }
 
         // 6. Settings safelist — write through.
-        status = "Applying settings…"
+        status = String.appLocalized("Applying settings…")
         progress = 0.97
         for (key, value) in archive.settings.values where BackupSettingsSafelist.isAllowed(key) {
             value.write(to: UserDefaults.standard, key: key)
@@ -223,19 +231,20 @@ final class BackupService {
         do {
             try ctx.save()
         } catch {
-            summary.warnings.append("Save failed: \(error.localizedDescription)")
+            summary.warnings.append(String(
+                format: String.appLocalized("Save failed: %@"), error.localizedDescription))
             logger.error("Restore save failed: \(error.localizedDescription, privacy: .public)")
         }
 
         progress = 1
-        status = "Restore complete"
+        status = String.appLocalized("Restore complete")
         lastSummary = summary
-        logger.info("Restore done: +\(summary.podcastsAdded) podcasts, \(summary.episodesInserted)/\(summary.episodesUpdated) episodes new/updated, \(summary.queueReplaced) queue, \(summary.warnings.count) warnings.")
+        logger.info("Restore done: +\(summary.podcastsAdded) podcasts, \(summary.episodesInserted)/\(summary.episodesUpdated) episodes new/updated, \(summary.queueAdded) queue, \(summary.warnings.count) warnings.")
     }
 
     // MARK: - Per-section helpers
 
-    private func applyPodcastSettings(
+    func applyPodcastSettings(
         _ bp: BackupPodcast,
         in ctx: ModelContext,
         warnings: inout [String]
@@ -256,7 +265,8 @@ final class BackupService {
         }
 
         guard let podcastModel = model else {
-            warnings.append("Skipping settings for \"\(bp.title)\" — podcast not in library.")
+            warnings.append(String(
+                format: String.appLocalized("Skipping settings for “%@” — podcast not in library."), bp.title))
             return
         }
 
@@ -268,6 +278,16 @@ final class BackupService {
         if let cadence = bp.detectedCadence, podcastModel.detectedCadence == nil {
             podcastModel.detectedCadence = cadence
         }
+        if let speed = bp.playbackSpeedOverride { podcastModel.playbackSpeedOverride = speed }
+        if let seconds = bp.skipIntroSeconds { podcastModel.skipIntroSeconds = seconds }
+        if let seconds = bp.skipOutroSeconds { podcastModel.skipOutroSeconds = seconds }
+        if let setting = bp.autoAddToQueueSetting { podcastModel.autoAddToQueueSetting = setting }
+        if let notify = bp.notifyNewEpisodes { podcastModel.notifyNewEpisodes = notify }
+        if let oldestFirst = bp.episodesOldestFirst { podcastModel.episodesOldestFirst = oldestFirst }
+        if let count = bp.watchEpisodeCount { podcastModel.watchEpisodeCount = count }
+        // An empty list in the backup must not wipe one typed here since.
+        if let names = bp.hostNames, !names.isEmpty { podcastModel.hostNames = names }
+        if let terms = bp.transcriptionTerms, !terms.isEmpty { podcastModel.transcriptionTerms = terms }
         // Preserve the user's original subscribe date when older than the
         // freshly-created model's `dateAdded` (which defaults to Date()).
         if bp.dateAdded < podcastModel.dateAdded {
@@ -280,7 +300,7 @@ final class BackupService {
         in ctx: ModelContext,
         summary: inout ImportSummary
     ) {
-        let key = "\(be.podcastTitle)\u{1F}\(be.episodeTitle)"
+        let key = EpisodeKeyUtils.makeKey(podcastTitle: be.podcastTitle, episodeTitle: be.episodeTitle)
         let existing = try? ctx.fetch(
             FetchDescriptor<EpisodeDownloadModel>(predicate: #Predicate { $0.id == key })
         ).first
@@ -330,16 +350,22 @@ final class BackupService {
         summary.episodesUpdated += 1
     }
 
-    private func replaceQueue(
-        with items: [BackupQueueItem],
+    /// Adds the backup's Up Next after the current one, rewrites the stored
+    /// rows to match, and returns the result for the player to hold.
+    func appendQueue(
+        _ items: [BackupQueueItem],
+        to current: [PlaybackEpisode],
+        playingID: String?,
+        limit: Int,
         in ctx: ModelContext,
         summary: inout ImportSummary
-    ) {
-        let existing = (try? ctx.fetch(FetchDescriptor<QueueItemModel>())) ?? []
-        for staleItem in existing { ctx.delete(staleItem) }
-
-        for bq in items.sorted(by: { $0.position < $1.position }) {
-            let episode = PlaybackEpisode(
+    ) -> [PlaybackEpisode] {
+        var queue = current
+        var ids = Set(current.map(\.id))
+        if let playingID { ids.insert(playingID) }
+        for bq in items.sorted(by: { $0.position < $1.position })
+        where queue.count < limit && ids.insert(bq.id).inserted {
+            queue.append(PlaybackEpisode(
                 id: bq.id,
                 title: bq.episodeTitle,
                 podcastTitle: bq.podcastTitle,
@@ -349,13 +375,19 @@ final class BackupService {
                 pubDate: bq.pubDate,
                 duration: bq.duration,
                 guid: bq.guid
-            )
-            ctx.insert(QueueItemModel(from: episode, position: bq.position))
+            ))
         }
-        summary.queueReplaced = items.count
+
+        let existing = (try? ctx.fetch(FetchDescriptor<QueueItemModel>())) ?? []
+        for staleItem in existing { ctx.delete(staleItem) }
+        for (position, episode) in queue.enumerated() {
+            ctx.insert(QueueItemModel(from: episode, position: position))
+        }
+        summary.queueAdded = queue.count - current.count
+        return queue
     }
 
-    private func upsertAIAnalysis(
+    func upsertAIAnalysis(
         _ ba: BackupAIAnalysis,
         in ctx: ModelContext,
         summary: inout ImportSummary
@@ -373,6 +405,7 @@ final class BackupService {
                 podcastTitle: ba.podcastTitle
             )
             newAnalysis.analysisJSON = ba.analysisJSON
+            newAnalysis.rawResponse = ba.rawResponse
             newAnalysis.qaHistoryJSON = ba.qaHistoryJSON
             newAnalysis.provider = ba.provider
             newAnalysis.model = ba.model
@@ -386,6 +419,7 @@ final class BackupService {
 
         if ba.updatedAt > analysis.updatedAt {
             analysis.analysisJSON = ba.analysisJSON
+            analysis.rawResponse = ba.rawResponse
             analysis.qaHistoryJSON = ba.qaHistoryJSON
             analysis.provider = ba.provider
             analysis.model = ba.model
@@ -422,6 +456,15 @@ extension BackupPodcast {
         self.episodeFilterExclude = model.episodeFilterExclude
         self.episodeFilterMinDuration = model.episodeFilterMinDuration
         self.detectedCadence = model.detectedCadence
+        self.playbackSpeedOverride = model.playbackSpeedOverride
+        self.skipIntroSeconds = model.skipIntroSeconds
+        self.skipOutroSeconds = model.skipOutroSeconds
+        self.autoAddToQueueSetting = model.autoAddToQueueSetting
+        self.notifyNewEpisodes = model.notifyNewEpisodes
+        self.episodesOldestFirst = model.episodesOldestFirst
+        self.hostNames = model.hostNames
+        self.transcriptionTerms = model.transcriptionTerms
+        self.watchEpisodeCount = model.watchEpisodeCount
     }
 }
 
@@ -465,6 +508,7 @@ extension BackupAIAnalysis {
         self.episodeTitle = model.episodeTitle
         self.podcastTitle = model.podcastTitle
         self.analysisJSON = model.analysisJSON
+        self.rawResponse = model.rawResponse
         self.qaHistoryJSON = model.qaHistoryJSON
         self.provider = model.provider
         self.model = model.model

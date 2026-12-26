@@ -44,15 +44,18 @@ final class TranscriptStore {
 
   // MARK: - Existence / metadata
 
+  /// A row with no segments ("[]") counts as no transcript.
   func exists(episodeTitle: String, podcastTitle: String) -> Bool {
-    fetch(episodeTitle: episodeTitle, podcastTitle: podcastTitle) != nil
+    guard let model = fetch(episodeTitle: episodeTitle, podcastTitle: podcastTitle) else { return false }
+    return model.segmentsJSON != "[]"
   }
 
   /// Episode keys of every stored transcript, in one fetch — for checking a
   /// whole show's episodes without a fetch per episode.
   func existingEpisodeIds() -> Set<String> {
     guard let context else { return [] }
-    var descriptor = FetchDescriptor<EpisodeTranscriptModel>()
+    var descriptor = FetchDescriptor<EpisodeTranscriptModel>(
+      predicate: #Predicate { $0.segmentsJSON != "[]" })
     descriptor.propertiesToFetch = [\.episodeId]
     return Set(((try? context.fetch(descriptor)) ?? []).map(\.episodeId))
   }
@@ -63,6 +66,22 @@ final class TranscriptStore {
 
   func source(episodeTitle: String, podcastTitle: String) -> String {
     fetch(episodeTitle: episodeTitle, podcastTitle: podcastTitle)?.source ?? ""
+  }
+
+  /// Episode keys of the transcripts whose text contains `query`, without
+  /// decoding any of them.
+  func episodeIds(containing query: String) -> Set<String> {
+    guard let context else { return [] }
+    var descriptor = FetchDescriptor<EpisodeTranscriptModel>(
+      predicate: #Predicate { $0.plainText.localizedStandardContains(query) })
+    descriptor.propertiesToFetch = [\.episodeId]
+    return Set(((try? context.fetch(descriptor)) ?? []).map(\.episodeId))
+  }
+
+  /// The search column: joined the way sentences are, so a Chinese phrase that
+  /// runs from one cue into the next is still found.
+  private static func searchText(_ segments: [TranscriptSegment]) -> String {
+    CJKTextUtils.joinTexts(segments.map { $0.spokenText.trimmingCharacters(in: .whitespaces) })
   }
 
   // MARK: - Base transcript
@@ -78,6 +97,13 @@ final class TranscriptStore {
   ) throws -> [TranscriptSegment] {
     guard let context else { return [] }
     let segments = SRTParser.parseSegments(from: srtContent)
+    // An empty row would count as a transcript: the feed is never retried and
+    // the page has neither sentences nor a way to generate them.
+    guard !segments.isEmpty else {
+      throw NSError(
+        domain: "TranscriptStore", code: 1,
+        userInfo: [NSLocalizedDescriptionKey: String.appLocalized("No subtitle lines were found in the transcript.")])
+    }
 
     let model: EpisodeTranscriptModel
     if let existing = fetch(episodeTitle: episodeTitle, podcastTitle: podcastTitle) {
@@ -88,7 +114,7 @@ final class TranscriptStore {
     }
 
     model.segmentsJSON = Self.encodeSegments(segments)
-    model.plainText = segments.map(\.text).joined(separator: " ")
+    model.plainText = Self.searchText(segments)
     model.source = source
     model.translationsJSON = nil
     model.wordTimingsJSON = nil
@@ -112,13 +138,8 @@ final class TranscriptStore {
 
   func loadSegments(episodeTitle: String, podcastTitle: String) -> [TranscriptSegment]? {
     guard let model = fetch(episodeTitle: episodeTitle, podcastTitle: podcastTitle) else { return nil }
-    var segments = Self.decodeSegments(model.segmentsJSON)
-    if let wordTimingsJSON = model.wordTimingsJSON,
-       let data = wordTimingsJSON.data(using: .utf8),
-       let timingsData = try? JSONDecoder().decode(TranscriptData.self, from: data) {
-      segments = Self.mergingWordTimings(timingsData, into: segments)
-    }
-    return segments
+    let segments = Self.decodeSegments(model.segmentsJSON)
+    return segments.isEmpty ? nil : segments
   }
 
   /// Reconstitutes standard SRT text — needed where an actual SRT string is
@@ -238,7 +259,7 @@ final class TranscriptStore {
     model.translationsJSON = payload.translationsJSON
     model.source = payload.source
     model.generatedAt = payload.generatedAt
-    model.plainText = Self.decodeSegments(payload.segmentsJSON).map(\.text).joined(separator: " ")
+    model.plainText = Self.searchText(Self.decodeSegments(payload.segmentsJSON))
     TranscriptTranslationManager.shared.cancel(episodeKey: model.episodeId)
     try context.save()
     return (payload.podcastTitle, payload.episodeTitle)
@@ -311,23 +332,5 @@ final class TranscriptStore {
     guard let json, let data = json.data(using: .utf8),
           let dict = try? JSONDecoder().decode([String: [String]].self, from: data) else { return [:] }
     return dict
-  }
-
-  private static func mergingWordTimings(
-    _ data: TranscriptData, into segments: [TranscriptSegment]
-  ) -> [TranscriptSegment] {
-    var result = segments
-    for index in result.indices {
-      let segment = result[index]
-      if let match = data.segments.first(where: { $0.id == segment.id })
-        ?? data.segments.first(where: {
-          abs($0.startTime - segment.startTime) < 0.5 && abs($0.endTime - segment.endTime) < 0.5
-        }) {
-        result[index].wordTimings = match.wordTimings.map {
-          WordTiming(word: $0.word, startTime: $0.startTime, endTime: $0.endTime)
-        }
-      }
-    }
-    return result
   }
 }

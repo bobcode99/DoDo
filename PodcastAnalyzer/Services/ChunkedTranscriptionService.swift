@@ -109,16 +109,16 @@ nonisolated enum ChunkedTranscriptionService {
   }
 
   /// Transcribes a single audio chunk. Creates its own SpeechTranscriber/SpeechAnalyzer
-  /// for true parallel execution across chunks.
+  /// for true parallel execution across chunks. The result's time ranges are
+  /// relative to the chunk; `mergeChunkTranscripts` turns it into segments.
   static func transcribeChunkParallel(
     chunk: AudioChunk,
     locale: Locale,
     censor: Bool,
     isCJK: Bool,
-    maxSegmentLength: Int,
     contextualStrings: [String],
     onProgress: @Sendable (Double) -> Void
-  ) async throws -> [ChunkSegment] {
+  ) async throws -> AttributedString {
     let transcriber = SpeechTranscriber(
       locale: locale,
       transcriptionOptions: censor ? [.etiquetteReplacements] : [],
@@ -165,68 +165,74 @@ nonisolated enum ChunkedTranscriptionService {
     // Mark chunk fully transcribed
     onProgress(1.0)
 
-    guard !transcript.characters.isEmpty else { return [] }
-
     // Apply Chinese punctuation restoration for CJK locales
     if isCJK {
       transcript = ChinesePunctuationRestorer().restore(transcript: transcript)
     }
 
-    // Reuse the shared segmenter (NLTokenizer sentence/word boundaries + CJK
-    // clause splitting) rather than a separate hand-rolled run-grouping loop, so
-    // chunked transcripts break the same way as short sequential ones. The
-    // segmenter's time ranges are chunk-relative; offset them onto the global
-    // timeline with `chunk.startTime`.
-    let segmenter = TranscriptSegmenter(isCJK: isCJK, maxLength: maxSegmentLength)
-    return segmenter.splitTranscriptIntoSegments(transcript: transcript).compactMap { segment in
-      guard let timeRange = segment.audioTimeRange else { return nil }
-      let text = String(segment.characters).trimmingCharacters(in: .whitespacesAndNewlines)
-      guard !text.isEmpty else { return nil }
-      let start = timeRange.start.seconds
-      let end = timeRange.end.seconds
-      guard start.isFinite, end.isFinite else { return nil }
-      return ChunkSegment(
-        startTime: start + chunk.startTime,
-        endTime: end + chunk.startTime,
-        text: text
-      )
-    }
+    return transcript
   }
 
-  /// Merges segment results from multiple chunks, de-duplicating the
-  /// overlap-region audio (which both chunks transcribed).
-  ///
-  /// Earlier chunks own the overlap region: for chunk N+1, anything whose
-  /// startTime is before `chunks[N].endTime` (the previous chunk's nominal
-  /// end) was already produced by chunk N and is discarded here.
-  ///
-  /// Why nominal end and not last-segment end: a previous version used the
-  /// last segment's `endTime`, which is well below the chunk boundary when
-  /// speech ends mid-chunk and right at it when speech runs into the
-  /// overlap. The latter case let duplicate boundary segments survive,
-  /// producing repeated words with offset timestamps.
-  static func mergeChunkSegments(
-    _ chunkResults: [[ChunkSegment]],
-    chunks: [AudioChunk]
+  /// Turns the chunks' transcripts into segments on the file's timeline,
+  /// counting the audio two neighbouring chunks both heard only once.
+  static func mergeChunkTranscripts(
+    _ transcripts: [AttributedString],
+    chunks: [AudioChunk],
+    isCJK: Bool,
+    maxSegmentLength: Int
   ) -> [ChunkSegment] {
-    guard !chunkResults.isEmpty else { return [] }
-    guard chunkResults.count > 1 else { return chunkResults[0] }
-
-    var merged: [ChunkSegment] = []
-
-    for (chunkIndex, segments) in chunkResults.enumerated() {
-      if chunkIndex == 0 {
-        merged.append(contentsOf: segments)
-      } else {
-        let previousChunkEnd = chunks[chunkIndex - 1].endTime
-        for segment in segments where segment.startTime >= previousChunkEnd {
-          merged.append(segment)
-        }
+    // Segment with the shared segmenter, so chunked transcripts break the
+    // same way as sequential ones.
+    let segmenter = TranscriptSegmenter(isCJK: isCJK, maxLength: maxSegmentLength)
+    return zip(trimOverlaps(transcripts, chunks: chunks), chunks).flatMap { transcript, chunk in
+      segmenter.splitTranscriptIntoSegments(transcript: transcript).compactMap { segment -> ChunkSegment? in
+        guard let timeRange = segment.audioTimeRange else { return nil }
+        let text = String(segment.characters).trimmingCharacters(in: .whitespacesAndNewlines)
+        let start = timeRange.start.seconds
+        let end = timeRange.end.seconds
+        guard !text.isEmpty, start.isFinite, end.isFinite else { return nil }
+        return ChunkSegment(
+          startTime: start + chunk.startTime, endTime: end + chunk.startTime, text: text)
       }
     }
+    .sorted { $0.startTime < $1.startTime }
+  }
 
-    merged.sort { $0.startTime < $1.startTime }
-    return merged
+  /// Cuts word by word in the middle of each overlap: segments are seconds
+  /// long, so dropping or keeping whole ones loses or repeats speech there.
+  ///
+  /// A word goes to the earlier chunk when its midpoint is before the cut. The
+  /// later chunk takes what lies past the last word the earlier one kept, not
+  /// past the cut itself, so two slightly different timings of one word can't
+  /// drop it or keep it twice. Where the later chunk heard nothing, the earlier
+  /// one keeps everything.
+  private static func trimOverlaps(
+    _ transcripts: [AttributedString], chunks: [AudioChunk]
+  ) -> [AttributedString] {
+    var keptUpTo = -Double.infinity
+    return transcripts.indices.map { index in
+      let offset = chunks[index].startTime
+      var upper = Double.infinity
+      if index + 1 < transcripts.count,
+        let nextStart = transcripts[index + 1].runs.lazy.compactMap(\.audioTimeRange).first?.start.seconds {
+        let cut = (chunks[index].endTime + chunks[index + 1].startTime) / 2
+        upper = max(cut, chunks[index + 1].startTime + nextStart)
+      }
+
+      let floor = keptUpTo
+      var result = AttributedString()
+      // Spaces and restored punctuation have no time; they follow the word before.
+      var keeping = index == 0
+      for run in transcripts[index].runs {
+        if let range = run.audioTimeRange {
+          let middle = offset + (range.start.seconds + range.end.seconds) / 2
+          keeping = middle > floor && middle < upper
+          if keeping { keptUpTo = offset + range.end.seconds }
+        }
+        if keeping { result += AttributedString(transcripts[index][run.range]) }
+      }
+      return result
+    }
   }
 
   /// Marks transcribed segments that fall mostly inside detected music with

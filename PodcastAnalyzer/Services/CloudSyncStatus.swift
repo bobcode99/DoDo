@@ -31,8 +31,6 @@ final class CloudSyncStatus {
     case restricted
     case temporarilyUnavailable
     case couldNotDetermine(String)
-
-    var isUsable: Bool { self == .available }
   }
 
   /// One CloudKit mirroring event — a setup, an import, or an export.

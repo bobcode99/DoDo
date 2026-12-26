@@ -76,7 +76,6 @@ struct PlayerInteractionFlowTests {
         viewModel.seekToProgress(0.5)
 
         #expect(AudioManager.shared.currentTime == 900)
-        #expect(viewModel.progress == 0, "progress reads the player's own duration, still unmeasured")
     }
 
     @Test("The scrubber has a real scale before the first play")
@@ -203,21 +202,6 @@ struct PlayerInteractionFlowTests {
 
         #expect(!manager.isPlaying)
         #expect(manager.currentTime == 640)
-    }
-
-    @Test("Playback speed changes are reflected back to the speed menu")
-    func speedMenuRoundTrips() {
-        let reset = stageRestoredEpisode(episode())
-        defer { reset() }
-        let manager = AudioManager.shared
-        let previousRate = manager.playbackRate
-        defer { manager.setPlaybackRate(previousRate) }
-
-        let viewModel = ExpandedPlayerViewModel()
-        viewModel.setPlaybackSpeed(1.5)
-
-        #expect(abs(viewModel.playbackSpeed - 1.5) < 0.0001)
-        #expect(abs(manager.playbackRate - 1.5) < 0.0001)
     }
 
     // MARK: - Progress from another device
@@ -428,6 +412,27 @@ struct PlayerInteractionFlowTests {
         }
     }
 
+    @Test("The player's queue list deletes the rows picked and moves the one dragged")
+    func queueListEdits() throws {
+        let reset = stageRestoredEpisode(episode(title: "Now Playing"))
+        defer { reset() }
+        AudioManager.shared.queue = []
+
+        try withQueueStore { _ in
+            for title in ["A", "B", "C", "D"] {
+                AudioManager.shared.addToQueue(episode(title: title))
+            }
+            let viewModel = ExpandedPlayerViewModel()
+
+            viewModel.removeFromQueue(atOffsets: [0, 2])
+            #expect(viewModel.queue.map(\.title) == ["B", "D"])
+
+            // SwiftUI's onMove for "drag B below D".
+            viewModel.moveInQueue(from: [0], to: 2)
+            #expect(viewModel.queue.map(\.title) == ["D", "B"])
+        }
+    }
+
     @Test("The queue survives a relaunch")
     func queueIsPersisted() throws {
         let reset = stageRestoredEpisode(episode(title: "Now Playing"))
@@ -469,28 +474,6 @@ struct PlayerInteractionFlowTests {
 
             coordinator.flushQueueWrites(manager.queue)
             #expect(coordinator.restoreQueue().map(\.title) == ["B", "A"], "the single write holds the final order")
-        }
-    }
-
-    @Test("Clearing the queue empties the stored queue too")
-    func clearQueueClearsStore() throws {
-        let reset = stageRestoredEpisode(episode(title: "Now Playing"))
-        defer { reset() }
-        let manager = AudioManager.shared
-        manager.queue = []
-
-        try withQueueStore { coordinator in
-            // Land the add first, or the final assertion passes for the wrong
-            // reason: an empty store proves nothing if nothing was ever stored.
-            manager.addToQueue(episode(title: "A"))
-            coordinator.flushQueueWrites(manager.queue)
-            #expect(coordinator.restoreQueue().count == 1)
-
-            manager.clearQueue()
-            coordinator.flushQueueWrites(manager.queue)
-
-            #expect(manager.queue.isEmpty)
-            #expect(coordinator.restoreQueue().isEmpty)
         }
     }
 }

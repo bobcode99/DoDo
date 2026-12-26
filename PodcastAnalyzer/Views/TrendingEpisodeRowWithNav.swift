@@ -33,6 +33,9 @@ struct TrendingEpisodeRowWithNav: View {
           .frame(width: 44, height: 44)
           .contentShape(.rect)
       }
+      // Without these the Mac draws a pop-up button around the dots.
+      .menuIndicator(.hidden)
+      .buttonStyle(.plain)
     }
     .contextMenu {
       TrendingEpisodeContextMenu(episode: episode)

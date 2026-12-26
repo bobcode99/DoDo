@@ -20,6 +20,9 @@ enum MacSidebarItem: String, CaseIterable, Identifiable, Hashable {
   case librarySaved = "Library.Saved"
   case libraryDownloaded = "Library.Downloaded"
   case libraryLatest = "Library.Latest"
+  case libraryInProgress = "Library.InProgress"
+  case libraryHistory = "Library.History"
+  case libraryTranscribed = "Library.Transcribed"
   case libraryTranscribing = "Library.Transcribing"
 
   var id: String { rawValue }
@@ -44,9 +47,11 @@ struct MacContentView: View {
   @State private var columnVisibility: NavigationSplitViewVisibility = .all
   @State private var showExpandedPlayer = false
   @State private var navigationPath = NavigationPath()
+  /// Shared by the Library pages, so switching between them reloads nothing.
+  @State private var library = LibraryViewModel()
 
-  // Friendly playback-blocked alert (offline + no local copy)
-  @State private var playbackAlertMessage: String?
+  /// Where the full player asked to go; pushed once its sheet is gone.
+  @State private var pageAfterPlayer: (any Hashable)?
 
   // Track if there's a current episode for mini player
   private var hasCurrentEpisode: Bool {
@@ -75,26 +80,28 @@ struct MacContentView: View {
           }
         }
     } detail: {
-      mainContent
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-    .navigationSplitViewStyle(.balanced)
-    // Overlay on the split view itself (outside the detail NavigationStack) so the
-    // bar stays put across every push destination — Library sub-pages, Episode
-    // Detail, etc. `.safeAreaInset` scoped inside `detail:` was getting dropped
-    // whenever a `navigationDestination` pushed a new screen onto the stack.
-    .overlay(alignment: .bottom) {
-      if hasCurrentEpisode {
-        MacMiniPlayerBar(showExpandedPlayer: $showExpandedPlayer)
-          .frame(maxWidth: 640)
-          .padding(.bottom, 16)
-          .transition(.move(edge: .bottom).combined(with: .opacity))
+      // The bar gets its own strip below the stack, so it can't cover the end of
+      // any page. Outside the stack, it stays put across every push; a
+      // `.safeAreaInset` here was dropped on pushes.
+      VStack(spacing: 0) {
+        mainContent
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+        if hasCurrentEpisode {
+          MacMiniPlayerBar(showExpandedPlayer: $showExpandedPlayer)
+            .frame(maxWidth: 640)
+            .padding(16)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
       }
     }
+    .navigationSplitViewStyle(.balanced)
     .animation(.easeInOut(duration: 0.25), value: hasCurrentEpisode)
     .frame(minWidth: 900, minHeight: 600)
-    .sheet(isPresented: $showExpandedPlayer) {
-      MacExpandedPlayerView()
+    .sheet(isPresented: $showExpandedPlayer, onDismiss: pushPageAfterPlayer) {
+      MacExpandedPlayerView { page in
+        pageAfterPlayer = page
+        showExpandedPlayer = false
+      }
     }
     .sheet(isPresented: $importManager.showImportSheet) {
       PodcastImportSheet().frame(minWidth: 400, minHeight: 300)
@@ -111,19 +118,7 @@ struct MacContentView: View {
       notificationManager.shouldExpandPlayer = false
       showExpandedPlayer = hasCurrentEpisode
     }
-    .task {
-      for await notification in NotificationCenter.default.notifications(
-        named: .audioPlaybackUnavailable)
-      {
-        if let message = notification.userInfo?["message"] as? String {
-          playbackAlertMessage = message
-        }
-      }
-    }
-    .alert("Can't Play Episode", item: $playbackAlertMessage) { _ in
-    } message: { message in
-      Text(message)
-    }
+    .playbackAlerts()
   }
 
   // MARK: - Main Content
@@ -137,18 +132,24 @@ struct MacContentView: View {
           MacHomeContentView()
 
         case .libraryPodcasts:
-          MacLibraryPodcastsView()
+          MacLibraryPodcastsView(viewModel: library)
         case .librarySaved:
-          MacLibrarySavedView()
+          LibrarySubpage(route: .saved, viewModel: library)
         case .libraryDownloaded:
-          MacLibraryDownloadedView()
+          LibrarySubpage(route: .downloaded, viewModel: library)
         case .libraryLatest:
-          MacLibraryLatestView()
+          LibrarySubpage(route: .latest, viewModel: library)
+        case .libraryInProgress:
+          LibrarySubpage(route: .collection(.inProgress), viewModel: library)
+        case .libraryHistory:
+          LibrarySubpage(route: .collection(.history), viewModel: library)
+        case .libraryTranscribed:
+          LibrarySubpage(route: .collection(.transcribed), viewModel: library)
         case .libraryTranscribing:
           TranscriptGenerationProgressOverallView(embedNavigationStack: false)
 
         case .search:
-          MacSearchView()
+          MacSearchView { navigationPath.append($0) }
 
         case .analysis:
           AnalysisView()
@@ -211,6 +212,9 @@ struct MacContentView: View {
           fallbackImageURL: dest.podcastArtworkUrl
         )
       }
+      .navigationDestination(for: LibrarySubpageRoute.self) { route in
+        LibrarySubpage(route: route, viewModel: library)
+      }
       // Lets rows inside the Transcribing destination push into the host stack.
       .navigationDestination(for: TranscriptJobRoute.self) { route in
         TranscriptJobEpisodeBridgeView(route: route)
@@ -221,17 +225,14 @@ struct MacContentView: View {
   // MARK: - Notification Navigation
 
   private func handleNotificationNavigation(target: NotificationNavigationTarget) {
-    defer { notificationManager.clearNavigation() }
-    guard let result = notificationManager.findEpisode(
-      podcastTitle: target.podcastTitle,
-      episodeTitle: target.episodeTitle
-    ) else { return }
-    navigationPath.append(EpisodeDetailRoute(
-      episode: result.episode,
-      podcastTitle: target.podcastTitle,
-      fallbackImageURL: result.imageURL,
-      podcastLanguage: result.language
-    ))
+    navigationPath.append(notificationManager.episodeRoute(for: target))
+    notificationManager.clearNavigation()
+  }
+
+  private func pushPageAfterPlayer() {
+    guard let page = pageAfterPlayer else { return }
+    pageAfterPlayer = nil
+    navigationPath.append(page)
   }
 }
 
@@ -267,6 +268,16 @@ struct MacSidebar: View {
         .tag(MacSidebarItem.libraryPodcasts)
 
         Label {
+          Text("Latest Episodes")
+        } icon: {
+          Image(systemName: "clock.fill")
+            .foregroundStyle(.blue)
+        }
+        .tag(MacSidebarItem.libraryLatest)
+
+        collectionLabel(.inProgress).tag(MacSidebarItem.libraryInProgress)
+
+        Label {
           Text("Saved")
         } icon: {
           Image(systemName: "star.fill")
@@ -282,13 +293,8 @@ struct MacSidebar: View {
         }
         .tag(MacSidebarItem.libraryDownloaded)
 
-        Label {
-          Text("Latest Episodes")
-        } icon: {
-          Image(systemName: "clock.fill")
-            .foregroundStyle(.blue)
-        }
-        .tag(MacSidebarItem.libraryLatest)
+        collectionLabel(.history).tag(MacSidebarItem.libraryHistory)
+        collectionLabel(.transcribed).tag(MacSidebarItem.libraryTranscribed)
 
         // Shows live counts from TranscriptManager.shared.activeJobs.
         // Isolated subview so progress ticks don't invalidate the whole sidebar.
@@ -305,6 +311,15 @@ struct MacSidebar: View {
     // `.tint` — the asset carries a Mac-only grey for dark mode so the
     // selected row isn't a white bar behind white text.
     .listStyle(.sidebar)
+  }
+
+  private func collectionLabel(_ collection: LibraryEpisodeCollection) -> some View {
+    Label {
+      Text(collection.title)
+    } icon: {
+      Image(systemName: collection.symbol)
+        .foregroundStyle(collection.tint)
+    }
   }
 }
 

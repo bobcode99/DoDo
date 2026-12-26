@@ -7,7 +7,9 @@
 //  with no audio/UI dependencies — fast, deterministic, parallel-safe.
 //
 
+import CoreMedia
 import Foundation
+import Speech
 import Testing
 @testable import PodcastAnalyzer
 
@@ -28,8 +30,7 @@ struct TranscriptHighlightTests {
             startTime: start,
             endTime: end,
             text: text,
-            translatedText: nil,
-            wordTimings: nil
+            translatedText: nil
         )
     }
 
@@ -423,63 +424,56 @@ struct TranscriptHighlightTests {
         )
     }
 
-    /// The classic timestamp-accuracy bug: speech crosses a chunk boundary and
-    /// the previous chunk transcribed all the way to its file's end. The old
-    /// dedup keyed off the previous chunk's *last segment* endTime, leaving
-    /// chunk N+1's overlap-region segments in the merged output and producing
-    /// duplicate words. The fix keys off the previous chunk's *nominal* end.
-    @Test("Merge drops overlap-region segments from later chunks")
-    func mergeDropsOverlapDuplicates() {
-        let chunks = [
-            makeChunk(index: 0, start: 0, end: 60),
-            makeChunk(index: 1, start: 58, end: 118),
-        ]
-        let chunkResults = [
-            [
-                makeChunkSeg(5, 58, "Hello how are you"),
-            ],
-            [
-                // Chunk 1 retranscribed the [58, 60] overlap — must be dropped.
-                makeChunkSeg(58, 60, "are you doing"),
-                // First post-boundary segment — must be kept.
-                makeChunkSeg(60, 62, "today and tomorrow"),
-            ],
-        ]
-        let merged = ChunkedTranscriptionService.mergeChunkSegments(
-            chunkResults, chunks: chunks
-        )
-        #expect(merged.map(\.text) == ["Hello how are you", "today and tomorrow"])
+    // MARK: - Chunk seams
+    // Two chunks of 300 s overlapping by 2 s, so the cut is at 299 s. Times
+    // below are relative to their chunk, as the recognizer reports them.
+
+    @Test("A sentence running across the seam is neither lost nor repeated")
+    func seamKeepsEveryWordOnce() {
+        // The later chunk times each shared word a little differently.
+        let text = merged(
+            [("one ", 297, 298), ("two ", 298.1, 298.6), ("three ", 298.7, 299.2),
+             ("four ", 299.25, 299.7), ("fi", 299.8, 300)],
+            [("two ", 0.15, 0.65), ("three ", 0.8, 1.3), ("four ", 1.2, 1.65), ("five ", 1.8, 2.3),
+             ("six", 2.4, 3)])
+        #expect(text == "one two three four five six")
     }
 
-    @Test("Merge keeps a single chunk's results unchanged")
-    func mergeSingleChunkPassthrough() {
-        let chunks = [makeChunk(index: 0, start: 0, end: 30)]
-        let chunkResults = [[
-            makeChunkSeg(0, 5, "alpha"),
-            makeChunkSeg(5, 10, "beta"),
-        ]]
-        let merged = ChunkedTranscriptionService.mergeChunkSegments(
-            chunkResults, chunks: chunks
-        )
-        #expect(merged.map(\.text) == ["alpha", "beta"])
+    @Test("A word both chunks put just past the cut is not dropped")
+    func seamToleratesTimingJitter() {
+        // Earlier chunk: midpoint 299.05, past the cut. Later chunk: 298.95.
+        let text = merged(
+            [("before ", 298, 298.8), ("seam ", 298.85, 299.25)],
+            [("before ", 0, 0.8), ("seam ", 0.75, 1.15), ("after", 1.5, 2)])
+        #expect(text == "before seam after")
     }
 
-    @Test("Merge cutoff is exactly chunk N's nominal end (inclusive on N+1)")
-    func mergeCutoffIsInclusive() {
-        let chunks = [
-            makeChunk(index: 0, start: 0, end: 60),
-            makeChunk(index: 1, start: 58, end: 118),
-        ]
-        let chunkResults = [
-            [makeChunkSeg(0, 5, "early")],
-            [
-                makeChunkSeg(59.999, 60.5, "drop"),   // before 60 → dropped
-                makeChunkSeg(60.0, 61.0, "keep"),     // at 60 → kept (>=)
-            ],
-        ]
-        let merged = ChunkedTranscriptionService.mergeChunkSegments(
-            chunkResults, chunks: chunks
-        )
-        #expect(merged.map(\.text) == ["early", "keep"])
+    @Test("A silent or empty later chunk leaves the earlier one whole")
+    func seamWithEmptyNextChunk() {
+        #expect(merged([("last ", 299, 299.4), ("words", 299.5, 300)], []) == "last words")
+    }
+
+    @Test("A chunk that heard nothing leaves the next one whole")
+    func seamWithEmptyPreviousChunk() {
+        #expect(merged([], [("first ", 0.2, 0.6), ("words", 0.7, 1.2)]) == "first words")
+    }
+
+    private func merged(
+        _ first: [(String, Double, Double)], _ second: [(String, Double, Double)]
+    ) -> String {
+        func transcript(_ words: [(String, Double, Double)]) -> AttributedString {
+            words.reduce(into: AttributedString()) { result, word in
+                var piece = AttributedString(word.0)
+                piece.audioTimeRange = CMTimeRange(
+                    start: CMTime(seconds: word.1, preferredTimescale: 1000),
+                    end: CMTime(seconds: word.2, preferredTimescale: 1000))
+                result += piece
+            }
+        }
+        let segments = ChunkedTranscriptionService.mergeChunkTranscripts(
+            [transcript(first), transcript(second)],
+            chunks: [makeChunk(index: 0, start: 0, end: 300), makeChunk(index: 1, start: 298, end: 598)],
+            isCJK: false, maxSegmentLength: 200)
+        return CJKTextUtils.joinTexts(segments.map(\.text))
     }
 }

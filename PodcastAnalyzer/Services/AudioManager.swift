@@ -43,6 +43,10 @@ class AudioManager: NSObject {
   var currentCaption: String = ""
   var captionSegments: [CaptionSegment] = []
 
+  /// Of the current episode, in order. Empty while loading and when it has none.
+  var chapters: [EpisodeChapter] = []
+  var chapterLoadTask: Task<Void, Never>?
+
   var queue: [PlaybackEpisode] = [] {
     didSet { upNextDidChange() }
   }
@@ -71,6 +75,8 @@ class AudioManager: NSObject {
   var sleepTimerOption: SleepTimerOption = .off
   var sleepTimerRemaining: TimeInterval = 0
   var sleepTimerTask: Task<Void, Never>?
+  /// The timer that last paused playback, until playback starts again.
+  @ObservationIgnored var endedSleepTimer: (option: SleepTimerOption, date: Date)?
 
   var wasPlayingBeforeInterruption: Bool = false
 
@@ -80,6 +86,8 @@ class AudioManager: NSObject {
   @ObservationIgnored var timeControlObservation: NSKeyValueObservation?
 
   var suppressTimeObserverUntilSeekLands = false
+  /// The time observer can report the new position before the seek completes.
+  @ObservationIgnored var seeksInFlight = 0
 
   var playbackStateGeneration: UInt64 = 0
 
@@ -114,8 +122,6 @@ class AudioManager: NSObject {
   static let nearEndMinimumPlayed: TimeInterval = 60
   var durationLoadTask: Task<Void, Never>?
   let logger = Logger(subsystem: "com.podcast.analyzer", category: "AudioManager")
-
-  static let episodeKeyDelimiter = "\u{1F}"
 
   static let srtRegex: NSRegularExpression? = {
     let entryPattern =
@@ -152,58 +158,107 @@ class AudioManager: NSObject {
     resetStaleWidgetPlayState()
   }
 
-  private func resolvePlaybackURL(for episode: PlaybackEpisode, requested initialURL: URL) -> URL? {
-    if initialURL.isFileURL {
-      return initialURL
-    } else if case .downloaded(let localPath) = DownloadManager.shared
+  /// The downloaded copy of `episode`, if it's still on disk.
+  func downloadedFileURL(for episode: PlaybackEpisode) -> URL? {
+    guard case .downloaded(let localPath) = DownloadManager.shared
       .getDownloadState(episodeTitle: episode.title, podcastTitle: episode.podcastTitle),
       FileManager.default.fileExists(atPath: localPath)
-    {
-      logger.info("Using downloaded copy for \(episode.title)")
-      return URL(fileURLWithPath: localPath)
-    } else {
-      let monitor = NetworkMonitor.shared
-      if monitor.hasReceivedFirstUpdate && !monitor.isConnected {
-        let message =
-          "Can't reach the internet right now. Download \"\(episode.title)\" while you're on Wi-Fi to listen offline."
-        logger.warning(
-          "Refusing playback: NWPathMonitor reports offline and no local copy for \(episode.title)")
-        NotificationCenter.default.post(
-          name: .audioPlaybackUnavailable,
-          object: nil,
-          userInfo: ["message": message, "episodeTitle": episode.title])
-        return nil
-      }
-      return initialURL
-    }
+    else { return nil }
+    return URL(fileURLWithPath: localPath)
   }
 
-  func play(
-    episode: PlaybackEpisode, audioURL: String, startTime: TimeInterval = 0,
-    imageURL: String? = nil, useDefaultSpeed: Bool = false
-  ) {
-    guard let initialURL = URL(string: audioURL) else { return }
+  /// The download when there is one, else `requested`, else the episode's feed URL.
+  func playableURL(for episode: PlaybackEpisode, requested: String) -> URL? {
+    if let local = downloadedFileURL(for: episode) { return local }
+    if let url = URL(string: requested),
+      !url.isFileURL || FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
+    {
+      return url
+    }
+    return URL(string: episode.audioURL)
+  }
 
-    if currentEpisode?.id == episode.id, player != nil {
-      if isPlaying {
-        pause()
-      } else {
-        if PlaybackStateCoordinator.shared?.isCompleted(episodeId: episode.id) == true,
-          currentTime > 0
-        {
-          logger.info("Restarting completed episode \(episode.title, privacy: .public) from the beginning")
-          seek(to: 0)
+  var isOffline: Bool {
+    let monitor = NetworkMonitor.shared
+    return monitor.hasReceivedFirstUpdate && !monitor.isConnected
+  }
+
+  func refuseOfflinePlayback(of episode: PlaybackEpisode) {
+    let message = String(
+      localized: "Can't reach the internet right now. Download \"\(episode.title)\" while you're on Wi-Fi to listen offline.")
+    logger.warning(
+      "Refusing playback: NWPathMonitor reports offline and no local copy for \(episode.title)")
+    NotificationCenter.default.post(
+      name: .audioPlaybackUnavailable,
+      object: nil,
+      userInfo: ["message": message, "episodeTitle": episode.title])
+  }
+
+  /// Plays `episode`. A nil `startTime` means the saved position, or 0 once
+  /// completed, and toggles play/pause on the episode already loaded. An
+  /// explicit one moves there and plays.
+  func play(
+    episode: PlaybackEpisode, audioURL: String, startTime: TimeInterval? = nil,
+    imageURL: String? = nil
+  ) {
+    if currentEpisode?.id == episode.id {
+      if let startTime {
+        if player != nil {
+          // The long-pause rewind would move an exact spot.
+          pausedAt = nil
+          if !isPlaying { resume() }
+          seek(to: startTime)
+          return
         }
-        resume()
+      } else {
+        if isPlaying {
+          pause()
+        } else {
+          if PlaybackStateCoordinator.shared?.isCompleted(episodeId: episode.id) == true,
+            currentTime > 0
+          {
+            logger.info("Restarting completed episode \(episode.title, privacy: .public) from the beginning")
+            seek(to: 0)
+          }
+          resume()
+        }
+        return
       }
+    }
+
+    load(episode: episode, audioURL: audioURL, startTime: startTime, imageURL: imageURL)
+  }
+
+  /// For a command that only ever means "play": a playing episode is left alone.
+  func ensurePlaying(_ episode: PlaybackEpisode) {
+    guard currentEpisode?.id != episode.id || !isPlaying else { return }
+    play(episode: episode, audioURL: episode.audioURL, imageURL: episode.imageURL)
+  }
+
+  /// Puts `episode` in the player, replacing what's there, and starts it.
+  func load(
+    episode: PlaybackEpisode, audioURL: String, startTime: TimeInterval? = nil,
+    imageURL: String? = nil, useDefaultSpeed: Bool? = nil
+  ) {
+    playbackStateGeneration &+= 1
+
+    let episode = PlaybackStateCoordinator.shared?.withFeedURL(episode) ?? episode
+    guard let url = playableURL(for: episode, requested: audioURL) else { return }
+    if !url.isFileURL, isOffline {
+      refuseOfflinePlayback(of: episode)
       return
     }
 
-    playbackStateGeneration &+= 1
-
-    guard let url = resolvePlaybackURL(for: episode, requested: initialURL) else { return }
+    // The outgoing episode's last few seconds aren't saved yet.
+    if isPlaying, currentEpisode?.id != episode.id {
+      postPlaybackPositionUpdate(forceSync: true)
+    }
+    let start = startTime ?? PlaybackStateCoordinator.savedPlaybackPosition(
+      podcastTitle: episode.podcastTitle, episodeTitle: episode.title)
 
     cancelItemTasks()
+    if currentEpisode?.id != episode.id { chapters = [] }
+    endedSleepTimer = nil
 
     activateAudioSession()
 
@@ -212,13 +267,13 @@ class AudioManager: NSObject {
     } else {
       duration = 0
     }
-    currentTime = startTime > 0 ? startTime : 0
+    currentTime = max(start, 0)
 
     let overrides = PlaybackStateCoordinator.shared?
       .playbackOverrides(forPodcastTitle: episode.podcastTitle) ?? .none
     currentOverrides = overrides
 
-    if useDefaultSpeed {
+    if useDefaultSpeed ?? (start == 0) {
       let defaultSpeed = UserDefaults.standard.float(forKey: Keys.defaultPlaybackSpeed)
       if overrides.speed > 0 {
         playbackRate = overrides.speed
@@ -258,9 +313,10 @@ class AudioManager: NSObject {
     markNowPlayingPosition()
     claimNowPlaying(toSystem: true)
 
-    loadRealDuration(from: url)
+    loadRealDuration(from: asset)
+    loadChapters(for: episode, from: asset)
 
-    let effectiveStart = startTime > 0 ? startTime : overrides.skipIntro
+    let effectiveStart = start > 0 ? start : overrides.skipIntro
     if effectiveStart > 0 {
       currentTime = effectiveStart
       player?.seek(
@@ -305,17 +361,18 @@ class AudioManager: NSObject {
 
   func resume() {
     playbackStateGeneration &+= 1
+    let missedInFade = takeUpEndedSleepTimer()
     if let pausedAt {
       self.pausedAt = nil
-      let rewind = Self.resumeRewind(afterPause: Date().timeIntervalSince(pausedAt))
+      let rewind = max(Self.resumeRewind(afterPause: Date().timeIntervalSince(pausedAt)), missedInFade)
       if rewind > 0, currentTime > 0 {
-        logger.info("Resuming after a long pause — rewinding \(Int(rewind))s")
+        logger.info("Resuming after a pause — rewinding \(Int(rewind))s")
         let target = max(currentTime - rewind, 0)
         if player == nil { currentTime = target } else { seek(to: target) }
       }
     }
     if player == nil, let episode = currentEpisode {
-      play(
+      load(
         episode: episode,
         audioURL: episode.audioURL,
         startTime: currentTime,
@@ -358,6 +415,7 @@ class AudioManager: NSObject {
     isPlaying = false
     currentCaption = ""
     captionSegments = []
+    chapters = []
     mediaSession = nil
 
     deactivateAudioSession()
@@ -371,35 +429,40 @@ class AudioManager: NSObject {
     guard player != nil else {
       let cap = pendingSeekCap
       currentTime = cap > 0 ? min(max(time, 0), cap) : max(time, 0)
-      markNowPlayingPosition()
-      savePlaybackState()
-      postPlaybackPositionUpdate(forceSync: true)
+      recordSeek()
       return
     }
     let beforeTime = currentTime
     logger.info("seek(to:) requested target=\(String(format: "%.3f", time))s currentBefore=\(String(format: "%.3f", beforeTime))s")
     let cmTime = CMTime(seconds: time, preferredTimescale: 600)
+    // Saved before the player gets there: a widget intent returns, and reloads
+    // the widget, long before the seek lands.
+    currentTime = max(time, 0)
+    recordSeek()
     // Use zero tolerance so the playhead lands exactly at the requested time.
     // Without this, AVPlayer defaults to kCMTimePositiveInfinity tolerances and
     // may snap to a nearby keyframe — causing transcript taps to jump to the
     // wrong timestamp.
+    seeksInFlight += 1
     player?.seek(to: cmTime, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] finished in
       Task { @MainActor in
         guard let self else { return }
+        self.seeksInFlight = max(self.seeksInFlight - 1, 0)
         let landed = self.player?.currentTime().seconds ?? .nan
         let target = String(format: "%.3f", time)
         let landedText = String(format: "%.3f", landed)
         let drift = String(format: "%.3f", landed - time)
         self.logger.info("seek(to:) completion target=\(target)s landed=\(landedText)s drift=\(drift)s finished=\(finished)")
-        self.currentTime = time
         self.markNowPlayingPosition()
-        self.savePlaybackState()
-        self.postPlaybackPositionUpdate(forceSync: true)
-        // A paused episode has no periodic write, so the widget's skip buttons
-        // would otherwise reload onto the old position.
-        self.updateWidgetPlaybackData(positionDate: self.pausedPositionDate)
       }
     }
+  }
+
+  private func recordSeek() {
+    markNowPlayingPosition()
+    savePlaybackState()
+    postPlaybackPositionUpdate(forceSync: true)
+    updateWidgetPlaybackData(positionDate: pausedPositionDate, reload: true)
   }
 
   var skipForwardInterval: TimeInterval {
@@ -437,11 +500,6 @@ class AudioManager: NSObject {
     logger.info("Playback rate set to \(rate)x")
   }
 
-  func setVolume(_ vol: Float) {
-    volume = max(0, min(1, vol))
-    player?.volume = volume
-  }
-
   func cleanup() {
     if let observer = timeObserver {
       player?.removeTimeObserver(observer)
@@ -465,5 +523,8 @@ class AudioManager: NSObject {
     playerFailedTask = nil
     durationLoadTask?.cancel()
     durationLoadTask = nil
+    chapterLoadTask?.cancel()
+    chapterLoadTask = nil
+    seeksInFlight = 0
   }
 }

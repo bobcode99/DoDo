@@ -209,38 +209,6 @@ struct VTTParserTests {
         #expect(VTTParser.parseSegments(from: vtt).map(\.text) == ["Real text."])
     }
 
-    // MARK: - Speaker names
-
-    @Test("Voice tags surrender their speaker names in first-appearance order")
-    func extractsSpeakerNames() {
-        let vtt = """
-        WEBVTT
-
-        00:00:00.000 --> 00:00:02.000
-        <v Alice>Welcome.
-
-        00:00:02.000 --> 00:00:04.000
-        <v Bob Chen>Thanks for having me.
-
-        00:00:04.000 --> 00:00:06.000
-        <v Alice>Of course.
-        """
-
-        #expect(VTTParser.speakerNames(in: vtt) == ["Alice", "Bob Chen"])
-    }
-
-    @Test("The same speaker in different casing is credited once")
-    func dedupesSpeakerNamesCaseInsensitively() {
-        let vtt = "<v Alice>Hi\n<v ALICE>Again"
-        #expect(VTTParser.speakerNames(in: vtt) == ["Alice"])
-    }
-
-    @Test("A file with no voice tags yields no speakers")
-    func noSpeakerNames() {
-        #expect(VTTParser.speakerNames(in: minimal).isEmpty)
-        #expect(VTTParser.speakerNames(in: "").isEmpty)
-    }
-
     // MARK: - Conversion
 
     @Test("Conversion to SRT produces a document the SRT parser reads back identically")
@@ -260,12 +228,6 @@ struct VTTParserTests {
         #expect(VTTParser.convertToSRT("WEBVTT").isEmpty)
     }
 
-    @Test("Plain-text extraction concatenates cues in order")
-    func extractsPlainText() {
-        #expect(VTTParser.extractPlainText(from: minimal) == "Hello there. Second cue.")
-        #expect(VTTParser.extractPlainText(from: "").isEmpty)
-    }
-
     // MARK: - Detection
 
     @Test("VTT content is recognised by its header, leading whitespace and all")
@@ -274,13 +236,5 @@ struct VTTParserTests {
         #expect(VTTParser.isVTTContent("\n\n  WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHi"))
         #expect(VTTParser.isVTTContent("1\n00:00:00,000 --> 00:00:01,000\nHi") == false)
         #expect(VTTParser.isVTTContent("") == false)
-    }
-
-    @Test("VTT MIME types are recognised regardless of case or parameters")
-    func detectsVTTType() {
-        #expect(VTTParser.isVTTType("text/vtt"))
-        #expect(VTTParser.isVTTType("TEXT/VTT; charset=utf-8"))
-        #expect(VTTParser.isVTTType("application/x-subrip") == false)
-        #expect(VTTParser.isVTTType("text/html") == false)
     }
 }

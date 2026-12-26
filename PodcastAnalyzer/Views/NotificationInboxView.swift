@@ -121,6 +121,8 @@ struct NotificationInboxView: View {
                       .foregroundStyle(.tertiary)
                   }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
               }
               .buttonStyle(.plain)
             }
@@ -142,7 +144,8 @@ struct NotificationInboxView: View {
           Button("Done") { dismiss() }
         }
       }
-      .onAppear { inbox.markAllRead() }
+      // On the way out, so the unread dots can be seen first.
+      .onDisappear { inbox.markAllRead() }
     }
   }
 }

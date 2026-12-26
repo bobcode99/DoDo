@@ -53,8 +53,9 @@ extension TranscriptManager {
                 }
                 throw NSError(
                   domain: "TranscriptManager", code: 7,
-                  userInfo: [NSLocalizedDescriptionKey:
-                    "\(label) stalled — no progress for \(Int(stallSeconds / 60)) minutes."]
+                  userInfo: [NSLocalizedDescriptionKey: String(
+                    format: await String.appLocalized("%@ stalled — no progress for %lld minutes."),
+                    label, Int(stallSeconds / 60))]
                 )
               }
               let value = try await group.next()!
@@ -117,7 +118,8 @@ extension TranscriptManager {
       if engine != .yapServer && !fileExists {
         throw NSError(
           domain: "TranscriptManager", code: 3,
-          userInfo: [NSLocalizedDescriptionKey: "Audio file not found: \(job.audioPath)"]
+          userInfo: [NSLocalizedDescriptionKey:
+            String(format: .appLocalized("Audio file not found: %@"), job.audioPath)]
         )
       }
 
@@ -176,10 +178,11 @@ extension TranscriptManager {
 
         guard await transcriptService.isInitialized() else {
           let setupError = await transcriptService.getSetupError()
-          let detail = setupError?.localizedDescription ?? "Unknown error"
+          let detail = setupError?.localizedDescription ?? .appLocalized("Unknown error")
           throw NSError(
             domain: "TranscriptManager", code: 1,
-            userInfo: [NSLocalizedDescriptionKey: "Failed to initialize Apple Speech service: \(detail)"]
+            userInfo: [NSLocalizedDescriptionKey:
+              String(format: .appLocalized("Failed to initialize Apple Speech service: %@"), detail)]
           )
         }
 
@@ -229,7 +232,7 @@ extension TranscriptManager {
         guard let srtContent = finalSRTContent else {
           throw NSError(
             domain: "TranscriptManager", code: 2,
-            userInfo: [NSLocalizedDescriptionKey: "Transcription produced no content"]
+            userInfo: [NSLocalizedDescriptionKey: String.appLocalized("Transcription produced no content")]
           )
         }
 
@@ -260,8 +263,8 @@ extension TranscriptManager {
             throw NSError(
               domain: "TranscriptManager", code: 4,
               userInfo: [
-                NSLocalizedDescriptionKey:
-                  "Whisper model download failed: \(error.localizedDescription)"
+                NSLocalizedDescriptionKey: String(
+                  format: .appLocalized("Whisper model download failed: %@"), error.localizedDescription)
               ]
             )
           }
@@ -304,7 +307,8 @@ extension TranscriptManager {
         guard let srtContent = finalSRTContent else {
           throw NSError(
             domain: "TranscriptManager", code: 2,
-            userInfo: [NSLocalizedDescriptionKey: "Whisper transcription produced no content"]
+            userInfo: [NSLocalizedDescriptionKey:
+              String.appLocalized("Whisper transcription produced no content")]
           )
         }
 
@@ -367,7 +371,8 @@ extension TranscriptManager {
         } else {
           throw NSError(
             domain: "TranscriptManager", code: 3,
-            userInfo: [NSLocalizedDescriptionKey: "No local file or remote URL available for yap transcription"]
+            userInfo: [NSLocalizedDescriptionKey:
+              String.appLocalized("No local file or remote URL available for yap transcription")]
           )
         }
 
@@ -434,17 +439,17 @@ extension TranscriptManager {
     if let urlError = error as? URLError {
       switch urlError.code {
       case .notConnectedToInternet, .networkConnectionLost:
-        return "No internet connection. Reconnect and retry."
+        return .appLocalized("No internet connection. Reconnect and retry.")
       case .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed:
         return engine == .yapServer
-          ? "Can't reach the Yap server. Make sure it's running and the URL is correct in Settings › Transcript › Yap Server."
-          : "Can't reach the server. Check your connection and retry."
+          ? .appLocalized("Can't reach the Yap server. Make sure it's running and the URL is correct in Settings › Transcript › Yap Server.")
+          : .appLocalized("Can't reach the server. Check your connection and retry.")
       case .timedOut:
-        return "The request timed out. Retry — the server may be busy or the audio is long."
+        return .appLocalized("The request timed out. Retry — the server may be busy or the audio is long.")
       case .cancelled:
-        return "The request was cancelled."
+        return .appLocalized("The request was cancelled.")
       default:
-        return "Network error: \(urlError.localizedDescription)"
+        return String(format: .appLocalized("Network error: %@"), urlError.localizedDescription)
       }
     }
     return error.localizedDescription

@@ -9,12 +9,14 @@ import SwiftUI
 /// Falls back to SwiftData values when the episode is not currently playing.
 @MainActor
 struct LivePlaybackButton: View {
-  @Environment(\.locale) private var locale
   /// Only the `.compact` style honours this — it is the one used in episode
   /// rows, where the default pill is under the 44pt tap target. Read from the
   /// environment (set once at the app root) rather than UserDefaults, so a
   /// long list does not pay one observer per row.
   @Environment(\.episodeRowPlayButtonSize) private var compactSize
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  /// How much the user's text size enlarges the pill.
+  @ScaledMetric(relativeTo: .caption2) private var textScale: CGFloat = 1
 
   // MARK: - Episode Identity
 
@@ -25,10 +27,8 @@ struct LivePlaybackButton: View {
 
   // MARK: - Episode Metadata (fallback when not playing)
 
-  /// Duration in seconds from episode metadata
+  /// Length in seconds: the player's own measurement when there is one, else the feed's.
   let duration: TimeInterval?
-  /// Formatted duration string (e.g., "45m") - used when no progress
-  let formattedDuration: String?
   /// Last saved playback position from SwiftData
   var lastPlaybackPosition: TimeInterval = 0
   /// Saved progress (0.0 to 1.0) from SwiftData
@@ -60,7 +60,7 @@ struct LivePlaybackButton: View {
 
   /// Unique key for this episode (matches episodeKey format)
   private var episodeKey: String {
-    "\(podcastTitle)\u{1F}\(episodeTitle)"
+    EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
   }
 
   /// Whether this episode is currently loaded in the audio manager
@@ -109,17 +109,8 @@ struct LivePlaybackButton: View {
 
   /// Computed duration text for display
   private var durationText: String? {
-    let isInProgress = showsPlaybackProgress
-
-    // If we have duration, use it for precise calculation
-    if let totalSeconds = liveDuration, totalSeconds > 0 {
-      let secondsToFormat = isInProgress ? (totalSeconds - livePosition) : totalSeconds
-      let timeString = formatTimeUnits(Int(secondsToFormat))
-      return timeString
-    }
-
-    // Fallback to formatted duration from episode metadata (for unplayed episodes)
-    return formattedDuration
+    guard let totalSeconds = liveDuration else { return nil }
+    return Formatters.formatDuration(showsPlaybackProgress ? totalSeconds - livePosition : totalSeconds)
   }
 
   // MARK: - Body
@@ -142,49 +133,42 @@ struct LivePlaybackButton: View {
     !isCompleted && displayProgress > 0 && displayProgress < 1 && livePosition > 0
   }
 
-  private var localeIdentifier: String {
-    locale.identifier.lowercased()
-  }
-
-  private var languageCode: String {
-    locale.language.languageCode?.identifier ?? "en"
-  }
-
-  private var usesChineseUnits: Bool {
-    languageCode.hasPrefix("zh")
-  }
-
-  private var usesSimplifiedChinese: Bool {
-    localeIdentifier.contains("hans")
-  }
-
   // MARK: - Compact Style (for list rows)
 
   private var compactButton: some View {
     let scale = compactSize.scale
+    // Past this the pill no longer fits beside a row's other controls.
+    let textScale = min(textScale, 2.2)
     return Button(action: onPlay) {
       HStack(spacing: 4 * scale) {
         // Icon
-        playIcon(size: 9 * scale)
+        playIcon(size: 9 * scale * textScale)
 
-        // Progress bar (only show when partially played)
-        if showsPlaybackProgress {
+        // Progress bar (only show when partially played). At accessibility
+        // sizes the time left needs its room.
+        if showsPlaybackProgress, !dynamicTypeSize.isAccessibilitySize {
           progressBar(width: 24 * scale, height: 3 * scale)
         }
 
         // Duration text
         if let duration = durationText {
           Text(duration)
-            .font(.system(size: 10 * scale))
+            .font(.system(size: 10 * scale * textScale))
             .fontWeight(.medium)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
         }
       }
       .padding(.horizontal, 8 * scale)
       .padding(.vertical, 5 * scale)
       .accentFilled(in: .capsule)
-      .contentShape(.capsule)
+      // The pill is 22-33pt tall; this gives it a finger-sized target without
+      // making the row or card taller.
+      .padding(.vertical, 11)
+      .contentShape(.rect)
     }
     .buttonStyle(.borderless)
+    .padding(.vertical, -11)
     .disabled(isDisabled)
   }
 
@@ -258,24 +242,6 @@ struct LivePlaybackButton: View {
     }
     .accessibilityHidden(true)
   }
-
-  /// Format seconds into human-readable time units
-  private func formatTimeUnits(_ totalSeconds: Int) -> String {
-    let seconds = max(0, totalSeconds)
-    let hours = seconds / 3600
-    let minutes = (seconds % 3600) / 60
-    let secs = seconds % 60
-    let hourUnit = usesChineseUnits ? (usesSimplifiedChinese ? "时" : "時") : "h"
-    let minuteUnit = "分"
-
-    if hours > 0 {
-      return usesChineseUnits ? "\(hours)\(hourUnit) \(minutes)\(minuteUnit)" : "\(hours)h \(minutes)m"
-    } else if minutes > 0 {
-      return usesChineseUnits ? "\(minutes)\(minuteUnit)" : "\(minutes)m"
-    } else {
-      return Formatters.formatPlaybackTime(TimeInterval(secs))
-    }
-  }
 }
 
 // MARK: - Convenience Initializer for LibraryEpisode
@@ -294,7 +260,6 @@ extension LivePlaybackButton {
     // fall back to RSS duration which may be inaccurate for some podcasts.
     let rssDuration = episode.episodeInfo.duration.map { TimeInterval($0) }
     self.duration = episode.savedDuration > 0 ? episode.savedDuration : rssDuration
-    self.formattedDuration = episode.episodeInfo.formattedDuration
     self.lastPlaybackPosition = episode.lastPlaybackPosition
     self.playbackProgress = episode.progress
     self.isCompleted = episode.isCompleted

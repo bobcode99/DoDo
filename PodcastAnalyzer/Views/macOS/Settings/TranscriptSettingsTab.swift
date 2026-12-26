@@ -32,7 +32,7 @@ struct TranscriptSettingsTab: View {
 
         Picker("Language", selection: $viewModel.selectedTranscriptLocale) {
           ForEach(SettingsViewModel.availableTranscriptLocales) { locale in
-            Text(locale.name).tag(locale.id)
+            Text(locale.displayName).tag(locale.id)
           }
         }
         .onChange(of: viewModel.selectedTranscriptLocale) { _, newValue in
@@ -94,7 +94,7 @@ struct TranscriptSettingsTab: View {
           showTranscriptionContext = true
         } label: {
           HStack {
-            Label("Transcription Context", systemImage: "character.book.closed")
+            Label("Names & Jargon", systemImage: "character.book.closed")
             Spacer()
             Image(systemName: "chevron.right")
               .font(.caption)
@@ -120,7 +120,7 @@ struct TranscriptSettingsTab: View {
       } header: {
         Text("Automation")
       } footer: {
-        Text("Detect Music keeps lines inside music and marks them ♪. Split Long Audio transcribes in parallel parts (faster on Apple Speech); turn off for one single-pass run. Transcription Context adds per-podcast names & jargon to improve accuracy. Automatic Transcription covers both what gets transcribed on download and which shows are followed.")
+        Text("Detect Music keeps lines inside music and marks them ♪. Split Long Audio transcribes in parallel parts (faster on Apple Speech); turn off for one single-pass run. Names & Jargon adds words from each podcast to improve accuracy. Automatic Transcription sets which episodes are transcribed for you.")
       }
 
       // MARK: Whisper models list

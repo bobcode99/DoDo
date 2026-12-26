@@ -187,7 +187,7 @@ struct DataManagementView: View {
       } header: {
         Text("Backup & Restore")
       } footer: {
-        Text("Backs up subscriptions, full playback history, queue, AI analyses, and settings as a single JSON file. Restore on a new device with smart merge — your existing data is never deleted. Local audio, captions, and credentials are not included.")
+        Text("Backs up subscriptions, playback history, Up Next, AI analyses, and settings as a single JSON file. Restoring adds to what is already here: nothing is deleted, and settings take the values in the backup. Local audio, captions, and credentials are not included.")
       }
     }
     .sheet(item: $shareItem) { item in
@@ -213,7 +213,7 @@ struct DataManagementView: View {
     } message: { error in
       Text(error)
     }
-    .navigationTitle("Data Management")
+    .navigationTitle("Storage")
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
     #endif
@@ -316,7 +316,7 @@ extension DataManagementView {
         let url = try await BackupService.shared.exportBackup()
         shareItem = ShareableOPML(url: url)
       } catch {
-        backupErrorAlert = error.localizedDescription
+        backupErrorAlert = (error as? BackupService.BackupError)?.message ?? error.localizedDescription
       }
     }
   }
@@ -430,7 +430,7 @@ struct BackupProgressSheet: View {
         statRow("Merged", value: "\(summary.episodesUpdated)")
       }
       Section("Other") {
-        statRow("Queue items", value: "\(summary.queueReplaced)")
+        statRow("Queue items", value: "\(summary.queueAdded)")
         statRow("AI analyses", value: "\(summary.analysesUpserted)")
         statRow("Settings", value: "\(summary.settingsApplied)")
       }

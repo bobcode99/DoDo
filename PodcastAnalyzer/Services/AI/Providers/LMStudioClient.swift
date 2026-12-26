@@ -60,7 +60,9 @@ nonisolated struct LMStudioClient: AIProviderClient {
         guard httpResponse.statusCode == 200 else {
             throw CloudAIError.apiError(
                 statusCode: httpResponse.statusCode,
-                message: "LM Studio returned HTTP \(httpResponse.statusCode) from /api/v1/models."
+                message: String(
+                    format: String.appLocalizedNonisolated("%@ returned HTTP %lld from %@."),
+                    "LM Studio", httpResponse.statusCode, "/api/v1/models")
             )
         }
 
@@ -93,7 +95,7 @@ nonisolated struct LMStudioClient: AIProviderClient {
         guard httpResponse.statusCode == 200 else {
             throw CloudAIError.apiError(
                 statusCode: httpResponse.statusCode,
-                message: "Cannot reach LM Studio at \(baseURL.absoluteString). Is the server running?"
+                message: String(format: String.appLocalizedNonisolated("Cannot reach %@ at %@. Is the server running?"), "LM Studio", baseURL.absoluteString)
             )
         }
 
@@ -133,7 +135,7 @@ nonisolated struct LMStudioClient: AIProviderClient {
         case 401, 403:
             throw CloudAIError.apiError(
                 statusCode: httpResponse.statusCode,
-                message: "LM Studio rejected the API token. Check Server Settings › Manage Tokens."
+                message: String.appLocalizedNonisolated("LM Studio rejected the API token. Check Server Settings › Manage Tokens.")
             )
         default:
             _ = try await fetchFromV1Models(apiKey: apiKey)

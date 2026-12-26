@@ -141,9 +141,9 @@ extension PodcastInfo {
     let orphanedUserEpisodes = episodes.filter { ep in
       // Skip if the episode is still in the new RSS (it's already included).
       guard !newRSSKeys.contains(identity.key(ep)) else { return false }
-      // Keep only if the user has touched it (download, star, playback).
-      let modelKey = "\(updated.title)\u{1F}\(ep.title)"
-      return preservedKeys.contains(modelKey)
+      // Keep only if the user has touched it (download, star, playback). A
+      // renamed show's records are still under its old name at this point.
+      return [title, updated.title].contains { preservedKeys.contains(EpisodeKeyUtils.makeKey(podcastTitle: $0, episodeTitle: ep.title)) }
     }
 
     return PodcastInfo(

@@ -12,15 +12,7 @@ struct DownloadedPodcastCell: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      CachedAsyncImage(url: URL(string: imageURL ?? "")) { image in
-        image.resizable().aspectRatio(contentMode: .fill)
-      } placeholder: {
-        Color.gray.opacity(0.2)
-          .overlay { ProgressView().scaleEffect(0.5) }
-      }
-      .aspectRatio(1, contentMode: .fit)
-      .clipShape(.rect(cornerRadius: 10))
-      .clipped()
+      PodcastGridArtwork(imageURL: imageURL ?? "")
 
       Text(title)
         .font(.caption)

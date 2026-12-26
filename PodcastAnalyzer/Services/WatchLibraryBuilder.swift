@@ -77,7 +77,7 @@ enum WatchLibraryBuilder {
         .compactMap { episode -> PlaybackEpisode? in
           guard let audioURL = episode.audioURL else { return nil }
           return PlaybackEpisode(
-            id: "\(podcast.title)\u{1F}\(episode.title)", title: episode.title,
+            id: EpisodeKeyUtils.makeKey(podcastTitle: podcast.title, episodeTitle: episode.title), title: episode.title,
             podcastTitle: podcast.title, audioURL: audioURL,
             imageURL: episode.imageURL ?? podcast.imageURL, pubDate: episode.pubDate,
             duration: episode.duration)
@@ -107,7 +107,7 @@ enum WatchLibraryBuilder {
   }
 
   static func key(_ episode: PlaybackEpisode) -> String {
-    "\(episode.podcastTitle)\u{1F}\(episode.title)"
+    EpisodeKeyUtils.makeKey(podcastTitle: episode.podcastTitle, episodeTitle: episode.title)
   }
 }
 

@@ -97,8 +97,9 @@ nonisolated struct OpenAICompatibleClient: AIProviderClient {
         }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
-        var body = requestBody(prompt: prompt, systemPrompt: systemPrompt, model: model, maxTokens: maxTokens)
-        if disableThinking { body["think"] = false }
+        let body = requestBody(
+            prompt: prompt, systemPrompt: systemPrompt, model: model, maxTokens: maxTokens,
+            disableThinking: disableThinking)
 
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
@@ -109,8 +110,8 @@ nonisolated struct OpenAICompatibleClient: AIProviderClient {
         }
 
         if httpResponse.statusCode != 200 {
-            let errorBody = String(data: data, encoding: .utf8) ?? "Unknown error"
-            throw CloudAIError.apiError(statusCode: httpResponse.statusCode, message: errorBody)
+            throw AIProviderHelpers.httpError(
+                status: httpResponse.statusCode, body: String(data: data, encoding: .utf8) ?? "")
         }
 
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -166,9 +167,10 @@ nonisolated struct OpenAICompatibleClient: AIProviderClient {
         }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
-        var body = requestBody(prompt: prompt, systemPrompt: systemPrompt, model: model, maxTokens: maxTokens)
+        var body = requestBody(
+            prompt: prompt, systemPrompt: systemPrompt, model: model, maxTokens: maxTokens,
+            disableThinking: disableThinking)
         body["stream"] = true
-        if disableThinking { body["think"] = false }
 
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
@@ -179,11 +181,9 @@ nonisolated struct OpenAICompatibleClient: AIProviderClient {
         }
 
         if httpResponse.statusCode != 200 {
-            let errorMessage = try await AIProviderHelpers.readStreamError(from: bytes)
-            if let parsed = AIProviderHelpers.parseErrorMessage(from: errorMessage) {
-                throw CloudAIError.apiError(statusCode: httpResponse.statusCode, message: parsed)
-            }
-            throw CloudAIError.apiError(statusCode: httpResponse.statusCode, message: errorMessage.isEmpty ? "Request failed" : errorMessage)
+            throw AIProviderHelpers.httpError(
+                status: httpResponse.statusCode,
+                body: try await AIProviderHelpers.readStreamError(from: bytes))
         }
 
         var fullContent = ""
@@ -223,10 +223,7 @@ nonisolated struct OpenAICompatibleClient: AIProviderClient {
             throw AIProviderHelpers.outputBudgetExhausted(provider)
         }
         if fullContent.isEmpty {
-            throw CloudAIError.apiError(
-                statusCode: 200,
-                message: "\(provider.displayName) returned an empty response. The prompt may exceed the model's context window — try a shorter episode or a model with a larger context."
-            )
+            throw AIProviderHelpers.emptyResponse(provider)
         }
 
         return fullContent
@@ -245,7 +242,10 @@ extension OpenAICompatibleClient {
     ///
     /// OpenAI gets no `temperature`: its reasoning models only take the
     /// default and answer anything else with a 400.
-    func requestBody(prompt: String, systemPrompt: String, model: String, maxTokens: Int) -> [String: Any] {
+    func requestBody(
+        prompt: String, systemPrompt: String, model: String, maxTokens: Int,
+        disableThinking: Bool = false
+    ) -> [String: Any] {
         var body: [String: Any] = [
             "model": model,
             "messages": [
@@ -255,6 +255,15 @@ extension OpenAICompatibleClient {
         ]
         body[provider.usesLocalServer ? "max_tokens" : "max_completion_tokens"] = maxTokens
         if provider != .openai { body["temperature"] = 0.7 }
+        if disableThinking {
+            // Ollama's chat-completions route ignores `think`, which belongs to
+            // its native API.
+            if provider == .ollama {
+                body["reasoning_effort"] = "none"
+            } else {
+                body["think"] = false
+            }
+        }
         return body
     }
 }
@@ -283,17 +292,6 @@ extension OpenAICompatibleClient {
             provider: .grok,
             baseURL: URL(string: "https://api.x.ai/v1/chat/completions")!,
             requiresAPIKey: true
-        )
-    }
-
-    /// LM Studio's OpenAI-compatible endpoint. Auth is optional: when the user
-    /// has not enabled "Manage Tokens" in LM Studio, pass an empty apiKey and
-    /// the client skips the Authorization header.
-    static func lmStudio(baseURL: URL) -> OpenAICompatibleClient {
-        OpenAICompatibleClient(
-            provider: .lmstudio,
-            baseURL: baseURL.appendingPathComponent("v1/chat/completions"),
-            requiresAPIKey: false
         )
     }
 }

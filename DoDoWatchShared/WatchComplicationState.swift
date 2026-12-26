@@ -19,11 +19,32 @@ struct WatchComplicationState: Equatable, Sendable {
   var podcastTitle: String
   var progress: Double
   var isPlaying: Bool
+  /// When the episode started and will end on the wall clock while playing, so
+  /// the face advances the ring without reloads. Nil while paused.
+  var playingSpan: ClosedRange<Date>?
 
   static let empty = WatchComplicationState(
     episodeTitle: "", podcastTitle: "", progress: 0, isPlaying: false)
 
   var hasEpisode: Bool { !episodeTitle.isEmpty }
+
+  static func span(
+    position: TimeInterval, duration: TimeInterval, rate: Double = 1, at date: Date
+  ) -> ClosedRange<Date>? {
+    guard duration > 0, rate > 0 else { return nil }
+    let start = date.addingTimeInterval(-min(max(position, 0), duration) / rate)
+    return start...start.addingTimeInterval(duration / rate)
+  }
+
+  /// Reloads are scarce on watchOS, so a playing episode asks for one only
+  /// after a jump: an end that moved by more than two minutes.
+  func needsReload(replacing old: Self) -> Bool {
+    if episodeTitle != old.episodeTitle || isPlaying != old.isPlaying { return true }
+    guard let playingSpan, let oldSpan = old.playingSpan else {
+      return playingSpan != old.playingSpan || abs(progress - old.progress) > 0.01
+    }
+    return abs(playingSpan.upperBound.timeIntervalSince(oldSpan.upperBound)) > 120
+  }
 }
 
 enum WatchComplicationStore {
@@ -37,6 +58,8 @@ enum WatchComplicationStore {
     static let podcastTitle = "watch.nowPlaying.podcastTitle"
     static let progress = "watch.nowPlaying.progress"
     static let isPlaying = "watch.nowPlaying.isPlaying"
+    static let playingStart = "watch.nowPlaying.playingStart"
+    static let playingEnd = "watch.nowPlaying.playingEnd"
   }
 
   private static var defaults: UserDefaults? {
@@ -45,11 +68,18 @@ enum WatchComplicationStore {
 
   static func read() -> WatchComplicationState {
     guard let defaults else { return .empty }
+    var span: ClosedRange<Date>?
+    if let start = defaults.object(forKey: Key.playingStart) as? Date,
+      let end = defaults.object(forKey: Key.playingEnd) as? Date, start <= end
+    {
+      span = start...end
+    }
     return WatchComplicationState(
       episodeTitle: defaults.string(forKey: Key.episodeTitle) ?? "",
       podcastTitle: defaults.string(forKey: Key.podcastTitle) ?? "",
       progress: defaults.double(forKey: Key.progress),
-      isPlaying: defaults.bool(forKey: Key.isPlaying)
+      isPlaying: defaults.bool(forKey: Key.isPlaying),
+      playingSpan: span
     )
   }
 
@@ -59,5 +89,7 @@ enum WatchComplicationStore {
     defaults.set(state.podcastTitle, forKey: Key.podcastTitle)
     defaults.set(state.progress, forKey: Key.progress)
     defaults.set(state.isPlaying, forKey: Key.isPlaying)
+    defaults.set(state.playingSpan?.lowerBound, forKey: Key.playingStart)
+    defaults.set(state.playingSpan?.upperBound, forKey: Key.playingEnd)
   }
 }

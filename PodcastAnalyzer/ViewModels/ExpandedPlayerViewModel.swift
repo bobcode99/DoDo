@@ -23,10 +23,6 @@ final class ExpandedPlayerViewModel {
   // Observable singletons — NOT @ObservationIgnored so SwiftUI can observe through them
   private let audioManager = AudioManager.shared
   private let downloadManager = DownloadManager.shared
-  private let subtitleSettings = SubtitleSettingsManager.shared
-
-  @ObservationIgnored
-  private let applePodcastService = ApplePodcastService()
 
   @ObservationIgnored
   private var shareTask: Task<Void, Never>?
@@ -36,9 +32,6 @@ final class ExpandedPlayerViewModel {
 
   @ObservationIgnored
   private var lastObservedEpisodeId: String?
-
-  // Use Unit Separator (U+001F) as delimiter - same as DownloadManager
-  private static let episodeKeyDelimiter = "\u{1F}"
 
   // MARK: - Computed Properties (delegating to @Observable singletons)
 
@@ -61,7 +54,7 @@ final class ExpandedPlayerViewModel {
   }
   var sleepTimerRemaining: TimeInterval { audioManager.sleepTimerRemaining }
   var queue: [PlaybackEpisode] { audioManager.queue }
-  var displayMode: SubtitleDisplayMode { subtitleSettings.displayMode }
+  var chapters: [EpisodeChapter] { audioManager.chapters }
 
   var imageURL: URL? {
     guard let urlString = audioManager.currentEpisode?.imageURL else { return nil }
@@ -69,12 +62,6 @@ final class ExpandedPlayerViewModel {
   }
 
   var episodeDate: Date? { audioManager.currentEpisode?.pubDate }
-  var episodeDescription: String? { audioManager.currentEpisode?.episodeDescription }
-
-  var progress: Double {
-    guard audioManager.duration > 0 else { return 0 }
-    return audioManager.currentTime / audioManager.duration
-  }
 
   var downloadState: DownloadState {
     guard let episode = audioManager.currentEpisode else { return .notDownloaded }
@@ -112,7 +99,7 @@ final class ExpandedPlayerViewModel {
   private func loadEpisodeState() {
     guard let context = modelContext, let episode = audioManager.currentEpisode else { return }
 
-    let episodeKey = "\(episode.podcastTitle)\(Self.episodeKeyDelimiter)\(episode.title)"
+    let episodeKey = EpisodeKeyUtils.makeKey(podcastTitle: episode.podcastTitle, episodeTitle: episode.title)
 
     let descriptor = FetchDescriptor<EpisodeDownloadModel>(
       predicate: #Predicate { $0.id == episodeKey }
@@ -131,7 +118,7 @@ final class ExpandedPlayerViewModel {
     }
   }
 
-  func loadPodcastModel() {
+  private func loadPodcastModel() {
     guard let context = modelContext else { return }
 
     let podcastName = podcastTitle
@@ -149,7 +136,7 @@ final class ExpandedPlayerViewModel {
   private func getOrCreateEpisodeModel() -> EpisodeDownloadModel? {
     guard let context = modelContext, let episode = audioManager.currentEpisode else { return nil }
 
-    let episodeKey = "\(episode.podcastTitle)\(Self.episodeKeyDelimiter)\(episode.title)"
+    let episodeKey = EpisodeKeyUtils.makeKey(podcastTitle: episode.podcastTitle, episodeTitle: episode.title)
 
     let descriptor = FetchDescriptor<EpisodeDownloadModel>(
       predicate: #Predicate { $0.id == episodeKey }
@@ -184,21 +171,6 @@ final class ExpandedPlayerViewModel {
     duration <= 0
   }
 
-  var currentTimeString: String {
-    Formatters.formatPlaybackTime(currentTime)
-  }
-
-  var remainingTimeString: String {
-    guard duration > 0 else { return "--:--" }
-    let remaining = duration - currentTime
-    return "-" + Formatters.formatPlaybackTime(remaining)
-  }
-
-  var durationString: String {
-    guard duration > 0 else { return "--:--" }
-    return Formatters.formatPlaybackTime(duration)
-  }
-
   // MARK: - Playback Actions
 
   func togglePlayPause() {
@@ -222,6 +194,10 @@ final class ExpandedPlayerViewModel {
     audioManager.seek(to: newTime)
   }
 
+  func play(chapter: EpisodeChapter) {
+    audioManager.play(chapter: chapter)
+  }
+
   func setPlaybackSpeed(_ speed: Float) {
     audioManager.setPlaybackRate(speed)
   }
@@ -239,8 +215,7 @@ final class ExpandedPlayerViewModel {
 
     // Persist to SwiftData
     guard let model = getOrCreateEpisodeModel() else { return }
-    model.isStarred = isStarred
-    modelContext?.saveOrLog()
+    LibraryEpisodeActions.setStarred(isStarred, on: model)
   }
 
   func togglePlayed() {
@@ -248,18 +223,7 @@ final class ExpandedPlayerViewModel {
 
     // Persist to SwiftData
     guard let model = getOrCreateEpisodeModel() else { return }
-    // Marking the episode you're listening to as played stops it — and the
-    // pause has to land before the flag is set, or the position it writes
-    // reads as a replay and clears the flag again.
-    if isCompleted {
-      AudioManager.shared.pauseIfCurrent(episodeId: model.id)
-    }
-    model.setCompleted(isCompleted)
-    // Reset in both directions: played means "start over next time", unplayed
-    // means "I haven't heard this". Previously only the unplayed branch reset,
-    // so marking played here left the old position behind.
-    model.lastPlaybackPosition = 0
-    modelContext?.saveOrLog()
+    LibraryEpisodeActions.setPlayed(isCompleted, on: model)
   }
 
   // MARK: - Sleep Timer
@@ -274,62 +238,11 @@ final class ExpandedPlayerViewModel {
 
   func shareEpisode() {
     guard let episode = audioManager.currentEpisode else { return }
-
-    // Cancel previous share task
     shareTask?.cancel()
-
-    // Try to find Apple Podcast URL first with timeout
-    shareTask = Task {
-      do {
-        let appleUrl = try await withTimeout(seconds: 5) {
-          try await self.applePodcastService.getAppleEpisodeLink(
-            episodeTitle: episode.title,
-            episodeGuid: episode.guid
-          )
-        }
-        if !Task.isCancelled {
-          shareWithURL(appleUrl ?? episode.audioURL)
-        }
-      } catch {
-        if !Task.isCancelled {
-          // On error, fall back to audio URL
-          shareWithURL(episode.audioURL)
-        }
-      }
-    }
-  }
-
-  private func withTimeout<T: Sendable>(seconds: TimeInterval, operation: @escaping @Sendable () async throws -> T) async throws -> T {
-    try await withThrowingTaskGroup(of: T.self) { group in
-      group.addTask {
-        try await operation()
-      }
-      group.addTask {
-        try await Task.sleep(for: .seconds(seconds))
-        throw CancellationError()
-      }
-      guard let result = try await group.next() else { throw CancellationError() }
-      group.cancelAll()
-      return result
-    }
-  }
-
-  private func shareWithURL(_ urlString: String?) {
-    guard let urlString, let url = URL(string: urlString) else { return }
-    PlatformShareSheet.share(url: url)
-  }
-
-  func playNextCurrentEpisode() {
-    guard let episode = audioManager.currentEpisode else { return }
-    audioManager.playNext(episode)
+    shareTask = EpisodeSharing.share(title: episode.title, guid: episode.guid, audioURL: episode.audioURL)
   }
 
   // MARK: - Download Actions
-
-  var hasLocalAudio: Bool {
-    if case .downloaded = downloadState { return true }
-    return false
-  }
 
   var audioURL: String? {
     audioManager.currentEpisode?.audioURL
@@ -385,6 +298,10 @@ final class ExpandedPlayerViewModel {
 
   func removeFromQueue(at index: Int) {
     audioManager.removeFromQueue(at: index)
+  }
+
+  func removeFromQueue(atOffsets offsets: IndexSet) {
+    for index in offsets.sorted(by: >) { removeFromQueue(at: index) }
   }
 
   func moveInQueue(from source: IndexSet, to destination: Int) {

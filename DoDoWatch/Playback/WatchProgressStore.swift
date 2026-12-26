@@ -26,11 +26,7 @@ final class WatchProgressStore {
 
   /// Saved position for an episode, or 0 if this Apple ID has never played it.
   func position(for id: String) -> TimeInterval {
-    guard let context else { return 0 }
-    let descriptor = FetchDescriptor<PlaybackProgressModel>(
-      predicate: #Predicate { $0.id == id }
-    )
-    guard let row = try? context.fetch(descriptor).first else { return 0 }
+    guard let row = row(for: id) else { return 0 }
     // A finished episode restarts rather than resuming one second from the end.
     return row.isCompleted ? 0 : row.lastPlaybackPosition
   }
@@ -53,7 +49,7 @@ final class WatchProgressStore {
       live.positionDate ?? live.lastUpdated > savedAt ?? .distantPast
     else { return saved }
     // Still playing there, so it has moved on since it was sent.
-    let position = live.currentTime + (live.isPlaying ? now.timeIntervalSince(live.lastUpdated) : 0)
+    let position = live.currentTime + (live.isLive(at: now) ? now.timeIntervalSince(live.lastUpdated) : 0)
     // Finished there: restart, as `position(for:)` does for a completed row.
     return live.duration > 0 && position >= live.duration - 30 ? 0 : position
   }
@@ -77,17 +73,20 @@ final class WatchProgressStore {
     try? context.save()
   }
 
+  /// CloudKit can't enforce one row per id, and two devices may each have made
+  /// one before the other's arrived: the newest is the truth.
   private func row(for id: String) -> PlaybackProgressModel? {
-    try? context?.fetch(FetchDescriptor<PlaybackProgressModel>(predicate: #Predicate { $0.id == id })).first
+    try? context?.fetch(
+      FetchDescriptor<PlaybackProgressModel>(
+        predicate: #Predicate { $0.id == id },
+        sortBy: [SortDescriptor(\.updatedAt, order: .reverse)])
+    ).first
   }
 
   func record(id: String, position: TimeInterval, duration: TimeInterval) {
     guard let context else { return }
 
-    let descriptor = FetchDescriptor<PlaybackProgressModel>(
-      predicate: #Predicate { $0.id == id }
-    )
-    let row = try? context.fetch(descriptor).first
+    let row = row(for: id)
 
     // Treat the last 30s as finished, matching how the phone marks completion
     // rather than requiring the user to sit through trailing credits.

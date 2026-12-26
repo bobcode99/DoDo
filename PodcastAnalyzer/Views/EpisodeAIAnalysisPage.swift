@@ -37,24 +37,28 @@ struct EpisodeAIAnalysisPage: View {
     }
 
     var body: some View {
-        EpisodeAIAnalysisView(viewModel: viewModel)
-            .navigationTitle("AI Analysis")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                EpisodeDetailToolbarItems(
-                    viewModel: viewModel,
-                    selectedTab: 2, // AI — translate button hidden
-                    showTranslationLanguagePicker: $showTranslationLanguagePicker,
-                    showDeleteConfirmation: $showDeleteConfirmation
-                )
-            }
-            .episodeDetailSheetsAndAlerts(
+        VStack(spacing: 0) {
+            EpisodeMiniHeader(viewModel: viewModel)
+            Divider()
+            EpisodeAIAnalysisView(viewModel: viewModel)
+        }
+        .navigationTitle("AI Analysis")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            EpisodeDetailToolbarItems(
                 viewModel: viewModel,
-                showDeleteConfirmation: $showDeleteConfirmation,
-                showSubtitleSettings: $showSubtitleSettings,
-                showRegenerateConfirmation: $showRegenerateConfirmation,
-                showTranslationLanguagePicker: $showTranslationLanguagePicker
+                selectedTab: 2, // AI — translate button hidden
+                showTranslationLanguagePicker: $showTranslationLanguagePicker,
+                showDeleteConfirmation: $showDeleteConfirmation
             )
+        }
+        .episodeDetailSheetsAndAlerts(
+            viewModel: viewModel,
+            showDeleteConfirmation: $showDeleteConfirmation,
+            showSubtitleSettings: $showSubtitleSettings,
+            showRegenerateConfirmation: $showRegenerateConfirmation,
+            showTranslationLanguagePicker: $showTranslationLanguagePicker
+        )
     }
 }
 

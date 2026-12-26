@@ -9,14 +9,14 @@ import SwiftData
 import SwiftUI
 
 struct DownloadedPodcastsGridView: View {
-  @Bindable var viewModel: LibraryViewModel
+  let viewModel: LibraryViewModel
   @Environment(\.modelContext) private var modelContext
   @Environment(\.libraryGridColumns) private var gridColumns
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
   /// Same column count as the Library grid (Settings › Grid Columns).
   private var columns: [GridItem] {
-    gridColumns.gridItems(isRegularWidth: horizontalSizeClass == .regular)
+    gridColumns.gridItems(isRegularWidth: horizontalSizeClass != .compact)
   }
 
   var body: some View {
@@ -87,12 +87,6 @@ struct DownloadedPodcastsGridView: View {
     }
     .task {
       await viewModel.refreshDownloadedEpisodes()
-    }
-    .task {
-      // Refresh when a download completes so counts update in real time.
-      for await _ in NotificationCenter.default.notifications(named: .episodeDownloadCompleted) {
-        await viewModel.refreshDownloadedEpisodes()
-      }
     }
   }
 

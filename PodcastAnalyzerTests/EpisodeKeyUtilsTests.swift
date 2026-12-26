@@ -9,8 +9,7 @@
 //  download that finished belongs to nobody.
 //
 //  The delimiter is a Unit Separator precisely because titles contain every
-//  printable character; the old `|` format is still readable for rows written
-//  before the change.
+//  printable character.
 //
 
 import Foundation
@@ -68,22 +67,8 @@ struct EpisodeKeyUtilsTests {
         #expect(parsed.episodeTitle.isEmpty)
     }
 
-    @Test("Keys written in the old pipe format are still readable")
-    func readsLegacyPipeKeys() throws {
-        let parsed = try #require(EpisodeKeyUtils.parseKey("The Show|Episode 1"))
-        #expect(parsed.podcastTitle == "The Show")
-        #expect(parsed.episodeTitle == "Episode 1")
-    }
-
-    @Test("A legacy key splits at the last pipe, so a piped podcast title survives")
-    func legacySplitsAtLastPipe() throws {
-        let parsed = try #require(EpisodeKeyUtils.parseKey("Tech | Weekly|Episode 1"))
-        #expect(parsed.podcastTitle == "Tech | Weekly")
-        #expect(parsed.episodeTitle == "Episode 1")
-    }
-
-    @Test("The Unit Separator wins over a pipe when a key contains both")
-    func separatorBeatsPipe() throws {
+    @Test("A pipe in a title does not split the key")
+    func pipeIsPartOfATitle() throws {
         let parsed = try #require(EpisodeKeyUtils.parseKey("Tech | Weekly\u{1F}Part 1 | 2"))
         #expect(parsed.podcastTitle == "Tech | Weekly")
         #expect(parsed.episodeTitle == "Part 1 | 2")

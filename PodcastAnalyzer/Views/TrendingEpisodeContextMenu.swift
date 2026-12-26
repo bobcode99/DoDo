@@ -6,14 +6,18 @@
 //  HomeView. Reaches parity with EpisodeDetailView's ellipsis menu — star,
 //  played, play-next, download/cancel/delete, share — even for episodes
 //  the user hasn't subscribed to (the matching EpisodeDownloadModel is
-//  created on demand, mirroring HomeViewModel.toggleStar's behavior).
+//  created on demand).
 //
 
 import SwiftData
 import SwiftUI
 
 struct TrendingEpisodeContextMenu: View {
+  /// Which of the actions to show: all of them, or the few behind a swipe.
+  enum Content { case menu, leadingSwipe, trailingSwipe }
+
   let episode: ApplePodcastService.TrendingEpisode
+  var content = Content.menu
 
   @Environment(\.modelContext) private var modelContext
 
@@ -62,28 +66,50 @@ struct TrendingEpisodeContextMenu: View {
     let isCompleted = model?.isCompleted ?? false
     let state = statusChecker.downloadState
 
-    goToShowSection
-    Divider()
-    starButton(isStarred: isStarred)
-    playedButton(isCompleted: isCompleted)
-    Divider()
-    if audioURL != nil {
+    switch content {
+    case .menu: menu(isStarred: isStarred, isCompleted: isCompleted, state: state)
+    case .leadingSwipe:
       playNextButton
-      Divider()
-    }
-    downloadActions(state: state)
-    Divider()
-    copyEpisodeName
-    shareSection
-  }
-
-  // MARK: - Sections
-
-  private var goToShowSection: some View {
-    NavigationLink(value: episode.asAppleRSSPodcast) {
-      Label("Go to Show", systemImage: "square.stack")
+        .tint(.accentColor)
+        .disabled(audioURL == nil)
+    case .trailingSwipe:
+      starButton(isStarred: isStarred)
+        .tint(.yellow)
+      downloadActions(state: state)
+        .tint(.blue)
     }
   }
+
+  private func menu(isStarred: Bool, isCompleted: Bool, state: DownloadState) -> some View {
+    EpisodeMenuActions(
+      goToShow: {
+        PodcastBrowseRoute(
+          podcastName: podcastTitle,
+          artworkURL: episode.podcastArtworkUrl ?? "",
+          artistName: "",
+          collectionId: episode.podcastId,
+          applePodcastURL: nil
+        )
+      },
+      isStarred: isStarred,
+      isCompleted: isCompleted,
+      downloadState: state,
+      audioURL: audioURL,
+      onToggleStar: toggleStar,
+      onTogglePlayed: togglePlayed,
+      onDownload: startDownload,
+      onCancelDownload: cancelDownload,
+      onDeleteDownload: deleteDownload,
+      onShare: shareEpisode,
+      onPlayNext: addToPlayNext,
+      onAddToQueue: {
+        guard let playbackEpisode else { return }
+        AudioManager.shared.addToQueue(playbackEpisode)
+      }
+    )
+  }
+
+  // MARK: - Swipe buttons
 
   private func starButton(isStarred: Bool) -> some View {
     Button {
@@ -92,17 +118,6 @@ struct TrendingEpisodeContextMenu: View {
       Label(
         isStarred ? "Unstar" : "Star",
         systemImage: isStarred ? "star.fill" : "star"
-      )
-    }
-  }
-
-  private func playedButton(isCompleted: Bool) -> some View {
-    Button {
-      togglePlayed()
-    } label: {
-      Label(
-        isCompleted ? "Mark as Unplayed" : "Mark as Played",
-        systemImage: isCompleted ? "arrow.counterclockwise" : "checkmark.circle"
       )
     }
   }
@@ -133,9 +148,6 @@ struct TrendingEpisodeContextMenu: View {
         Label("Cancel Download", systemImage: "xmark.circle")
       }
 
-    case .finishing:
-      Label("Saving...", systemImage: "arrow.down.circle.dotted")
-
     case .downloaded:
       Button(role: .destructive) {
         deleteDownload()
@@ -152,84 +164,27 @@ struct TrendingEpisodeContextMenu: View {
     }
   }
 
-  private var copyEpisodeName: some View {
-    Button {
-      PlatformClipboard.string = episodeTitle
-    } label: {
-      Label("Copy Episode Name", systemImage: "doc.on.doc")
-    }
-  }
-
-  @ViewBuilder
-  private var shareSection: some View {
-    if let urlString = episode.episode.trackViewUrl, let url = URL(string: urlString) {
-      Button {
-        PlatformShareSheet.share(url: url)
-      } label: {
-        Label("Share Episode", systemImage: "square.and.arrow.up")
-      }
-    } else if let urlString = audioURL, let url = URL(string: urlString) {
-      Button {
-        PlatformShareSheet.share(url: url)
-      } label: {
-        Label("Share Episode", systemImage: "square.and.arrow.up")
-      }
-    }
-  }
-
   // MARK: - Actions
 
+  private var storedModel: EpisodeDownloadModel {
+    LibraryEpisodeActions.storedModel(
+      title: episodeTitle, podcastTitle: podcastTitle, audioURL: audioURL,
+      imageURL: imageURL, pubDate: releaseDate, in: modelContext)
+  }
+
   private func toggleStar() {
-    let key = episodeKey
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
-      predicate: #Predicate { $0.id == key }
-    )
-    if let model = try? modelContext.fetch(descriptor).first {
-      model.isStarred.toggle()
-    } else {
-      let model = EpisodeDownloadModel(
-        episodeTitle: episodeTitle,
-        podcastTitle: podcastTitle,
-        audioURL: audioURL ?? "",
-        isStarred: true,
-        imageURL: imageURL,
-        pubDate: releaseDate
-      )
-      modelContext.insert(model)
-    }
-    modelContext.saveOrLog()
+    let model = storedModel
+    LibraryEpisodeActions.setStarred(!model.isStarred, on: model)
   }
 
   private func togglePlayed() {
-    let key = episodeKey
-    let descriptor = FetchDescriptor<EpisodeDownloadModel>(
-      predicate: #Predicate { $0.id == key }
-    )
-    if let model = try? modelContext.fetch(descriptor).first {
-      if !model.isCompleted {
-        AudioManager.shared.pauseIfCurrent(episodeId: key)
-      }
-      model.setCompleted(!model.isCompleted)
-      // Match every other Mark as Played: a played episode restarts next time.
-      model.lastPlaybackPosition = 0
-    } else {
-      let model = EpisodeDownloadModel(
-        episodeTitle: episodeTitle,
-        podcastTitle: podcastTitle,
-        audioURL: audioURL ?? "",
-        isCompleted: true,
-        imageURL: imageURL,
-        pubDate: releaseDate
-      )
-      modelContext.insert(model)
-    }
-    modelContext.saveOrLog()
-    NotificationCenter.default.post(name: .episodeCompletionChanged, object: nil)
+    let model = storedModel
+    LibraryEpisodeActions.setPlayed(!model.isCompleted, on: model)
   }
 
-  private func addToPlayNext() {
-    guard let audioURL else { return }
-    let playbackEpisode = PlaybackEpisode(
+  private var playbackEpisode: PlaybackEpisode? {
+    guard let audioURL else { return nil }
+    return PlaybackEpisode(
       id: episodeKey,
       title: episodeTitle,
       podcastTitle: podcastTitle,
@@ -240,7 +195,16 @@ struct TrendingEpisodeContextMenu: View {
       duration: nil,
       guid: nil
     )
+  }
+
+  private func addToPlayNext() {
+    guard let playbackEpisode else { return }
     AudioManager.shared.playNext(playbackEpisode)
+  }
+
+  private func shareEpisode() {
+    guard let link = episode.episode.trackViewUrl ?? audioURL, let url = URL(string: link) else { return }
+    PlatformShareSheet.share(url: url)
   }
 
   private func startDownload() {
@@ -272,5 +236,17 @@ struct TrendingEpisodeContextMenu: View {
       episodeTitle: episodeTitle,
       podcastTitle: podcastTitle
     )
+  }
+}
+
+extension View {
+  /// Play Next from the leading edge, Star and Download from the trailing one.
+  func trendingEpisodeSwipeActions(_ episode: ApplePodcastService.TrendingEpisode) -> some View {
+    swipeActions(edge: .leading) {
+      TrendingEpisodeContextMenu(episode: episode, content: .leadingSwipe)
+    }
+    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+      TrendingEpisodeContextMenu(episode: episode, content: .trailingSwipe)
+    }
   }
 }

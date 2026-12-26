@@ -25,7 +25,9 @@ struct PodcastSearchView: View {
     @State private var filteredPodcasts: [PodcastInfoModel] = []
     @State private var filteredEpisodes: [LibrarySearchEpisode] = []
     @State private var transcriptSearchVM = TranscriptSearchViewModel()
-    @State private var subscribeTask: Task<Void, Never>?
+    // The queries the library and transcript results are for.
+    @State private var filteredQuery = ""
+    @State private var transcriptQuery = ""
     @State private var debounceTask: Task<Void, Never>?
     @State private var subscribeError: String?
 
@@ -46,20 +48,28 @@ struct PodcastSearchView: View {
                 TranscriptSearchResultsView(
                     viewModel: transcriptSearchVM,
                     podcastTitles: podcastTitles,
-                    isQueryEmpty: searchText.isEmpty
+                    isQueryEmpty: searchText.isEmpty,
+                    isPending: transcriptQuery != searchText
                 )
             default:
                 if searchText.isEmpty {
                     emptySearchView
                 } else if selectedTab == .applePodcasts {
                     AppleSearchResultsView(
-                        isLoading: viewModel.isLoading,
+                        // Older results stay up while the next search waits.
+                        isLoading: viewModel.isLoading
+                            || (viewModel.searchedText != searchText
+                                && viewModel.podcasts.isEmpty && viewModel.episodes.isEmpty),
+                        errorMessage: viewModel.errorMessage,
                         podcasts: viewModel.podcasts,
                         episodes: viewModel.episodes,
                         isSubscribed: isSubscribed,
                         onSubscribe: subscribeToPodcast,
                         onNavigate: navigate
                     )
+                } else if filteredQuery != searchText && filteredPodcasts.isEmpty && filteredEpisodes.isEmpty {
+                    ProgressView()
+                        .frame(maxHeight: .infinity)
                 } else {
                     LibrarySearchResultsView(
                         podcasts: filteredPodcasts,
@@ -95,6 +105,7 @@ struct PodcastSearchView: View {
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
             await transcriptSearchVM.performSearch(query: searchText, podcasts: subscribedPodcasts)
+            if !Task.isCancelled { transcriptQuery = searchText }
         }
         .onChange(of: searchText) { _, newValue in
             viewModel.searchText = newValue
@@ -116,7 +127,6 @@ struct PodcastSearchView: View {
             }
         }
         .onDisappear {
-            subscribeTask?.cancel()
             debounceTask?.cancel()
             isSearchFocused = false
         }
@@ -153,20 +163,13 @@ struct PodcastSearchView: View {
     // MARK: - Tab Selector
 
     private var tabSelector: some View {
-        HStack(spacing: 0) {
+        Picker("Search In", selection: $selectedTab) {
             ForEach(SearchTab.allCases, id: \.self) { tab in
-                SearchTabButton(
-                    title: tab.title,
-                    isSelected: selectedTab == tab
-                ) {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        selectedTab = tab
-                    }
-                }
+                Text(tab.title).tag(tab)
             }
         }
-        .padding(4)
-        .glassEffect(Glass.regular, in: .rect(cornerRadius: 10))
+        .pickerStyle(.segmented)
+        .labelsHidden()
     }
 
     // MARK: - Empty Search View
@@ -204,68 +207,27 @@ struct PodcastSearchView: View {
         subscribedPodcasts.contains { $0.title == podcast.collectionName }
     }
 
-    private func subscribeToPodcast(_ podcast: Podcast) {
+    /// Never cancelled: subscribing to a second show, or leaving the tab, must
+    /// not abort a subscription that is already under way.
+    private func subscribeToPodcast(_ podcast: Podcast) async {
         guard let feedUrl = podcast.feedUrl else { return }
 
-        subscribeTask?.cancel()
-        subscribeTask = Task {
-            do {
-                let rssService = PodcastRssService()
-                let podcastInfo = try await rssService.fetchPodcast(from: feedUrl)
-                let title = podcastInfo.title
-                if let existingByRSS = try? modelContext.fetch(FetchDescriptor<PodcastInfoModel>(
-                    predicate: #Predicate { $0.rssUrl == feedUrl }
-                )).first {
-                    existingByRSS.setSubscribed(true)
-                    existingByRSS.applyPodcastInfo(podcastInfo)
-                    existingByRSS.lastUpdated = Date.now
-                } else if let existingByTitle = try? modelContext.fetch(FetchDescriptor<PodcastInfoModel>(
-                    predicate: #Predicate { $0.title == title }
-                )).first {
-                    existingByTitle.setSubscribed(true)
-                    existingByTitle.applyPodcastInfo(podcastInfo)
-                    existingByTitle.lastUpdated = Date.now
-                } else {
-                    let podcastInfoModel = modelContext.insertPodcast(podcastInfo)
-                    try modelContext.save()
-                    SubscriptionSyncCoordinator.shared.sync(from: podcastInfoModel)
-                    return
-                }
-
-                try modelContext.save()
-            } catch {
-                subscribeError = error.localizedDescription
-            }
+        do {
+            try modelContext.subscribe(await PodcastRssService().fetchPodcast(from: feedUrl))
+        } catch {
+            subscribeError = error.localizedDescription
         }
     }
 
     private func playEpisode(_ item: LibrarySearchEpisode) {
-        let episode = item.episode
-        let podcastTitle = item.podcastTitle
-        let imageURL = item.podcastImageURL
-        guard let audioURL = episode.audioURL else { return }
-        let playbackEpisode = PlaybackEpisode(
-            id: "\(podcastTitle)\u{1F}\(episode.title)",
-            title: episode.title,
-            podcastTitle: podcastTitle,
-            audioURL: audioURL,
-            imageURL: episode.imageURL ?? imageURL,
-            episodeDescription: episode.podcastEpisodeDescription,
-            pubDate: episode.pubDate,
-            duration: episode.duration,
-            guid: episode.guid
-        )
-        AudioManager.shared.play(
-            episode: playbackEpisode,
-            audioURL: audioURL,
-            startTime: 0,
-            imageURL: episode.imageURL ?? imageURL,
-            useDefaultSpeed: true
-        )
+        guard let episode = item.playbackEpisode else { return }
+        // The row's button shows Pause while this episode plays.
+        AudioManager.shared.play(episode: episode, audioURL: episode.audioURL, imageURL: episode.imageURL)
     }
 
     private func updateLibraryFilters() {
         let query = searchText
+        filteredQuery = query
         guard !query.isEmpty else {
             filteredPodcasts = []
             filteredEpisodes = []

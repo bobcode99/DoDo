@@ -11,7 +11,7 @@ import SwiftUI
 struct ApplePodcastRow: View {
     let podcast: Podcast
     let isSubscribed: Bool
-    let onSubscribe: () -> Void
+    let onSubscribe: () async -> Void
 
     @State private var isSubscribing = false
 
@@ -40,13 +40,13 @@ struct ApplePodcastRow: View {
                     .font(.subheadline)
                     .fontWeight(.semibold)
                     .foregroundStyle(.green)
-                    .accessibilityLabel("Subscribed")
+                    .accessibilityLabel("Following")
             } else if isSubscribing {
                 ProgressView()
-                    .scaleEffect(0.8)
+                    .controlSize(.small)
             } else {
                 Button(action: subscribe) {
-                    Label("Subscribe", systemImage: "plus")
+                    Label("Follow", systemImage: "plus")
                         .labelStyle(.iconOnly)
                         .font(.title3)
                         .foregroundStyle(.tint)
@@ -54,6 +54,7 @@ struct ApplePodcastRow: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .help("Follow")
             }
         }
         .padding(.vertical, 4)
@@ -62,10 +63,8 @@ struct ApplePodcastRow: View {
 
     private func subscribe() {
         isSubscribing = true
-        onSubscribe()
-        // Reset after a delay (subscription will update via @Query)
         Task {
-            try? await Task.sleep(for: .seconds(2))
+            await onSubscribe()
             isSubscribing = false
         }
     }

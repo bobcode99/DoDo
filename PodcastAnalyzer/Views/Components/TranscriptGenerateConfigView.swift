@@ -82,7 +82,7 @@ struct TranscriptGenerateConfigView: View {
     private var headerIconName: String {
         switch viewModel.downloadState {
         case .failed: return "exclamationmark.triangle.fill"
-        case .downloading, .finishing: return "arrow.down.circle.fill"
+        case .downloading: return "arrow.down.circle.fill"
         case .notDownloaded, .downloaded: return "arrow.down.circle"
         }
     }
@@ -90,7 +90,7 @@ struct TranscriptGenerateConfigView: View {
     private var headerIconColor: Color {
         switch viewModel.downloadState {
         case .failed: return .red
-        case .downloading, .finishing: return .blue
+        case .downloading: return .blue
         case .notDownloaded, .downloaded: return .secondary
         }
     }
@@ -101,7 +101,6 @@ struct TranscriptGenerateConfigView: View {
         if canGenerate { return "Ready to Generate" }
         switch viewModel.downloadState {
         case .downloading: return "Downloading Episode"
-        case .finishing: return "Finalizing Download"
         case .failed: return "Download Failed"
         case .notDownloaded, .downloaded: return "Download Required"
         }
@@ -118,7 +117,7 @@ struct TranscriptGenerateConfigView: View {
             return "Select an engine and language, then tap Generate."
         }
         switch viewModel.downloadState {
-        case .downloading, .finishing:
+        case .downloading:
             return viewModel.isWaitingToTranscribe
                 ? "The transcript starts as soon as the download finishes."
                 : "Tap Transcribe When Done to get a transcript as soon as it finishes."
@@ -241,7 +240,7 @@ struct TranscriptGenerateConfigView: View {
                 Text("Auto-detect").tag("auto")
             }
             ForEach(viewModel.transcript.pickerLocales) { locale in
-                Text(locale.name).tag(locale.id)
+                Text(locale.displayName).tag(locale.id)
             }
         }
         .pickerStyle(.menu)
@@ -353,7 +352,7 @@ private struct DownloadActionView: View {
 
     var body: some View {
         switch viewModel.downloadState {
-        case .downloading, .finishing:
+        case .downloading:
             progressRow
         case .failed(let error):
             failedRow(error: error)
@@ -370,25 +369,18 @@ private struct DownloadActionView: View {
     private var progressRow: some View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
-                if viewModel.downloadState == .finishing {
-                    ProgressView()
-                        .frame(width: 32, height: 32)
-                } else {
-                    // Live ring — viewModel.downloadState only changes on state
-                    // transitions, so progress must be read live, not captured.
-                    LiveDownloadProgressRing(
-                        episodeKey: episodeKey, size: 32, lineWidth: 3, symbol: "arrow.down")
-                }
-                Text(viewModel.downloadState == .finishing ? "Finalizing download…" : "Downloading…")
+                // Live ring — viewModel.downloadState only changes on state
+                // transitions, so progress must be read live, not captured.
+                LiveDownloadProgressRing(
+                    episodeKey: episodeKey, size: 32, lineWidth: 3, symbol: "arrow.down")
+                Text("Downloading…")
                     .font(.subheadline.weight(.semibold))
                 Spacer(minLength: 0)
-                if viewModel.downloadState != .finishing {
-                    TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                        Text((DownloadManager.shared.inFlightProgress[episodeKey] ?? 0)
-                            .formatted(.percent.precision(.fractionLength(0))))
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
+                TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                    Text((DownloadManager.shared.inFlightProgress[episodeKey] ?? 0)
+                        .formatted(.percent.precision(.fractionLength(0))))
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
                 }
             }
             .padding(14)
@@ -410,7 +402,6 @@ private struct DownloadActionView: View {
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
-            .disabled(viewModel.downloadState == .finishing)
         }
         .frame(maxWidth: 360)
     }
@@ -501,7 +492,7 @@ private enum TranscriptConfigPreview {
 private extension EpisodeDetailViewModel {
     var isDownloadInFlight: Bool {
         switch downloadState {
-        case .downloading, .finishing: true
+        case .downloading: true
         default: false
         }
     }

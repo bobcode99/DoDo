@@ -13,8 +13,9 @@ struct MacExpandedPlayerView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.modelContext) private var modelContext
   @State private var viewModel = ExpandedPlayerViewModel()
-  @State private var isDraggingProgress = false
-  @State private var dragProgress: Double = 0
+
+  /// Closes the player and pushes a page in the main window.
+  var onOpen: (any Hashable) -> Void = { _ in }
 
   var body: some View {
     ZStack {
@@ -69,7 +70,7 @@ struct MacExpandedPlayerView: View {
 
         // More menu
         if viewModel.currentEpisode != nil {
-          moreMenu
+          MacPlayerMoreMenu(viewModel: viewModel, onOpen: onOpen)
         }
       }
 
@@ -101,10 +102,8 @@ struct MacExpandedPlayerView: View {
       }
       .padding(.top, 20)
 
-      // Progress
-      progressSection
+      PlayerScrubberBar(viewModel: viewModel)
         .padding(.top, 16)
-        .padding(.horizontal, 20)
 
       // Playback controls (shared with iOS via PlayerControlsView)
       PlayerControlsView(viewModel: viewModel, style: .expanded)
@@ -114,98 +113,13 @@ struct MacExpandedPlayerView: View {
     }
   }
 
-  // MARK: - Progress Section
-
-  private var progressSection: some View {
-    VStack(spacing: 6) {
-      GeometryReader { geometry in
-        let currentProgress = isDraggingProgress ? dragProgress : viewModel.progress
-
-        ZStack(alignment: .leading) {
-          // Track
-          Capsule()
-            .fill(Color.gray.opacity(0.25))
-            .frame(height: 4)
-
-          // Fill
-          Capsule()
-            .fill(.tint)
-            .frame(width: max(0, geometry.size.width * currentProgress), height: 4)
-        }
-        .contentShape(Rectangle())
-        .gesture(
-          DragGesture(minimumDistance: 0)
-            .onChanged { value in
-              isDraggingProgress = true
-              dragProgress = max(0, min(1, value.location.x / geometry.size.width))
-            }
-            .onEnded { value in
-              let finalProgress = max(0, min(1, value.location.x / geometry.size.width))
-              viewModel.seekToProgress(finalProgress)
-              isDraggingProgress = false
-            }
-        )
-      }
-      .frame(height: 4)
-      .accessibilityElement()
-      .accessibilityLabel("Playback position")
-      .accessibilityValue(Text("\(viewModel.currentTimeString) of \(viewModel.durationString)"))
-      .accessibilityAdjustableAction { direction in
-        switch direction {
-        case .increment: viewModel.skipForward()
-        case .decrement: viewModel.skipBackward()
-        @unknown default: break
-        }
-      }
-
-      HStack {
-        Text(viewModel.currentTimeString)
-          .font(.caption)
-          .foregroundStyle(.secondary)
-          .monospacedDigit()
-
-        Spacer()
-
-        Text(viewModel.remainingTimeString)
-          .font(.caption)
-          .foregroundStyle(.secondary)
-          .monospacedDigit()
-      }
-    }
-  }
-
-  // MARK: - More Menu
-
-  private var moreMenu: some View {
-    Menu {
-      Button(action: viewModel.toggleStar) {
-        Label(
-          viewModel.isStarred ? "Unsave" : "Save",
-          systemImage: viewModel.isStarred ? "star.fill" : "star"
-        )
-      }
-
-      Button(action: viewModel.shareEpisode) {
-        Label("Share Episode", systemImage: "square.and.arrow.up")
-      }
-    } label: {
-      Label("More", systemImage: "ellipsis.circle")
-        .labelStyle(.iconOnly)
-        .font(.title3)
-        .foregroundStyle(.secondary)
-    }
-    .menuStyle(.borderlessButton)
-    .frame(width: 32)
-    .help("More")
-  }
-
   // MARK: - Right Panel (Queue)
 
   private var rightPanel: some View {
     VStack(spacing: 0) {
       // Header
       HStack {
-        Text("Continue Playing")
+        Text("Queue")
           .font(.headline)
         Spacer()
         Text("\(viewModel.queue.count)")
@@ -236,6 +150,18 @@ struct MacExpandedPlayerView: View {
               }
               .accessibilityAddTraits(.isButton)
               .accessibilityAction { viewModel.skipToQueueItem(at: index) }
+              .contextMenu {
+                Button("Play", systemImage: "play") {
+                  viewModel.skipToQueueItem(at: index)
+                }
+                Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
+                  AudioManager.shared.playNext(episode)
+                }
+                Divider()
+                Button("Remove from Queue", systemImage: "trash", role: .destructive) {
+                  viewModel.removeFromQueue(at: index)
+                }
+              }
               .swipeActions(edge: .trailing) {
                 Button(role: .destructive) {
                   viewModel.removeFromQueue(at: index)

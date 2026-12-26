@@ -27,7 +27,17 @@ struct AnalysisView: View {
   @State private var searchText: String = ""
   @Environment(\.zoomNamespace) private var zoomNamespace
 
-  enum Filter: String, CaseIterable { case all, analyzed, transcribed }
+  enum Filter: String, CaseIterable {
+    case all, analyzed, transcribed
+
+    var title: LocalizedStringResource {
+      switch self {
+      case .all: "All"
+      case .analyzed: "Analyzed"
+      case .transcribed: "Transcribed"
+      }
+    }
+  }
   enum Sort: String, CaseIterable { case recent, show, title }
 
   /// Only the columns the list needs — `segmentsJSON` is a whole transcript
@@ -80,7 +90,7 @@ struct AnalysisView: View {
         ScrollView {
           LazyVStack(spacing: 12) {
             Picker("Filter", selection: $filter) {
-              ForEach(Filter.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue.capitalized)) }
+              ForEach(Filter.allCases, id: \.self) { Text($0.title) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()

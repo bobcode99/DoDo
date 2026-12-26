@@ -38,13 +38,13 @@ struct PodcastNamespaceParserTests {
 
     @Test("A transcript tag is filed under its episode's GUID with type and language")
     func parsesTranscript() throws {
-        let transcripts = parser.parseTranscripts(from: feed("""
+        let transcripts = parser.parse(from: feed("""
             <item>
               <title>Episode One</title>
               <guid>ep-001</guid>
               <podcast:transcript url="https://example.com/ep1.vtt" type="text/vtt" language="en" rel="captions"/>
             </item>
-        """))
+        """)).transcripts
 
         let info = try #require(transcripts["ep-001"])
         #expect(info.url == "https://example.com/ep1.vtt")
@@ -56,7 +56,7 @@ struct PodcastNamespaceParserTests {
 
     @Test("Each episode keeps its own transcript rather than the last one winning")
     func parsesTranscriptPerEpisode() {
-        let transcripts = parser.parseTranscripts(from: feed("""
+        let transcripts = parser.parse(from: feed("""
             <item>
               <title>One</title>
               <guid>ep-001</guid>
@@ -67,7 +67,7 @@ struct PodcastNamespaceParserTests {
               <guid>ep-002</guid>
               <podcast:transcript url="https://example.com/2.vtt" type="text/vtt"/>
             </item>
-        """))
+        """)).transcripts
 
         #expect(transcripts.count == 2)
         #expect(transcripts["ep-001"]?.url == "https://example.com/1.vtt")
@@ -76,13 +76,13 @@ struct PodcastNamespaceParserTests {
 
     @Test("When a feed offers several formats, a timed one beats plain text")
     func prefersTimedFormats() throws {
-        let transcripts = parser.parseTranscripts(from: feed("""
+        let transcripts = parser.parse(from: feed("""
             <item>
               <guid>ep-001</guid>
               <podcast:transcript url="https://example.com/ep1.txt" type="text/plain"/>
               <podcast:transcript url="https://example.com/ep1.srt" type="application/srt"/>
             </item>
-        """))
+        """)).transcripts
 
         // Plain text has no timings, so it can't drive caption highlighting.
         #expect(try #require(transcripts["ep-001"]).url == "https://example.com/ep1.srt")
@@ -90,59 +90,59 @@ struct PodcastNamespaceParserTests {
 
     @Test("A transcript missing its url or type is ignored")
     func ignoresIncompleteTranscriptTags() {
-        let transcripts = parser.parseTranscripts(from: feed("""
+        let transcripts = parser.parse(from: feed("""
             <item>
               <guid>ep-001</guid>
               <podcast:transcript type="text/vtt"/>
               <podcast:transcript url="https://example.com/ep1.vtt"/>
             </item>
-        """))
+        """)).transcripts
 
         #expect(transcripts.isEmpty)
     }
 
     @Test("A transcript on an item with no GUID is dropped, since nothing could find it later")
     func requiresAGUID() {
-        let transcripts = parser.parseTranscripts(from: feed("""
+        let transcripts = parser.parse(from: feed("""
             <item>
               <title>No GUID Here</title>
               <podcast:transcript url="https://example.com/x.vtt" type="text/vtt"/>
             </item>
-        """))
+        """)).transcripts
 
         #expect(transcripts.isEmpty)
     }
 
     @Test("A channel-level transcript tag is not attributed to any episode")
     func ignoresChannelLevelTranscript() {
-        let transcripts = parser.parseTranscripts(from: feed("""
+        let transcripts = parser.parse(from: feed("""
             <podcast:transcript url="https://example.com/show.vtt" type="text/vtt"/>
             <item>
               <guid>ep-001</guid>
             </item>
-        """))
+        """)).transcripts
 
         #expect(transcripts.isEmpty)
     }
 
     @Test("A feed with no Podcasting 2.0 tags yields nothing rather than failing")
     func handlesPlainFeed() {
-        let transcripts = parser.parseTranscripts(from: feed("""
+        let transcripts = parser.parse(from: feed("""
             <item>
               <title>Plain Episode</title>
               <guid>ep-001</guid>
               <enclosure url="https://example.com/ep1.mp3" type="audio/mpeg"/>
             </item>
-        """))
+        """)).transcripts
 
         #expect(transcripts.isEmpty)
     }
 
     @Test("Malformed XML parses to nothing instead of throwing or hanging")
     func handlesMalformedXML() {
-        #expect(parser.parseTranscripts(from: Data()).isEmpty)
-        #expect(parser.parseTranscripts(from: Data("<rss><channel><item>".utf8)).isEmpty)
-        #expect(parser.parseTranscripts(from: Data("total nonsense".utf8)).isEmpty)
+        #expect(parser.parse(from: Data()).transcripts.isEmpty)
+        #expect(parser.parse(from: Data("<rss><channel><item>".utf8)).transcripts.isEmpty)
+        #expect(parser.parse(from: Data("total nonsense".utf8)).transcripts.isEmpty)
     }
 
     // MARK: - People
@@ -217,8 +217,8 @@ struct PodcastNamespaceParserTests {
         #expect(data.episodePeople.isEmpty)
     }
 
-    @Test("One pass returns the same transcripts as the transcripts-only pass")
-    func singlePassAgreesWithTranscriptPass() {
+    @Test("One pass returns the transcripts and the people")
+    func singlePassReturnsBoth() {
         let xml = feed("""
             <podcast:person role="host">Alice</podcast:person>
             <item>
@@ -229,39 +229,9 @@ struct PodcastNamespaceParserTests {
         """)
 
         let combined = parser.parse(from: xml)
-        let transcriptsOnly = parser.parseTranscripts(from: xml)
 
-        #expect(combined.transcripts == transcriptsOnly)
+        #expect(combined.transcripts["ep-001"]?.url == "https://example.com/1.vtt")
         #expect(combined.showPeople.count == 1)
         #expect(combined.episodePeople["ep-001"]?.count == 1)
-    }
-
-    // MARK: - TranscriptInfo helpers
-
-    @Test("MIME types are classified into the formats the app can actually read")
-    func classifiesTranscriptTypes() {
-        let vtt = TranscriptInfo(url: "https://example.com/a.vtt", type: "text/vtt",
-                                 language: nil, rel: nil)
-        let srt = TranscriptInfo(url: "https://example.com/a.srt", type: "application/srt",
-                                 language: nil, rel: nil)
-        let text = TranscriptInfo(url: "https://example.com/a.txt", type: "text/plain",
-                                  language: nil, rel: nil)
-
-        #expect(vtt.isVTT)
-        #expect(vtt.isSRT == false)
-        #expect(srt.isSRT)
-        #expect(srt.isVTT == false)
-        #expect(text.isPlainText)
-        #expect(text.isVTT == false)
-    }
-
-    @Test("A transcript URL that isn't a URL comes back nil instead of crashing later")
-    func rejectsUnusableURLs() {
-        let good = TranscriptInfo(url: "https://example.com/a.vtt", type: "text/vtt",
-                                  language: nil, rel: nil)
-        let bad = TranscriptInfo(url: "", type: "text/vtt", language: nil, rel: nil)
-
-        #expect(good.urlObject != nil)
-        #expect(bad.urlObject?.absoluteString.isEmpty ?? true)
     }
 }

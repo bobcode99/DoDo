@@ -75,7 +75,7 @@ struct TranscriptSnippetRow: View {
         let imageURL = result.podcastImageURL
         guard let audioURL = episode.audioURL else { return }
         let playbackEpisode = PlaybackEpisode(
-            id: "\(podcastTitle)\u{1F}\(episode.title)",
+            id: EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episode.title),
             title: episode.title,
             podcastTitle: podcastTitle,
             audioURL: audioURL,
@@ -89,14 +89,13 @@ struct TranscriptSnippetRow: View {
             episode: playbackEpisode,
             audioURL: audioURL,
             startTime: match.timestamp,
-            imageURL: episode.imageURL ?? imageURL,
-            useDefaultSpeed: true
+            imageURL: episode.imageURL ?? imageURL
         )
     }
 
     private func shareTimestamp() {
         let label = "\(result.podcastTitle) – \(result.episode.title) [\(TimestampUtils.formatSeconds(match.timestamp))]"
-        PlatformClipboard.string = label
+        PlatformShareSheet.share(items: [label])
     }
 }
 

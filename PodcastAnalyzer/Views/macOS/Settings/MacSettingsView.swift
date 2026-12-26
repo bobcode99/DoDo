@@ -20,7 +20,7 @@ struct MacSettingsView: View {
       case .sync: "Sync"
       case .playback: "Playback"
       case .transcript: "Transcript"
-      case .ai: "AI"
+      case .ai: "AI Analysis"
       case .mcp: "MCP"
       case .storage: "Storage"
       }

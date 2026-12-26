@@ -25,6 +25,30 @@ extension AudioManager {
     candidates.first { $0.id != currentID && !isCompleted($0) }
   }
 
+  /// The first auto-play candidate that isn't played yet.
+  var nextUnplayedCandidate: PlaybackEpisode? {
+    let isCompleted: (PlaybackEpisode) -> Bool = {
+      PlaybackStateCoordinator.isCompleted(podcastTitle: $0.podcastTitle, episodeTitle: $0.title)
+    }
+    let next = Self.nextAutoPlayEpisode(
+      from: autoPlayCandidates, excluding: currentEpisode?.id, isCompleted: isCompleted)
+    guard isOffline else { return next }
+    // Offline, a downloaded one further down beats stopping on one that can't stream.
+    return Self.nextAutoPlayEpisode(
+      from: autoPlayCandidates, excluding: currentEpisode?.id,
+      isCompleted: { isCompleted($0) || downloadedFileURL(for: $0) == nil }
+    ) ?? next
+  }
+
+  /// Play pressed with nothing loaded.
+  func playUpNext() {
+    if !queue.isEmpty {
+      playNextInQueue()
+    } else if let next = nextUnplayedCandidate {
+      ensurePlaying(next)
+    }
+  }
+
   func upNextDidChange() {
     #if os(iOS)
     PhoneWatchSession.shared.pushUpNext(upNextEpisodes)
@@ -59,7 +83,8 @@ extension AudioManager {
           duration: episode.duration,
           guid: episode.guid
         ),
-        podcastTitle: episode.podcastTitle
+        podcastTitle: episode.podcastTitle,
+        requestedByUser: false
       )
     }
   }
@@ -88,8 +113,8 @@ extension AudioManager {
       name: .queueLimitReached,
       object: nil,
       userInfo: [
-        "message":
-          "Your queue is full at \(maxQueueSize) episodes. Remove something from Up Next to add more."
+        "message": String(
+          localized: "Your queue is full at \(maxQueueSize) episodes. Remove something from the queue to add more.")
       ]
     )
   }
@@ -99,6 +124,7 @@ extension AudioManager {
     let wasInQueue = queue.contains(where: { $0.id == episode.id })
     queue.removeAll { $0.id == episode.id }
     guard currentEpisode?.id != episode.id else {
+      if wasInQueue { onQueueChanged() }
       logger.info("Episode is currently playing")
       return false
     }
@@ -149,29 +175,20 @@ extension AudioManager {
     onQueueChanged()
   }
 
-  func clearQueue() {
-    queue.removeAll()
-    onQueueChanged()
-    logger.info("Queue cleared")
-  }
-
   func updateAutoPlayCandidates(_ episodes: [PlaybackEpisode]) {
     autoPlayCandidates = episodes
     logger.info("Updated auto-play candidates: \(episodes.count) episodes")
   }
 
-  func addToAutoPlayCandidates(_ episodes: [PlaybackEpisode]) {
-    let existingIds = Set(autoPlayCandidates.map { $0.id })
-    let newEpisodes = episodes.filter { !existingIds.contains($0.id) }
-    autoPlayCandidates.append(contentsOf: newEpisodes)
-    if autoPlayCandidates.count > maxQueueSize {
-      autoPlayCandidates = Array(autoPlayCandidates.suffix(maxQueueSize))
-    }
-    logger.info("Added \(newEpisodes.count) to auto-play candidates (total: \(self.autoPlayCandidates.count))")
-  }
-
   func removeFromAutoPlayCandidates(_ episodeId: String) {
     autoPlayCandidates.removeAll { $0.id == episodeId }
+  }
+
+  /// The first queued episode that can play now: offline, only a downloaded one.
+  static func nextPlayableIndex(
+    in queue: [PlaybackEpisode], isOffline: Bool, isDownloaded: (PlaybackEpisode) -> Bool
+  ) -> Int? {
+    queue.indices.first { !isOffline || isDownloaded(queue[$0]) }
   }
 
   func playNextInQueue() {
@@ -179,25 +196,26 @@ extension AudioManager {
       logger.info("Queue is empty")
       return
     }
+    guard let index = Self.nextPlayableIndex(
+      in: queue, isOffline: isOffline, isDownloaded: { downloadedFileURL(for: $0) != nil })
+    else {
+      refuseOfflinePlayback(of: queue[0])
+      return
+    }
 
-    let nextEpisode = queue.removeFirst()
+    let nextEpisode = queue.remove(at: index)
     onQueueChanged()
-    let savedPosition = PlaybackStateCoordinator.savedPlaybackPosition(
-      podcastTitle: nextEpisode.podcastTitle,
-      episodeTitle: nextEpisode.title
-    )
-    play(
-      episode: nextEpisode,
-      audioURL: nextEpisode.audioURL,
-      startTime: savedPosition,
-      imageURL: nextEpisode.imageURL,
-      useDefaultSpeed: savedPosition == 0
-    )
-    logger.info("Playing next in queue: \(nextEpisode.title) at \(Int(savedPosition))s")
+    ensurePlaying(nextEpisode)
+    logger.info("Playing next in queue: \(nextEpisode.title)")
   }
 
   func skipToQueueItem(at index: Int) {
     guard index >= 0 && index < queue.count else { return }
+    // Nothing is dropped for an episode that can't play.
+    if isOffline, downloadedFileURL(for: queue[index]) == nil {
+      refuseOfflinePlayback(of: queue[index])
+      return
+    }
 
     let episodesToRemove = Array(queue.prefix(index))
     queue.removeFirst(index)

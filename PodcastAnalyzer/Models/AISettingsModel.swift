@@ -132,7 +132,27 @@ nonisolated enum AnalysisLanguage: String, CaseIterable, Codable {
     // Custom override — paired with `customAnalysisLanguageName` in AISettingsManager.
     case custom = "Custom…"
 
-    var displayName: String { rawValue }
+    var displayName: LocalizedStringResource {
+        switch self {
+        case .deviceLanguage: "Device Language"
+        case .matchPodcast: "Match Podcast"
+        case .english: "English"
+        case .spanish: "Spanish"
+        case .french: "French"
+        case .german: "German"
+        case .italian: "Italian"
+        case .portuguese: "Portuguese"
+        case .dutch: "Dutch"
+        case .russian: "Russian"
+        case .arabic: "Arabic"
+        case .hindi: "Hindi"
+        case .chineseSimplified: "Chinese (Simplified)"
+        case .chineseTraditional: "Chinese (Traditional)"
+        case .japanese: "Japanese"
+        case .korean: "Korean"
+        case .custom: "Custom…"
+        }
+    }
 
     /// Groups picker entries into Behaviour / Popular Languages / Custom.
     static var behaviorCases: [AnalysisLanguage] { [.deviceLanguage, .matchPodcast] }
@@ -179,12 +199,12 @@ nonisolated enum AnalysisLanguage: String, CaseIterable, Codable {
         }
     }
 
-    var description: String {
+    var description: LocalizedStringResource {
         switch self {
         case .deviceLanguage: return "Use your device's language settings"
         case .matchPodcast: return "Match the podcast's language"
         case .custom: return "Type any language you want responses in"
-        default: return "Always respond in \(rawValue)"
+        default: return "Always respond in \(displayName)"
         }
     }
 
@@ -329,11 +349,6 @@ nonisolated enum CloudAIProvider: String, CaseIterable, Codable, Sendable {
         default: return "Billed per token by the provider, against your own API key."
         }
     }
-
-    /// Whether this provider uses Shortcuts for AI processing
-    var usesShortcuts: Bool {
-        self == .applePCC
-    }
 }
 
 // MARK: - AI Settings Manager
@@ -420,10 +435,6 @@ final class AISettingsManager {
     /// The listener's own instructions, added to every episode analysis prompt.
     var analysisInstructions: String {
         didSet { UserDefaults.standard.set(analysisInstructions, forKey: "ai_analysis_instructions") }
-    }
-
-    var transcriptFormat: TranscriptFormatForAI {
-        didSet { saveSettings() }
     }
 
     var shortcutsTimeout: TimeInterval {
@@ -523,14 +534,6 @@ final class AISettingsManager {
         self.customAnalysisLanguageName = UserDefaults.standard.string(forKey: "ai_custom_analysis_language") ?? ""
         self.analysisInstructions = UserDefaults.standard.string(forKey: "ai_analysis_instructions") ?? ""
 
-        // Load transcript format setting
-        if let formatString = UserDefaults.standard.string(forKey: "ai_transcript_format"),
-           let format = TranscriptFormatForAI(rawValue: formatString) {
-            self.transcriptFormat = format
-        } else {
-            self.transcriptFormat = .sentenceBased // Default to sentence-based for better AI comprehension
-        }
-
         // Load shortcuts timeout setting
         self.shortcutsTimeout = UserDefaults.standard.object(forKey: "ai_shortcuts_timeout") as? TimeInterval ?? 120
 
@@ -614,7 +617,6 @@ final class AISettingsManager {
         UserDefaults.standard.set(selectedOllamaModel, forKey: "ai_ollama_model")
         UserDefaults.standard.set(disableThinkingForLocalModels, forKey: "ai_disable_thinking")
         UserDefaults.standard.set(analysisLanguage.rawValue, forKey: "ai_analysis_language")
-        UserDefaults.standard.set(transcriptFormat.rawValue, forKey: "ai_transcript_format")
     }
 
     // MARK: - Keychain Helpers

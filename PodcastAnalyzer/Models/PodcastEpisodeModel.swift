@@ -169,7 +169,7 @@ extension PodcastInfoModel {
   }
 
   private func rows(_ descriptor: FetchDescriptor<PodcastEpisodeModel>) -> [PodcastEpisodeModel] {
-    // A view showing these episodes re-renders when `applyPodcastInfo` sets this.
+    // A view showing these episodes re-renders when `applyShowFields` sets this.
     _ = episodeCount
     do {
       return try modelContext?.fetch(descriptor) ?? []
@@ -192,6 +192,7 @@ extension PodcastInfoModel {
   /// `preservedKeys` that left it (see `PodcastInfo.merging`). When it throws,
   /// nothing was stored, so don't save the feed's cache header: the next
   /// refresh would get a 304 and never repair the show.
+  @MainActor
   func mergeFeed(
     _ feed: PodcastInfo, preservedKeys: Set<String>
   ) throws -> (merged: PodcastInfo, newEpisodes: [PodcastEpisodeInfo]) {
@@ -205,6 +206,8 @@ extension PodcastInfoModel {
     let newEpisodes = isRefill ? [] : feed.episodes.filter { !known.contains(identity.key($0)) }
 
     let merged = podcastInfo(with: current).merging(updatedFrom: feed, preservedKeys: preservedKeys)
+    // Before the write: it throws, and until then nothing has changed.
+    try moveRecords(from: stored, to: merged, in: modelContext)
     write(merged, over: stored, in: modelContext)
     return (merged, newEpisodes)
   }

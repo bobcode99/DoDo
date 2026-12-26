@@ -17,23 +17,18 @@ struct UpNextRowContextMenu: View {
 
   var body: some View {
     let checker = EpisodeStatusChecker(episode: episode)
+    let isNowPlaying = AudioManager.shared.currentEpisode?.id == episode.id
     let isQueued = AudioManager.shared.queue.contains { $0.id == episode.id }
-    UpNextContextMenu(
-      episode: episode,
+    EpisodeMenuActions(
+      goToShow: {
+        viewModel.findPodcastModel(for: episode.podcastTitle).map { PodcastBrowseRoute(podcastModel: $0) }
+      },
       isStarred: episode.isStarred,
       isCompleted: episode.isCompleted,
       downloadState: checker.downloadState,
-      podcastModel: viewModel.findPodcastModel(for: episode.podcastTitle),
+      audioURL: episode.episodeInfo.audioURL,
       onToggleStar: { viewModel.toggleStar(for: episode) },
       onTogglePlayed: { viewModel.togglePlayed(for: episode) },
-      onPlayNext: {
-        guard let playbackEpisode = PlaybackEpisode(episode) else { return }
-        AudioManager.shared.playNext(playbackEpisode)
-      },
-      onAddToQueue: {
-        guard let playbackEpisode = PlaybackEpisode(episode) else { return }
-        AudioManager.shared.addToQueue(playbackEpisode)
-      },
       onDownload: {
         DownloadManager.shared.downloadEpisode(
           episode: episode.episodeInfo,
@@ -53,12 +48,20 @@ struct UpNextRowContextMenu: View {
           podcastTitle: episode.podcastTitle
         )
       },
-      onRetryDownload: {
-        DownloadManager.shared.downloadEpisode(
-          episode: episode.episodeInfo,
-          podcastTitle: episode.podcastTitle,
-          language: episode.language
+      onShare: {
+        EpisodeSharing.share(
+          title: episode.episodeInfo.title,
+          guid: episode.episodeInfo.guid,
+          audioURL: episode.episodeInfo.audioURL
         )
+      },
+      onPlayNext: isNowPlaying ? nil : {
+        guard let playbackEpisode = PlaybackEpisode(episode) else { return }
+        AudioManager.shared.playNext(playbackEpisode)
+      },
+      onAddToQueue: isNowPlaying || isQueued ? nil : {
+        guard let playbackEpisode = PlaybackEpisode(episode) else { return }
+        AudioManager.shared.addToQueue(playbackEpisode)
       },
       onRemoveFromQueue: isQueued
         ? {
@@ -66,7 +69,8 @@ struct UpNextRowContextMenu: View {
           AudioManager.shared.removeFromQueue(playbackEpisode)
         }
         : nil,
-      onDismissSuggestion: { viewModel.dismissFromUpNext(episode) }
+      // A playing or queued episode stays in Up Next whatever was dismissed.
+      onDismissSuggestion: isNowPlaying || isQueued ? nil : { viewModel.dismissFromUpNext(episode) }
     )
   }
 }

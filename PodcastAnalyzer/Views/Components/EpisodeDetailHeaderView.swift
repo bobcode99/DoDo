@@ -3,10 +3,9 @@ import SwiftUI
 
 struct EpisodeDetailHeaderView: View {
     @Bindable var viewModel: EpisodeDetailViewModel
-    /// Hosts that present their own combined action row (e.g. iOS detail page
-    /// with merged Play / Download / Transcript / AI Analysis) pass `false`
-    /// to suppress the in-header Play + Download row.
-    var showsPlaybackButtons: Bool = true
+    #if os(macOS)
+    @Binding var showDeleteConfirmation: Bool
+    #endif
     @Environment(\.modelContext) private var modelContext
     @State private var cachedPodcastModel: PodcastInfoModel?
     @State private var browseCollectionId: String?
@@ -20,7 +19,6 @@ struct EpisodeDetailHeaderView: View {
     private let titleFont: Font = .title3
     private let podcastTitleFont: Font = .subheadline
     private let metadataFont: Font = .footnote
-    private let statusIconSize: Double = 14
     #else
     private let artworkSize: CGFloat = 80
     private let artworkCornerRadius: CGFloat = 10
@@ -28,7 +26,6 @@ struct EpisodeDetailHeaderView: View {
     private let titleFont: Font = .subheadline
     private let podcastTitleFont: Font = .footnote
     private let metadataFont: Font = .caption
-    @ScaledMetric(relativeTo: .caption) private var statusIconSize: Double = 12
     #endif
 
     /// Value-based navigation route built lazily.
@@ -69,35 +66,28 @@ struct EpisodeDetailHeaderView: View {
 
     @ViewBuilder
     private var compactHeader: some View {
-        VStack(spacing: 10) {
-            HStack(alignment: .top, spacing: 12) {
-                artwork
-                metadataColumn
-                Spacer()
-            }
-            if showsPlaybackButtons {
-                playbackRow
-            }
-            streamingIndicator
+        HStack(alignment: .top, spacing: 12) {
+            artwork
+            metadataColumn
+            Spacer()
         }
     }
 
     // MARK: - Wide (macOS) Header
 
+    #if os(macOS)
     @ViewBuilder
     private var macHeader: some View {
         HStack(alignment: .top, spacing: 20) {
             artwork
             VStack(alignment: .leading, spacing: 10) {
                 metadataColumn
-                if showsPlaybackButtons {
-                    playbackRow
-                }
-                streamingIndicator
+                EpisodePlaybackRow(viewModel: viewModel, showDeleteConfirmation: $showDeleteConfirmation)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+    #endif
 
     // MARK: - Pieces
 
@@ -187,100 +177,17 @@ struct EpisodeDetailHeaderView: View {
                     .font(metadataFont)
                     .foregroundStyle(.secondary)
             }
-            statusIcons
-        }
-    }
-
-    @ViewBuilder
-    private var statusIcons: some View {
-        HStack(spacing: 6) {
-            if viewModel.isStarred {
-                Image(systemName: "star.fill")
-                    .font(.system(size: statusIconSize))
-                    .foregroundStyle(.yellow)
-                    .accessibilityLabel("Starred")
-            }
-
-            if viewModel.hasLocalAudio {
-                Image(systemName: "arrow.down.circle.fill")
-                    .font(.system(size: statusIconSize))
-                    .foregroundStyle(.green)
-                    .accessibilityLabel("Downloaded")
-            }
-
-            switch viewModel.transcript.transcriptState {
-            case .idle, .error:
-                if viewModel.hasTranscript {
-                    Image(systemName: "captions.bubble.fill")
-                        .font(.system(size: statusIconSize))
-                        .foregroundStyle(.purple)
-                        .accessibilityLabel("Transcript Available")
-                }
-            case .downloadingModel, .transcribing:
-                HStack(spacing: 2) { ProgressView().scaleEffect(0.5) }
-            case .completed:
-                Image(systemName: "captions.bubble.fill")
-                    .font(.system(size: statusIconSize))
-                    .foregroundStyle(.purple)
-                    .accessibilityLabel("Transcript Available")
-            }
-
-            if viewModel.translation.translationStatus.isTranslating {
-                Image(systemName: "translate")
-                    .font(.system(size: statusIconSize))
-                    .foregroundStyle(.tint)
-                    .symbolEffect(.pulse)
-                    .accessibilityLabel("Translating in progress")
-            }
-
-            if viewModel.aiAnalysis.hasAIAnalysis {
-                Image(systemName: "sparkles")
-                    .font(.system(size: statusIconSize))
-                    .foregroundStyle(.orange)
-                    .accessibilityLabel("AI Analysis")
-            }
-
-            if viewModel.isCompleted {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: statusIconSize))
-                    .foregroundStyle(.green)
-                    .accessibilityLabel("Played")
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var playbackRow: some View {
-        HStack(spacing: 8) {
-            LivePlaybackButton(
-                episodeTitle: viewModel.title,
-                podcastTitle: viewModel.podcastTitle,
-                duration: viewModel.savedDuration,
-                formattedDuration: viewModel.formattedDuration,
-                lastPlaybackPosition: viewModel.lastPlaybackPosition,
-                playbackProgress: viewModel.playbackProgress,
+            EpisodeStatusIcons(
+                episodeKey: EpisodeKeyUtils.makeKey(
+                    podcastTitle: viewModel.podcastTitle, episodeTitle: viewModel.title),
+                isStarred: viewModel.isStarred,
+                downloadState: viewModel.downloadState,
+                hasTranscript: viewModel.hasTranscript,
+                hasAIAnalysis: viewModel.aiAnalysis.hasAIAnalysis,
                 isCompleted: viewModel.isCompleted,
-                onPlay: { viewModel.playAction() },
-                style: .iconOnly,
-                isDisabled: viewModel.isPlayDisabled
+                isTranslating: viewModel.translation.translationStatus.isTranslating
             )
-
-            EpisodeDownloadButton(viewModel: viewModel)
-
-            Spacer()
-        }
-    }
-
-    @ViewBuilder
-    private var streamingIndicator: some View {
-        if !viewModel.hasLocalAudio && viewModel.audioURL != nil {
-            HStack(spacing: 4) {
-                Image(systemName: "wifi")
-                Text("Streaming")
-            }
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .font(metadataFont)
         }
     }
 
@@ -313,7 +220,7 @@ struct EpisodeDetailHeaderView: View {
         if let results = try? await service.searchPodcasts(term: title, limit: 5),
            let match = results.first(where: {
                $0.collectionName.lowercased() == title.lowercased()
-           }) ?? results.first {
+           }) {
             browseCollectionId = String(match.collectionId)
         }
     }

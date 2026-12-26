@@ -15,6 +15,8 @@ import OSLog
 struct ResumePlaybackIntent: AudioPlaybackIntent {
   static let title: LocalizedStringResource = "Resume Playback"
   static let description: IntentDescription = "Resumes podcast playback in the background"
+  // Shortcuts already lists "Play My Podcast" and "Pause Podcast".
+  static let isDiscoverable = false
 
   private static let logger = Logger(subsystem: "com.podcast.analyzer", category: "WidgetResume")
 
@@ -45,6 +47,8 @@ struct ResumePlaybackIntent: AudioPlaybackIntent {
 struct PausePlaybackIntent: AudioPlaybackIntent {
   static let title: LocalizedStringResource = "Pause Playback"
   static let description: IntentDescription = "Pauses podcast playback in the background"
+  // Shortcuts already lists "Play My Podcast" and "Pause Podcast".
+  static let isDiscoverable = false
 
   @MainActor
   func perform() async throws -> some IntentResult {

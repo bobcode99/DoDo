@@ -36,9 +36,33 @@ struct AIProviderRequestTests {
 
   @Test("Local servers keep max_tokens")
   func localBody() {
-    let body = body(.lmStudio(baseURL: URL(string: "http://localhost:1234")!))
+    let body = body(OpenAICompatibleClient(
+      provider: .lmstudio, baseURL: URL(string: "http://localhost:1234")!, requiresAPIKey: false))
     #expect(body["max_tokens"] as? Int == 8192)
     #expect(body["max_completion_tokens"] == nil)
+  }
+
+  @Test("Disabling thinking uses the field each local server reads")
+  func disableThinking() {
+    let url = URL(filePath: "/")
+    func body(_ provider: CloudAIProvider) -> [String: Any] {
+      OpenAICompatibleClient(provider: provider, baseURL: url, requiresAPIKey: false)
+        .requestBody(prompt: "p", systemPrompt: "s", model: "m", maxTokens: 1, disableThinking: true)
+    }
+    #expect(body(.ollama)["reasoning_effort"] as? String == "none")
+    #expect(body(.ollama)["think"] == nil)
+    #expect(body(.lmstudio)["think"] as? Bool == false)
+  }
+
+  @Test("A failed request shows the provider's message, not its JSON")
+  func httpErrorMessage() {
+    for body in [#"{"error":{"message":"Bad top_p","code":400}}"#, #"{"error":"Bad top_p"}"#] {
+      guard case .apiError(400, let message) = AIProviderHelpers.httpError(status: 400, body: body) else {
+        Issue.record("expected an API error")
+        continue
+      }
+      #expect(message == "Bad top_p")
+    }
   }
 
   @Test("Gemini puts the system prompt in systemInstruction")

@@ -480,7 +480,8 @@ struct EpisodeTranscriptView: View {
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
 
-        guard let content = try? String(contentsOf: url, encoding: .utf8),
+        guard let data = try? Data(contentsOf: url),
+              let content = SRTParser.decodeText(data),
               !SRTParser.parseSegments(from: content).isEmpty else {
             srtImportError = String(
                 format: String.appLocalized("Couldn't read subtitles from “%@”. Make sure it's a valid SRT file."),

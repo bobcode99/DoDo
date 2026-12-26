@@ -90,14 +90,10 @@ struct PodcastContextMenu: ViewModifier {
   }
 
   private func refreshPodcast() async {
-    let rssService = PodcastRssService()
     do {
-      let updatedPodcast = try await rssService.fetchPodcast(from: podcast.rssUrl)
-      podcast.applyPodcastInfo(updatedPodcast)
-      podcast.lastUpdated = Date.now
-      try modelContext.save()
+      try await BackgroundSyncManager.shared.refresh(podcast)
     } catch {
-      onError?("Failed to refresh: \(error.localizedDescription)")
+      onError?(String(format: String.appLocalized("Failed to refresh: %@"), error.localizedDescription))
     }
   }
 
@@ -107,7 +103,7 @@ struct PodcastContextMenu: ViewModifier {
       try modelContext.save()
       onUnsubscribed?()
     } catch {
-      onError?("Failed to unsubscribe: \(error.localizedDescription)")
+      onError?(String(format: String.appLocalized("Failed to unsubscribe: %@"), error.localizedDescription))
     }
   }
 }

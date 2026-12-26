@@ -242,45 +242,4 @@ struct SRTParserTests {
     func serializeEmpty() {
         #expect(SRTParser.serialize(segments: []).isEmpty)
     }
-
-    // MARK: - Token estimation
-
-    @Test("Latin text estimates at about four characters per token")
-    func estimatesLatinTokens() {
-        #expect(SRTParser.estimateTokenCount(for: String(repeating: "a", count: 400)) == 100)
-    }
-
-    @Test("CJK text estimates denser, since a character carries more meaning")
-    func estimatesCJKTokens() {
-        let text = String(repeating: "字", count: 300)
-        #expect(SRTParser.estimateTokenCount(for: text, language: "zh") == 200)
-        // The region suffix must not change the class of the language.
-        #expect(SRTParser.estimateTokenCount(for: text, language: "zh-Hant") == 200)
-        #expect(SRTParser.estimateTokenCount(for: text, language: "JA") == 200)
-    }
-
-    @Test("An empty string costs no tokens")
-    func estimatesEmpty() {
-        #expect(SRTParser.estimateTokenCount(for: "") == 0)
-    }
-
-    @Test("The estimate rounds up, so one character is never free")
-    func estimateRoundsUp() {
-        #expect(SRTParser.estimateTokenCount(for: "a") == 1)
-    }
-
-    // MARK: - Range extraction
-
-    @Test("Text extraction over a segment range is inclusive at both ends")
-    func extractsTextInRange() {
-        let segments = [
-            TranscriptSegment(id: 1, startTime: 0, endTime: 1, text: "One"),
-            TranscriptSegment(id: 2, startTime: 1, endTime: 2, text: "Two"),
-            TranscriptSegment(id: 3, startTime: 2, endTime: 3, text: "Three"),
-        ]
-
-        #expect(TranscriptSegment.getText(from: segments, startIndex: 1, endIndex: 2) == "One Two")
-        #expect(TranscriptSegment.getText(from: segments, startIndex: 2, endIndex: 2) == "Two")
-        #expect(TranscriptSegment.getText(from: segments, startIndex: 5, endIndex: 9).isEmpty)
-    }
 }

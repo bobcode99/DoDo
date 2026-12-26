@@ -249,21 +249,6 @@ nonisolated enum CJKTextUtils {
 
 // MARK: - Segment Tap Links
 
-nonisolated enum TranscriptSegmentLink {
-    static let urlScheme = "pa-transcript-segment"
-
-    static func url(for segment: TranscriptSegment) -> URL? {
-        URL(string: "\(urlScheme)://\(segment.id)")
-    }
-
-    static func segmentID(from url: URL) -> Int? {
-        guard url.scheme == urlScheme,
-              let host = url.host(),
-              let segmentID = Int(host) else { return nil }
-        return segmentID
-    }
-}
-
 // MARK: - Search Highlighted Text
 
 struct SearchHighlightedText: View {

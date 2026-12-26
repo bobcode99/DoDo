@@ -45,6 +45,7 @@ struct MacEpisodeAIAnalysisView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .navigationTitle("AI Analysis")
         .navigationSubtitle(viewModel.title)
+        .focusedSceneValue(\.focusedEpisode, viewModel)
         .toolbar {
             EpisodeDetailToolbarItems(
                 viewModel: viewModel,

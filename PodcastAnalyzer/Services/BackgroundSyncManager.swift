@@ -22,11 +22,31 @@ extension Notification.Name {
   /// userInfo contains: "newEpisodeCount" (Int), "updatedPodcastTitles" ([String])
   static let podcastSyncCompleted = Notification.Name("podcastSyncCompleted")
 
-  /// Posted when a podcast is updated (from any source)
-  static let podcastDataChanged = Notification.Name("podcastDataChanged")
-
   /// Posted when an episode's completion state changes (played/unplayed)
   static let episodeCompletionChanged = Notification.Name("episodeCompletionChanged")
+
+  /// Posted when an episode is starred or unstarred
+  static let episodeStarChanged = Notification.Name("episodeStarChanged")
+}
+
+/// What a new episode needs to be downloaded, queued and announced.
+typealias NewEpisodeDetail = (
+  podcastTitle: String, episodeTitle: String, audioURL: String?, imageURL: String?, language: String,
+  summary: String?
+)
+
+extension ModelContext {
+  /// Keys of episodes with user data (downloaded, starred, played), so episodes
+  /// that aged off the RSS feed are preserved rather than dropped.
+  func episodeKeysWithUserData() -> Set<String> {
+    let allEpisodeModels = (try? fetch(FetchDescriptor<EpisodeDownloadModel>())) ?? []
+    return Set(
+      allEpisodeModels
+        .filter { $0.localAudioPath != nil || $0.isStarred || $0.isCompleted
+                  || $0.lastPlaybackPosition > 0 || $0.playCount > 0 }
+        .map { $0.id }
+    )
+  }
 }
 
 @MainActor
@@ -204,13 +224,16 @@ class BackgroundSyncManager {
     // setTaskCompleted is called exactly once after syncTask resolves.
     let syncTask = Task { await self.performSync(skippingPredicted: true) }
 
-    task.expirationHandler = { [weak self] in
-      self?.logger.warning("Background refresh expired — cancelling sync")
-      syncTask.cancel()
-    }
+    task.expirationHandler = Self.cancelling(syncTask)
 
     let success = await syncTask.value
     task.setTaskCompleted(success: success && !syncTask.isCancelled)
+  }
+
+  /// Built outside the main actor: BackgroundTasks picks the queue it expires
+  /// a task on, and a main-actor closure traps anywhere else.
+  private nonisolated static func cancelling(_ task: Task<Bool, Never>) -> @Sendable () -> Void {
+    { task.cancel() }
   }
 
   #else
@@ -234,9 +257,88 @@ class BackgroundSyncManager {
 
   // MARK: - Manual Sync (for foreground use)
 
-  func syncNow() async {
+  /// `notifies` is false when the user is looking at the shows being checked.
+  func syncNow(notifies: Bool = true) async {
     guard !isSyncing else { return }
-    _ = await performSync(skippingPredicted: false)
+    _ = await performSync(skippingPredicted: false, notifies: notifies)
+  }
+
+  // MARK: - One Show
+
+  /// Refreshes a single show the way a sync does, without the notification.
+  /// Returns the show as now stored, or nil when the feed hasn't changed.
+  @discardableResult
+  func refresh(_ podcast: PodcastInfoModel) async throws -> PodcastInfo? {
+    guard let context = podcast.modelContext else { throw SwiftDataError.missingModelContext }
+    let result: PodcastRssService.ConditionalFetchResult
+    do {
+      result = try await rssService.fetchPodcastConditional(
+        from: podcast.rssUrl, cacheHeader: Self.cacheHeader(for: podcast))
+    } catch {
+      podcast.recordFeedFailure(error)
+      context.saveOrLog()
+      throw error
+    }
+    podcast.recordFeedSuccess()
+    podcast.lastUpdated = Date()
+    guard case .updated(let feed, let header) = result else {
+      try context.save()
+      return nil
+    }
+    let stored = try store(
+      feed, cacheHeader: header, in: podcast, preservedKeys: context.episodeKeysWithUserData())
+    try context.save()
+    // A show that was only browsed downloads and queues nothing.
+    if podcast.isSubscribed {
+      await publishSyncResults(
+        totalNewEpisodes: stored.newCount, notifiableNewEpisodes: 0,
+        details: stored.details, podcasts: [podcast])
+    }
+    return stored.merged
+  }
+
+  /// A 304 would never deliver a category to a row saved before them.
+  private static func cacheHeader(for podcast: PodcastInfoModel) -> String? {
+    podcast.feedCategory == nil ? nil : podcast.httpCacheHeader
+  }
+
+  /// Folds a fetched feed into its show and queues its transcripts. The caller
+  /// saves, then hands `details` to `publishSyncResults`.
+  private func store(
+    _ feed: PodcastInfo, cacheHeader: String?, in podcast: PodcastInfoModel, preservedKeys: Set<String>
+  ) throws -> (merged: PodcastInfo, newCount: Int, details: [NewEpisodeDetail]) {
+    // Merge: RSS episodes + orphaned episodes the user has touched
+    // (downloaded/starred/played) so they don't vanish when a feed trims its backlog.
+    let (merged, newEpisodes) = try podcast.mergeFeed(feed, preservedKeys: preservedKeys)
+    // Save any new ETag/Last-Modified even if no new episodes
+    if let cacheHeader {
+      podcast.httpCacheHeader = cacheHeader
+    }
+    podcast.lastUpdated = Date()
+
+    // Update release schedule prediction from the latest episode pub dates
+    let (cadence, nextDate) = ReleaseScheduleGuesser.guess(pubDates: feed.episodes.compactMap(\.pubDate))
+    podcast.detectedCadence = cadence.rawValue
+    podcast.predictedNextReleaseDate = nextDate
+
+    guard !newEpisodes.isEmpty else { return (merged, 0, []) }
+    logger.info("Found \(newEpisodes.count) new episodes for \(feed.title)")
+
+    if podcast.isSubscribed && podcast.autoTranscribeNewEpisodes {
+      TranscriptManager.shared.autoTranscribeNewEpisodes(
+        newEpisodes, podcastTitle: feed.title, language: feed.language)
+    }
+    let details: [NewEpisodeDetail] = newEpisodes.prefix(3).map { episode in
+      (
+        podcastTitle: feed.title,
+        episodeTitle: episode.title,
+        audioURL: episode.audioURL,
+        imageURL: episode.imageURL ?? feed.imageURL,
+        language: feed.language,
+        summary: episode.podcastEpisodeDescription
+      )
+    }
+    return (merged, newEpisodes.count, details)
   }
 
   // MARK: - Core Sync Logic
@@ -245,7 +347,7 @@ class BackgroundSyncManager {
   /// hours. Only background refresh, with its few seconds of budget, wants
   /// that; a sync the user can see must fetch every show, or a bonus or early
   /// episode stays missing from the Library until the predicted date.
-  private func performSync(skippingPredicted: Bool) async -> Bool {
+  private func performSync(skippingPredicted: Bool, notifies: Bool = true) async -> Bool {
     guard let container = modelContainer else {
       logger.warning("ModelContainer not set, cannot sync")
       return false
@@ -271,14 +373,11 @@ class BackgroundSyncManager {
     do {
       let podcasts = try context.fetch(descriptor)
       logger.info("Found \(podcasts.count) subscribed podcasts to sync")
-
       syncProgressTotal = podcasts.count
 
-      let episodesWithUserData = Self.episodeKeysWithUserData(in: context)
-
-      var totalNewEpisodes = 0
-      var notifiableNewEpisodes = 0
-      var newEpisodeDetails: [(podcastTitle: String, episodeTitle: String, audioURL: String?, imageURL: String?, language: String, summary: String?)] = []
+      let episodesWithUserData = context.episodeKeysWithUserData()
+      var (totalNewEpisodes, notifiableNewEpisodes) = (0, 0)
+      var newEpisodeDetails: [NewEpisodeDetail] = []
 
       // Folds one finished feed into the totals and the progress count.
       func collect(_ result: (Int, PodcastInfo?, String?, Error?)) {
@@ -296,10 +395,11 @@ class BackgroundSyncManager {
       let maxConcurrent = 6
       await withTaskGroup(of: (Int, PodcastInfo?, String?, Error?).self) { group in
         for (index, podcast) in podcasts.enumerated() {
-          // Stop enqueuing new work if the task was cancelled (e.g. BGTask expiration)
+          // Stop enqueuing new work if the task was cancelled (e.g. BGTask
+          // expiration), but still collect the feeds that finished.
           guard !Task.isCancelled else {
             group.cancelAll()
-            return
+            break
           }
 
           // Once we've launched maxConcurrent tasks, wait for one to finish before adding more
@@ -308,8 +408,7 @@ class BackgroundSyncManager {
           }
 
           let rssUrl = podcast.rssUrl
-          // A 304 would never deliver a category to a row saved before them.
-          let cachedHeader = podcast.feedCategory == nil ? nil : podcast.httpCacheHeader
+          let cachedHeader = Self.cacheHeader(for: podcast)
 
           // Adaptive refresh: skip if we predict the feed won't update for at least 2 hours
           if skippingPredicted, let predicted = podcast.predictedNextReleaseDate,
@@ -330,25 +429,27 @@ class BackgroundSyncManager {
         }
       }
 
-      // Bail out cleanly if the background task was expired mid-sync
-      guard !Task.isCancelled else {
-        logger.info("Sync cancelled mid-flight (background time expired)")
-        return false
-      }
-
-      // Save changes
+      // Save what arrived even when an expired background task cancelled the
+      // rest, or a large library may never get through a run.
       try context.save()
 
-      // Update last sync date
-      lastSyncDate = Date()
-      UserDefaults.standard.set(lastSyncDate, forKey: Keys.lastSyncDate)
+      // A sync cut short has not checked every show, so it doesn't count as one.
+      let completed = !Task.isCancelled
+      if completed {
+        lastSyncDate = Date()
+        UserDefaults.standard.set(lastSyncDate, forKey: Keys.lastSyncDate)
+      }
 
-      await publishSyncResults(
-        totalNewEpisodes: totalNewEpisodes, notifiableNewEpisodes: notifiableNewEpisodes,
-        details: newEpisodeDetails, podcasts: podcasts)
+      // Its own task, so publishing doesn't inherit the cancellation.
+      let (newCount, details) = (totalNewEpisodes, newEpisodeDetails)
+      let shown = notifies ? notifiableNewEpisodes : 0
+      await Task {
+        await publishSyncResults(
+          totalNewEpisodes: newCount, notifiableNewEpisodes: shown, details: details, podcasts: podcasts)
+      }.value
 
-      logger.info("Sync completed. Found \(totalNewEpisodes) new episodes total.")
-      return true
+      logger.info("Sync finished (complete: \(completed)). Found \(totalNewEpisodes) new episodes.")
+      return completed
 
     } catch {
       lastSyncError = error.localizedDescription
@@ -375,24 +476,12 @@ class BackgroundSyncManager {
     }
   }
 
-  /// Keys of episodes with user data (downloaded, starred, played), so episodes
-  /// that aged off the RSS feed are preserved rather than dropped.
-  private static func episodeKeysWithUserData(in context: ModelContext) -> Set<String> {
-    let allEpisodeModels = (try? context.fetch(FetchDescriptor<EpisodeDownloadModel>())) ?? []
-    return Set(
-      allEpisodeModels
-        .filter { $0.localAudioPath != nil || $0.isStarred || $0.isCompleted
-                  || $0.lastPlaybackPosition > 0 || $0.playCount > 0 }
-        .map { $0.id }
-    )
-  }
-
   /// After a successful sync: hand new episodes to auto-download and auto-queue,
   /// notify the user, and tell the UI (always, so timestamps refresh).
   private func publishSyncResults(
     totalNewEpisodes: Int,
     notifiableNewEpisodes: Int,
-    details: [(podcastTitle: String, episodeTitle: String, audioURL: String?, imageURL: String?, language: String, summary: String?)],
+    details: [NewEpisodeDetail],
     podcasts: [PodcastInfoModel]
   ) async {
     // Delegate auto-download decisions to the serialized coordinator.
@@ -437,14 +526,16 @@ class BackgroundSyncManager {
     episodesWithUserData: Set<String>,
     totalNewEpisodes: inout Int,
     notifiableNewEpisodes: inout Int,
-    newEpisodeDetails: inout [(podcastTitle: String, episodeTitle: String, audioURL: String?, imageURL: String?, language: String, summary: String?)]
+    newEpisodeDetails: inout [NewEpisodeDetail]
   ) {
     let podcast = podcasts[result.index]
 
     if let error = result.error {
       logger.error("Failed to sync \(podcast.title): \(error.localizedDescription, privacy: .public)")
+      podcast.recordFeedFailure(error)
       return
     }
+    podcast.recordFeedSuccess()
 
     guard let updatedPodcast = result.podcast else {
       // nil podcast with no error = HTTP 304 Not Modified — feed unchanged
@@ -455,47 +546,14 @@ class BackgroundSyncManager {
     // merge even when no *new* episode appeared. Gating this on newEpisodes
     // used to drop metadata updates (descriptions, fixed audio URLs, artwork,
     // edited episodes) and left the release prediction stale.
-    // Merge: RSS episodes + orphaned episodes the user has touched
-    // (downloaded/starred/played) so they don't vanish when a feed trims its backlog.
-    let newEpisodes: [PodcastEpisodeInfo]
     do {
-      newEpisodes = try podcast.mergeFeed(updatedPodcast, preservedKeys: episodesWithUserData).newEpisodes
+      let stored = try store(
+        updatedPodcast, cacheHeader: result.cacheHeader, in: podcast, preservedKeys: episodesWithUserData)
+      totalNewEpisodes += stored.newCount
+      if podcast.notifyNewEpisodes { notifiableNewEpisodes += stored.newCount }
+      newEpisodeDetails += stored.details
     } catch {
       logger.error("Failed to store \(podcast.title): \(error.localizedDescription, privacy: .public)")
-      return
-    }
-    // Save any new ETag/Last-Modified even if no new episodes
-    if let newHeader = result.cacheHeader {
-      podcast.httpCacheHeader = newHeader
-    }
-    podcast.lastUpdated = Date()
-
-    // Update release schedule prediction from the latest episode pub dates
-    let pubDates = updatedPodcast.episodes.compactMap { $0.pubDate }
-    let (cadence, nextDate) = ReleaseScheduleGuesser.guess(pubDates: pubDates)
-    podcast.detectedCadence = cadence.rawValue
-    podcast.predictedNextReleaseDate = nextDate
-
-    if !newEpisodes.isEmpty {
-      totalNewEpisodes += newEpisodes.count
-      if podcast.notifyNewEpisodes { notifiableNewEpisodes += newEpisodes.count }
-      for episode in newEpisodes.prefix(3) {
-        newEpisodeDetails.append((
-          podcastTitle: updatedPodcast.title,
-          episodeTitle: episode.title,
-          audioURL: episode.audioURL,
-          imageURL: episode.imageURL ?? updatedPodcast.imageURL,
-          language: updatedPodcast.language,
-          summary: episode.podcastEpisodeDescription
-        ))
-      }
-
-      logger.info("Found \(newEpisodes.count) new episodes for \(updatedPodcast.title)")
-
-      if podcast.autoTranscribeNewEpisodes {
-        TranscriptManager.shared.autoTranscribeNewEpisodes(
-          newEpisodes, podcastTitle: updatedPodcast.title, language: updatedPodcast.language)
-      }
     }
   }
 
@@ -504,12 +562,17 @@ class BackgroundSyncManager {
   @ObservationIgnored
   private var foregroundSyncTask: Task<Void, Never>?
 
+  /// Launch asks for this twice, from the root view and from the scene turning
+  /// active. A second start leaves the running one alone: restarting it
+  /// cancelled the sync in flight and then waited four hours for the next.
   func startForegroundSync() {
-    guard isBackgroundSyncEnabled else { return }
+    let previous = foregroundSyncTask
+    guard isBackgroundSyncEnabled, modelContainer != nil, previous?.isCancelled ?? true else { return }
 
-    stopForegroundSync()
     foregroundSyncTask = Task { [weak self] in
-      guard let self else { return }
+      // A stopped sync is still winding down, and `syncNow` skips while it is.
+      await previous?.value
+      guard let self, !Task.isCancelled else { return }
 
       // Only sync immediately if data is stale (avoids redundant fetch every app-foreground)
       if let last = lastSyncDate {
@@ -536,7 +599,6 @@ class BackgroundSyncManager {
 
   func stopForegroundSync() {
     foregroundSyncTask?.cancel()
-    foregroundSyncTask = nil
   }
 }
 
@@ -577,7 +639,7 @@ extension BackgroundSyncManager {
   /// the candidates are still in hand and no staging is needed.
   @MainActor
   private func enqueueAutoAddEpisodes(
-    _ details: [(podcastTitle: String, episodeTitle: String, audioURL: String?, imageURL: String?, language: String, summary: String?)],
+    _ details: [NewEpisodeDetail],
     podcasts: [PodcastInfoModel]
   ) async {
     var settings: [String: AutoAddToQueueSetting] = [:]
@@ -604,7 +666,7 @@ extension BackgroundSyncManager {
         return
       }
 
-      let id = "\(detail.podcastTitle)\u{1F}\(detail.episodeTitle)"
+      let id = EpisodeKeyUtils.makeKey(podcastTitle: detail.podcastTitle, episodeTitle: detail.episodeTitle)
       guard !audioManager.queue.contains(where: { $0.id == id }),
         audioManager.currentEpisode?.id != id
       else { continue }
@@ -630,7 +692,7 @@ extension BackgroundSyncManager {
 
   private func sendNewEpisodesNotification(
     totalCount: Int,
-    details: [(podcastTitle: String, episodeTitle: String, audioURL: String?, imageURL: String?, language: String, summary: String?)]
+    details: [NewEpisodeDetail]
   ) async {
     let center = UNUserNotificationCenter.current()
 
@@ -650,7 +712,7 @@ extension BackgroundSyncManager {
       let content = UNMutableNotificationContent()
       // Podcast as the bold title, episode as the body — mirrors Apple Podcasts.
       content.title = detail.podcastTitle
-      content.subtitle = "New Episode"
+      content.subtitle = String.appLocalized("New Episode")
       // Episode title first, summary after: the collapsed banner truncates to
       // the title, the long-press expansion shows the whole thing. Cheaper than
       // a notification content extension for the same result.
@@ -688,8 +750,8 @@ extension BackgroundSyncManager {
     let remainder = totalCount - details.count
     if remainder > 0 {
       let content = UNMutableNotificationContent()
-      content.title = "\(remainder) More New Episodes"
-      content.body = "Open DoDo to see everything that just arrived."
+      content.title = String(format: String.appLocalized("%lld More New Episodes"), remainder)
+      content.body = String.appLocalized("Open DoDo to see everything that just arrived.")
       content.threadIdentifier = "newEpisodes"
       content.userInfo = ["type": "multipleEpisodes"]
       content.sound = .default

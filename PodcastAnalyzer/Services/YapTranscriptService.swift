@@ -19,11 +19,11 @@ enum YapError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidServerURL:
-            "The yap server URL is invalid. Check Settings > Transcript > Yap Server."
+            .appLocalizedNonisolated("The yap server URL is invalid. Check Settings > Transcript > Yap Server.")
         case .serverError(let message):
-            "Yap server error: \(message)"
+            String(format: .appLocalizedNonisolated("Yap server error: %@"), message)
         case .emptyTranscript:
-            "The yap server returned an empty transcript."
+            .appLocalizedNonisolated("The yap server returned an empty transcript.")
         }
     }
 }
@@ -114,10 +114,11 @@ actor YapTranscriptService {
         // host was never there.
         let (data, response) = try await AIProbe.session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw YapError.serverError("Non-HTTP response from /health")
+            throw YapError.serverError(await .appLocalized("Non-HTTP response from /health"))
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
-            throw YapError.serverError("HTTP \(httpResponse.statusCode) from /health")
+            throw YapError.serverError(String(
+                format: await .appLocalized("HTTP %lld from /health"), httpResponse.statusCode))
         }
         struct HealthResponse: Decodable { let status: String }
         return try JSONDecoder().decode(HealthResponse.self, from: data).status
@@ -131,13 +132,14 @@ actor YapTranscriptService {
         }
         let (data, response) = try await AIProbe.session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw YapError.serverError("Non-HTTP response from /backends")
+            throw YapError.serverError(await .appLocalized("Non-HTTP response from /backends"))
         }
         if httpResponse.statusCode == 401 {
-            throw YapError.serverError("Unauthorized — check API key")
+            throw YapError.serverError(await .appLocalized("Unauthorized — check API key"))
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
-            throw YapError.serverError("HTTP \(httpResponse.statusCode) from /backends")
+            throw YapError.serverError(String(
+                format: await .appLocalized("HTTP %lld from /backends"), httpResponse.statusCode))
         }
         struct BackendsResponse: Decodable {
             let backends: [String]
@@ -219,7 +221,7 @@ actor YapTranscriptService {
         let (data, response) = try await URLSession.shared.upload(for: request, fromFile: audioURL)
 
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw YapError.serverError("Non-HTTP response received")
+            throw YapError.serverError(await .appLocalized("Non-HTTP response received"))
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
             let body = String(data: data, encoding: .utf8) ?? "unknown"
@@ -277,7 +279,7 @@ actor YapTranscriptService {
         let (data, response) = try await URLSession.shared.data(for: request)
 
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw YapError.serverError("Non-HTTP response received")
+            throw YapError.serverError(await .appLocalized("Non-HTTP response received"))
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
             let bodyStr = String(data: data, encoding: .utf8) ?? "unknown"
@@ -316,7 +318,7 @@ actor YapTranscriptService {
         let (bytes, response) = try await session.bytes(for: request)
 
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw YapError.serverError("Non-HTTP response from SSE stream")
+            throw YapError.serverError(await .appLocalized("Non-HTTP response from SSE stream"))
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
             throw YapError.serverError("HTTP \(httpResponse.statusCode) from SSE stream")
@@ -360,9 +362,10 @@ actor YapTranscriptService {
                     logger.info("Yap job \(jobID) completed")
                     return srt
                 case "failed":
-                    throw YapError.serverError("Job failed: \(decoded.error ?? "unknown")")
+                    throw YapError.serverError(String(
+                        format: await .appLocalized("Job failed: %@"), decoded.error ?? "unknown"))
                 case "cancelled":
-                    throw YapError.serverError("Job was cancelled")
+                    throw YapError.serverError(await .appLocalized("Job was cancelled"))
                 default:
                     break
                 }
@@ -399,7 +402,7 @@ actor YapTranscriptService {
         defer { session.finishTasksAndInvalidate() }
         let (data, response) = try await session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse, (200..<300).contains(httpResponse.statusCode) else {
-            throw YapError.serverError("SSE stream ended without completion")
+            throw YapError.serverError(await .appLocalized("SSE stream ended without completion"))
         }
         let decoded = try JSONDecoder().decode(JobStatus.self, from: data)
         switch decoded.status {
@@ -409,11 +412,12 @@ actor YapTranscriptService {
             }
             return srt
         case "failed":
-            throw YapError.serverError("Job failed: \(decoded.error ?? "unknown")")
+            throw YapError.serverError(String(
+                        format: await .appLocalized("Job failed: %@"), decoded.error ?? "unknown"))
         case "cancelled":
-            throw YapError.serverError("Job was cancelled")
+            throw YapError.serverError(await .appLocalized("Job was cancelled"))
         default:
-            throw YapError.serverError("SSE stream ended without completion")
+            throw YapError.serverError(await .appLocalized("SSE stream ended without completion"))
         }
     }
 

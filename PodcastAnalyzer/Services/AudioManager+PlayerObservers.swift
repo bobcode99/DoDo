@@ -25,7 +25,8 @@ extension AudioManager {
           }
         }
 
-        guard self.isPlaying, !self.suppressTimeObserverUntilSeekLands else { return }
+        guard self.isPlaying, !self.suppressTimeObserverUntilSeekLands, self.seeksInFlight == 0
+        else { return }
 
         let skipOutro = self.currentOverrides.skipOutro
         if skipOutro > 0, self.duration > 0, newTime >= self.duration - skipOutro {
@@ -34,12 +35,14 @@ extension AudioManager {
           return
         }
 
+        let previousTime = self.currentTime
         if abs(newTime - self.currentTime) > 0.2 {
           self.currentTime = newTime
         }
         self.restampNowPlayingIfDrifted()
 
         self.updateCurrentCaption()
+        self.endSleepTimerIfChapterEnded(from: previousTime, to: newTime)
 
         let currentSecond = Int(newTime)
         let previousSecond = Int(newTime - 0.25)
@@ -116,7 +119,7 @@ extension AudioManager {
     handlePlaybackEnded()
   }
 
-  private func handlePlaybackFailure(error: Error?) {
+  func handlePlaybackFailure(error: Error?) {
     guard let episode = currentEpisode else { return }
     let nsError = error as NSError?
     logger.error(
@@ -124,6 +127,10 @@ extension AudioManager {
 
     isPlaying = false
     markNowPlayingPosition()
+    if currentTime > 0 {
+      savePlaybackState()
+      postPlaybackPositionUpdate(forceSync: true)
+    }
 
     if duration > 0, currentTime >= Self.nearEndMinimumPlayed,
       currentTime + Self.nearEndTolerance >= duration
@@ -138,46 +145,51 @@ extension AudioManager {
       feedRefreshRetryEpisodeId != episode.id
     {
       feedRefreshRetryEpisodeId = episode.id
-      Task { @MainActor in await retryAfterFeedRefresh(episode: episode) }
+      // Read now: the task starts later, after whatever the user does next.
+      let generation = playbackStateGeneration
+      Task { @MainActor in await retryAfterFeedRefresh(episode: episode, generation: generation) }
       return
     }
 
     surfacePlaybackFailure(episode: episode, error: error)
   }
 
-  private func retryAfterFeedRefresh(episode: PlaybackEpisode) async {
+  private func retryAfterFeedRefresh(episode: PlaybackEpisode, generation: UInt64) async {
     logger.info("Refreshing feed for \(episode.podcastTitle, privacy: .public) before retrying playback")
-    guard let rssUrl = PlaybackStateCoordinator.shared?.feedURL(forPodcastTitle: episode.podcastTitle),
-      let refreshed = try? await PodcastRssService().fetchPodcast(from: rssUrl),
-      let match = refreshed.episodes.first(where: { $0.title == episode.title }),
-      let freshURL = match.audioURL,
-      freshURL != episode.audioURL
-    else {
+    var freshURL: String?
+    if let rssUrl = PlaybackStateCoordinator.shared?.feedURL(forPodcastTitle: episode.podcastTitle),
+      let refreshed = try? await PodcastRssService().fetchPodcast(from: rssUrl)
+    {
+      freshURL = refreshed.episodes.first(where: { $0.title == episode.title })?.audioURL
+    }
+    // Another episode, a pause or a play while the feed loaded wins.
+    guard generation == playbackStateGeneration else { return }
+    guard let freshURL, freshURL != episode.audioURL else {
       logger.info("Feed refresh produced no new URL for \(episode.title, privacy: .public)")
       surfacePlaybackFailure(episode: episode, error: nil)
       return
     }
 
     logger.info("Retrying \(episode.title, privacy: .public) with refreshed enclosure URL")
-    let resumeAt = currentTime
-    currentEpisode = nil
-    play(episode: episode, audioURL: freshURL, startTime: resumeAt)
+    var retried = episode
+    retried.audioURL = freshURL
+    load(episode: retried, audioURL: freshURL, startTime: currentTime)
   }
 
   private func surfacePlaybackFailure(episode: PlaybackEpisode, error: Error?) {
-    let message: String
+    let format: String
     switch (error as NSError?)?.code {
     case NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost:
-      message = "Lost the connection while playing \"\(episode.title)\". Download it to listen offline."
+      format = .appLocalized("Lost the connection while playing \"%@\". Download it to listen offline.")
     case NSURLErrorFileDoesNotExist, NSURLErrorResourceUnavailable, NSURLErrorBadServerResponse:
-      message = "\"\(episode.title)\" is no longer available from this podcast's server."
+      format = .appLocalized("\"%@\" is no longer available from this podcast's server.")
     default:
-      message = "Couldn't play \"\(episode.title)\". The audio may be corrupt or unavailable."
+      format = .appLocalized("Couldn't play \"%@\". The audio may be corrupt or unavailable.")
     }
     NotificationCenter.default.post(
       name: .audioPlaybackUnavailable,
       object: nil,
-      userInfo: ["message": message, "episodeTitle": episode.title])
+      userInfo: ["message": String(format: format, episode.title), "episodeTitle": episode.title])
   }
 
   func handlePlaybackEnded() {
@@ -188,6 +200,8 @@ extension AudioManager {
     defer { releasePlaybackBackgroundTaskOncePlaying() }
     #endif
 
+    // Skip-outro ends the episode with audio still running.
+    player?.pause()
     isPlaying = false
 
     if duration > 0 {
@@ -199,11 +213,13 @@ extension AudioManager {
       removeFromAutoPlayCandidates(currentId)
     }
 
-    if sleepTimerOption == .endOfEpisode {
+    // The last chapter ends with the episode.
+    if sleepTimerOption == .endOfEpisode || sleepTimerOption == .endOfChapter {
       logger.info("Sleep timer: end of episode reached - stopping playback")
       sleepTimerOption = .off
       sleepTimerRemaining = 0
       currentTime = 0
+      player?.seek(to: .zero)
       markNowPlayingPosition()
       clearPlaybackState()
       return
@@ -217,31 +233,16 @@ extension AudioManager {
     }
 
     let autoPlayEnabled = UserDefaults.standard.bool(forKey: Keys.autoPlayNextEpisode)
-    let nextCandidate = Self.nextAutoPlayEpisode(
-      from: autoPlayCandidates, excluding: currentEpisode?.id,
-      isCompleted: { PlaybackStateCoordinator.isCompleted(podcastTitle: $0.podcastTitle, episodeTitle: $0.title) }
-    )
-    if autoPlayEnabled, let nextEpisode = nextCandidate {
-      let savedPosition = PlaybackStateCoordinator.savedPlaybackPosition(
-        podcastTitle: nextEpisode.podcastTitle,
-        episodeTitle: nextEpisode.title
-      )
-      logger.notice("Auto-playing next episode: \(nextEpisode.title, privacy: .public) at \(Int(savedPosition), privacy: .public)s")
+    if autoPlayEnabled, let nextEpisode = nextUnplayedCandidate {
+      logger.notice("Auto-playing next episode: \(nextEpisode.title, privacy: .public)")
       currentTime = 0
-      play(
-        episode: nextEpisode,
-        audioURL: nextEpisode.audioURL,
-        startTime: savedPosition,
-        imageURL: nextEpisode.imageURL,
-        useDefaultSpeed: savedPosition == 0
-      )
+      ensurePlaying(nextEpisode)
       return
     }
 
     suppressTimeObserverUntilSeekLands = true
     currentTime = 0
     markNowPlayingPosition()
-    player?.pause()
     player?.seek(
       to: .zero,
       toleranceBefore: .zero,
