@@ -201,4 +201,22 @@ struct FeedSubscriptionTests {
 
     #expect(try shows(context).isEmpty)
   }
+
+  @Test("A pass still waiting on a feed keeps its store")
+  func passKeepsItsStore() async throws {
+    let file = temporaryFeed()
+    defer { try? FileManager.default.removeItem(at: file) }
+    try writeFeed("Show", items: [("One", "https://example.com/1.mp3")], to: file)
+    let coordinator = SubscriptionSyncCoordinator()
+    var container: ModelContainer? = try makeContainer()
+    weak let store = container
+    container?.mainContext.insert(SubscribedPodcastModel(rssUrl: file.absoluteString, title: "Show"))
+    try coordinator.setModelContainer(#require(container))
+    container = nil
+
+    // SwiftData traps when a context is used after its container is gone.
+    try #require(store != nil)
+    await coordinator.resubscribeMissingPodcasts()
+    #expect(try store.map { try shows($0.mainContext).map(\.title) } == ["Show"])
+  }
 }

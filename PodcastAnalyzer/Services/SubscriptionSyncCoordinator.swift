@@ -19,7 +19,10 @@ final class SubscriptionSyncCoordinator {
 
   private let logger = Logger(subsystem: "com.podcast.analyzer", category: "SubscriptionSync")
   private let rssService = PodcastRssService()
-  private var context: ModelContext?
+  /// The container, not just its context: a pass can wait on a feed, and
+  /// SwiftData traps when a context is used after its container is gone.
+  private var container: ModelContainer?
+  private var context: ModelContext? { container?.mainContext }
   private var remoteChangeObserver: NSObjectProtocol?
   private var syncCompletedObserver: NSObjectProtocol?
 
@@ -38,8 +41,8 @@ final class SubscriptionSyncCoordinator {
   init() {}
 
   func setModelContainer(_ container: ModelContainer) {
-    guard context == nil else { return }
-    context = container.mainContext
+    guard self.container == nil else { return }
+    self.container = container
     observeRemoteChanges()
     observeFeedRefreshes()
     backfillExistingSubscriptions()
