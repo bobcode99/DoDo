@@ -91,12 +91,7 @@ struct LibraryView: View {
         onSelectJob: { pendingTranscriptEpisode = $0 }
       )
     }
-    .navigationDestination(for: TranscriptJobRoute.self) { route in
-      TranscriptJobEpisodeBridgeView(route: route)
-    }
-    .navigationDestination(for: LibrarySubpageRoute.self) { route in
-      LibrarySubpage(route: route, viewModel: viewModel)
-    }
+    .modifier(LibraryDestinations(viewModel: viewModel))
     .refreshable {
       await viewModel.refreshAllPodcasts()
     }
@@ -275,6 +270,23 @@ struct LibraryView: View {
     return latest
   }
 
+}
+
+/// The pages Library pushes. Apart from the body, which updates several times
+/// while the tab first loads: registering these each time made SwiftUI warn
+/// that NavigationRequestObserver updated more than once a frame.
+private struct LibraryDestinations: ViewModifier {
+  let viewModel: LibraryViewModel
+
+  func body(content: Content) -> some View {
+    content
+      .navigationDestination(for: TranscriptJobRoute.self) { route in
+        TranscriptJobEpisodeBridgeView(route: route)
+      }
+      .navigationDestination(for: LibrarySubpageRoute.self) { route in
+        LibrarySubpage(route: route, viewModel: viewModel)
+      }
+  }
 }
 
 /// How the Library's show grid is ordered.
