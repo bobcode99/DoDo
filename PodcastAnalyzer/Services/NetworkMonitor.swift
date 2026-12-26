@@ -44,7 +44,7 @@ final class NetworkMonitor {
       Task { @MainActor [weak self] in
         guard let self else { return }
         let wasEligible = self.isOnWiFiOrEthernet
-        let wasConnected = self.isConnected && self.hasReceivedFirstUpdate
+        let wasOffline = self.hasReceivedFirstUpdate && !self.isConnected
         self.isOnWiFiOrEthernet = wifi || ethernet
         self.isConnected = connected
         self.isCellular = cellular && !wifi && !ethernet
@@ -58,8 +58,9 @@ final class NetworkMonitor {
         }
         // Connectivity restored (offline → online, any interface). Let discovery
         // surfaces refresh stale cached content. Distinct from the Wi-Fi-only
-        // signal above so browsing refreshes over cellular too.
-        if !wasConnected && connected {
+        // signal above so browsing refreshes over cellular too. The first
+        // report after launch is not a reconnect.
+        if wasOffline && connected {
           NotificationCenter.default.post(name: .networkDidReconnect, object: nil)
         }
       }

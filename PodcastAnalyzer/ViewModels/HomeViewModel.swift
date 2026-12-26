@@ -75,7 +75,10 @@ final class HomeViewModel {
   var isLoadingTrendingEpisodes = false
 
   // Region selection - synced with Settings
-  var selectedRegion: String = "us" {
+  // DiscoveryRegions resolves the start value: a stored region that has since
+  // been unticked falls back to the first one still enabled, so Home never
+  // opens on a region the user removed.
+  var selectedRegion: String = DiscoveryRegions.shared.selected {
     didSet {
       if oldValue != selectedRegion {
         // Persist through DiscoveryRegions rather than writing the key here:
@@ -179,11 +182,6 @@ final class HomeViewModel {
   }
 
   init() {
-    // DiscoveryRegions resolves this: a stored region that has since been
-    // unticked falls back to the first one still enabled, so Home never opens
-    // on a region the user removed.
-    selectedRegion = DiscoveryRegions.shared.selected
-
     // Restore from static cache if available for current region
     if !Self.cachedTopPodcasts.isEmpty && Self.cachedRegion == selectedRegion {
       topPodcasts = Self.cachedTopPodcasts
