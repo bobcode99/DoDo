@@ -562,12 +562,17 @@ class BackgroundSyncManager {
   @ObservationIgnored
   private var foregroundSyncTask: Task<Void, Never>?
 
+  /// Launch asks for this twice, from the root view and from the scene turning
+  /// active. A second start leaves the running one alone: restarting it
+  /// cancelled the sync in flight and then waited four hours for the next.
   func startForegroundSync() {
-    guard isBackgroundSyncEnabled else { return }
+    let previous = foregroundSyncTask
+    guard isBackgroundSyncEnabled, modelContainer != nil, previous?.isCancelled ?? true else { return }
 
-    stopForegroundSync()
     foregroundSyncTask = Task { [weak self] in
-      guard let self else { return }
+      // A stopped sync is still winding down, and `syncNow` skips while it is.
+      await previous?.value
+      guard let self, !Task.isCancelled else { return }
 
       // Only sync immediately if data is stale (avoids redundant fetch every app-foreground)
       if let last = lastSyncDate {
@@ -594,7 +599,6 @@ class BackgroundSyncManager {
 
   func stopForegroundSync() {
     foregroundSyncTask?.cancel()
-    foregroundSyncTask = nil
   }
 }
 
