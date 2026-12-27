@@ -27,6 +27,15 @@ struct AnalysisResponseParsingTests {
         #expect(parsed.isEmpty == false)
     }
 
+    @Test("a null in a list, or a section of the wrong shape, costs only itself")
+    func badSection() throws {
+        let raw = #"{"overview":"An episode.","controversialPoints":[null,"point"],"people":"Ann","qaHighlights":[{"question":"Q"}]}"#
+        let parsed = try #require(decode(raw))
+        #expect(parsed.overview == "An episode.")
+        #expect(parsed.controversialPoints == ["point"])
+        #expect(parsed.people.isEmpty && parsed.qaHighlights == nil)
+    }
+
     @Test("prose wrapped around the object still decodes")
     func proseWrapped() throws {
         let raw = """

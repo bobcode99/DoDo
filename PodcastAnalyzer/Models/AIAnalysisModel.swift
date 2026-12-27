@@ -249,31 +249,36 @@ nonisolated struct ParsedEpisodeAnalysisResponse: Codable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        // Small models put a null in a list now and then. One bad item, or one
+        // section of the wrong shape, must not cost the rest of the analysis.
+        func list(_ key: CodingKeys) -> [String]? {
+            (try? container.decodeIfPresent([String?].self, forKey: key))?.compactMap(\.self)
+        }
         // Every key is optional: a model that omits one section should still
         // yield the sections it did produce. `isEmpty` is the emptiness check,
         // so a wholly blank object is rejected by the caller instead of here.
         overview = try container.decodeIfPresent(String.self, forKey: .overview) ?? ""
         mainTopics = (try? container.decodeIfPresent([TopicDetail].self, forKey: .mainTopics)) ?? []
-        keyTakeaways = try container.decodeIfPresent([String].self, forKey: .keyTakeaways) ?? []
-        keyInsights = try container.decodeIfPresent([String].self, forKey: .keyInsights) ?? []
+        keyTakeaways = list(.keyTakeaways) ?? []
+        keyInsights = list(.keyInsights) ?? []
         targetAudience = try container.decodeIfPresent(String.self, forKey: .targetAudience) ?? ""
         engagementLevel = try container.decodeIfPresent(String.self, forKey: .engagementLevel) ?? ""
-        people = try container.decodeIfPresent([String].self, forKey: .people) ?? []
-        organizations = try container.decodeIfPresent([String].self, forKey: .organizations) ?? []
-        products = try container.decodeIfPresent([String].self, forKey: .products) ?? []
-        locations = try container.decodeIfPresent([String].self, forKey: .locations) ?? []
-        resources = try container.decodeIfPresent([String].self, forKey: .resources) ?? []
-        highlights = try container.decodeIfPresent([String].self, forKey: .highlights) ?? []
-        if let items = try container.decodeIfPresent([String].self, forKey: .actionItems) {
+        people = list(.people) ?? []
+        organizations = list(.organizations) ?? []
+        products = list(.products) ?? []
+        locations = list(.locations) ?? []
+        resources = list(.resources) ?? []
+        highlights = list(.highlights) ?? []
+        if let items = list(.actionItems) {
             actionItems = items
-        } else if let advice = try container.decodeIfPresent([String].self, forKey: .actionableAdvice) {
+        } else if let advice = list(.actionableAdvice) {
             actionItems = advice
         } else {
             actionItems = []
         }
-        controversialPoints = try container.decodeIfPresent([String].self, forKey: .controversialPoints)
-        entertainingMoments = try container.decodeIfPresent([String].self, forKey: .entertainingMoments)
-        qaHighlights = try container.decodeIfPresent([QAHighlight].self, forKey: .qaHighlights)
+        controversialPoints = list(.controversialPoints)
+        entertainingMoments = list(.entertainingMoments)
+        qaHighlights = try? container.decodeIfPresent([QAHighlight].self, forKey: .qaHighlights)
         conclusion = try container.decodeIfPresent(String.self, forKey: .conclusion) ?? ""
 
         if let quotes = try? container.decode([TimestampedQuote].self, forKey: .notableQuotes) {
