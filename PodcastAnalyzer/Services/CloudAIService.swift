@@ -321,7 +321,7 @@ final class CloudAIService {
 
     /// Replace `parsedAnalysis.notableQuotes` with timestamp-enriched copies
     /// produced by `QuotesFinder`, leaving the rest of the result untouched.
-    private static func enrichQuotes(
+    static func enrichQuotes(
         in result: CloudAnalysisResult,
         segments: [QuotesFinder.Segment]
     ) -> CloudAnalysisResult {
@@ -359,7 +359,8 @@ final class CloudAIService {
             provider: result.provider,
             model: result.model,
             timestamp: result.timestamp,
-            jsonParseWarning: result.jsonParseWarning
+            jsonParseWarning: result.jsonParseWarning,
+            viaServer: result.viaServer
         )
     }
 
@@ -735,6 +736,9 @@ struct CloudAnalysisResult {
     let timestamp: Date
     /// Warning message when JSON parsing fails (e.g., when using Shortcuts)
     let jsonParseWarning: String?
+    /// Made by the user's DoDo Server, whose provider the app doesn't know:
+    /// `provider` means nothing then.
+    let viaServer: Bool
 
     init(
         type: CloudAnalysisType,
@@ -743,8 +747,10 @@ struct CloudAnalysisResult {
         provider: CloudAIProvider,
         model: String,
         timestamp: Date,
-        jsonParseWarning: String? = nil
+        jsonParseWarning: String? = nil,
+        viaServer: Bool = false
     ) {
+        self.viaServer = viaServer
         self.type = type
         self.content = content
         self.parsedAnalysis = parsedAnalysis

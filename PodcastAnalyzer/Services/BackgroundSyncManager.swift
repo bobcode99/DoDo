@@ -222,7 +222,11 @@ class BackgroundSyncManager {
 
     // Wrap sync in a child Task so the expiration handler can cooperatively cancel it.
     // setTaskCompleted is called exactly once after syncTask resolves.
-    let syncTask = Task { await self.performSync(skippingPredicted: true) }
+    let syncTask = Task {
+      let success = await self.performSync(skippingPredicted: true)
+      await DodoServer.shared.sync()
+      return success
+    }
 
     task.expirationHandler = Self.cancelling(syncTask)
 
@@ -261,6 +265,7 @@ class BackgroundSyncManager {
   func syncNow(notifies: Bool = true) async {
     guard !isSyncing else { return }
     _ = await performSync(skippingPredicted: false, notifies: notifies)
+    await DodoServer.shared.sync()
   }
 
   // MARK: - One Show

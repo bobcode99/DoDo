@@ -7,19 +7,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Used only when you configure a local Whisper or Ollama server in Settings. The app does not connect to anything on your network unless you opt in."
+            "value" : "Used only when you set up a DoDo Server, Whisper or Ollama server on your network in Settings. The app does not connect to anything on your network unless you opt in."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅当你在“设置”中配置本地 Whisper 或 Ollama 服务器时使用。除非你主动启用，App 不会连接你网络上的任何设备。"
+            "value" : "仅当你在“设置”中设置了网络上的 DoDo Server、Whisper 或 Ollama 服务器时使用。除非你主动启用，App 不会连接你网络上的任何设备。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "只有在你於「設定」中設定本機 Whisper 或 Ollama 伺服器時才會使用。除非你主動啟用，App 不會連線到你網路上的任何裝置。"
+            "value" : "只有在你於「設定」中設定網路上的 DoDo Server、Whisper 或 Ollama 伺服器時才會使用。除非你主動啟用，App 不會連線到你網路上的任何裝置。"
           }
         }
       }

@@ -132,6 +132,11 @@ extension PodcastInfoModel {
       .max { $0.feedOrder < $1.feedOrder }?.info
   }
 
+  func episode(guid: String) -> PodcastEpisodeInfo? {
+    let podcastID = id
+    return rows(FetchDescriptor(predicate: #Predicate { $0.podcastID == podcastID && $0.guid == guid })).first?.info
+  }
+
   /// The episodes with these titles, in feed order.
   func episodes(titled titles: Set<String>) -> [PodcastEpisodeInfo] {
     let podcastID = id

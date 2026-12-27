@@ -48,7 +48,13 @@ struct AnalysisResultCardView: View {
 
       // Metadata
       HStack {
-        ProviderIconLabel(provider: result.provider, iconSize: 13)
+        Group {
+          if result.viaServer {
+            Label("DoDo Server", systemImage: "server.rack")
+          } else {
+            ProviderIconLabel(provider: result.provider, iconSize: 13)
+          }
+        }
           .font(.caption)
           .foregroundStyle(.secondary)
 

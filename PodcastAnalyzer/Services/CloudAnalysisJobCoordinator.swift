@@ -262,7 +262,7 @@ final class CloudAnalysisJobCoordinator {
                 // decode it is the only thing left to show, and previously it
                 // was dropped here — the run looked successful but empty.
                 model.rawResponse = result.content
-                model.provider = result.provider.rawValue
+                model.provider = result.viaServer ? DodoServer.providerName : result.provider.rawValue
                 model.model = result.model
                 model.generatedAt = result.timestamp
             }

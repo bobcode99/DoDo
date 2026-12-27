@@ -501,6 +501,7 @@ class TranscriptManager {
   /// Call sites should treat nil as "don't auto-enqueue right now" — *not* as
   /// an error worth surfacing.
   func engineForAutoEnqueue(podcastTitle: String) -> TranscriptEngine? {
+    if DodoServer.shared.isWorking, followsShow(podcastTitle) { return nil }
     guard !ProcessInfo.processInfo.isLowPowerModeEnabled else { return nil }
     switch resolveAutoTranscribeEngine() {
     case .yap:

@@ -66,6 +66,9 @@ struct PodcastSettingsView: View {
             }
           }
           Toggle("Auto-transcribe new episodes", isOn: autoTranscribe)
+          if DodoServer.shared.isPaired, podcast.autoTranscribeNewEpisodes {
+            Toggle("Auto-analyze new episodes", isOn: autoAnalyze)
+          }
         } header: {
           Text("New episodes")
         }
@@ -133,6 +136,14 @@ struct PodcastSettingsView: View {
         podcast.autoTranscribeNewEpisodes = $0
         if $0 { offerBackfill = true }
       }
+    )
+  }
+
+  /// Done by the user's DoDo Server, so it is offered only with one.
+  private var autoAnalyze: Binding<Bool> {
+    Binding(
+      get: { DodoServer.shared.analyzes(feedURL: podcast.rssUrl) },
+      set: { DodoServer.shared.setAnalyzes($0, feedURL: podcast.rssUrl) }
     )
   }
 

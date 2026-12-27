@@ -90,6 +90,17 @@ struct SettingsView: View {
             value: Text(verbatim: SubtitleSettingsManager.shared.targetLanguage.displayName)
           )
         }
+
+        #if os(iOS)
+        NavigationLink(value: SettingsRoute.dodoServer) {
+          SettingsRowLabel(
+            title: "DoDo Server",
+            systemImage: "server.rack",
+            tint: .mint,
+            value: DodoServer.shared.isPaired ? Text("On") : Text("Off")
+          )
+        }
+        #endif
       }
 
       // The library itself.
@@ -155,6 +166,7 @@ extension SettingsView {
     case .transcriptContext: TranscriptContextManagementView()
     #if os(iOS)
     case .appleWatch: AppleWatchSettingsView()
+    case .dodoServer: DodoServerSettingsView()
     #endif
     #if DEBUG
     case .shortcutsDebug: ShortcutsDebugView()

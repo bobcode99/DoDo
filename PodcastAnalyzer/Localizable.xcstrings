@@ -168,6 +168,38 @@
         }
       }
     },
+    "%lld of %lld analyses today" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天已分析 %1$lld/%2$lld 集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天已分析 %1$lld／%2$lld 集"
+          }
+        }
+      }
+    },
+    "A computer at home can transcribe and analyze new episodes before you open DoDo. It gets the feed addresses of the shows you auto-transcribe and your analysis instructions. Scan the code on its page with the Camera app, or type it here." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让家里的电脑在你打开 DoDo 之前，先把新单集的逐字稿和分析做好。它会收到你开启自动逐字稿的节目的 RSS 网址，以及你的分析指示。用“相机”扫描服务器网页上的二维码，或在这里输入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讓家裡的電腦在你打開 DoDo 之前，先把新單集的逐字稿和分析做好。它會收到你開啟自動逐字稿的節目的 RSS 網址，以及你的分析指示。用「相機」掃描伺服器網頁上的 QR Code，或在這裡輸入。"
+          }
+        }
+      }
+    },
     "A different show with the same name is already in your library." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -231,6 +263,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "存取遭拒。你的 API 金鑰可能沒有使用此模型的權限。"
+          }
+        }
+      }
+    },
+    "Address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位址"
           }
         }
       }
@@ -299,6 +347,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一律以%@回覆"
+          }
+        }
+      }
+    },
+    "Analyses per Day" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天分析集数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天分析集數"
           }
         }
       }
@@ -439,6 +503,22 @@
         }
       }
     },
+    "Auto-analyze new episodes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动分析新单集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動分析新單集"
+          }
+        }
+      }
+    },
     "Backs up subscriptions, playback history, Up Next, AI analyses, and settings as a single JSON file. Restoring adds to what is already here: nothing is deleted, and settings take the values in the backup. Local audio, captions, and credentials are not included." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -519,6 +599,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法連線到伺服器。請檢查網路連線後再試一次。"
+          }
+        }
+      }
+    },
+    "Can't reach the server. DoDo keeps trying." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连不到服务器，DoDo 会继续尝试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連不到伺服器，DoDo 會繼續嘗試。"
           }
         }
       }
@@ -705,6 +801,54 @@
         }
       }
     },
+    "Code" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配对码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配對碼"
+          }
+        }
+      }
+    },
+    "Connect" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連接"
+          }
+        }
+      }
+    },
+    "Connected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已連接"
+          }
+        }
+      }
+    },
     "Connecting to %@..." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -718,6 +862,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在連接 %@⋯"
+          }
+        }
+      }
+    },
+    "Connecting…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接中…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連接中…"
           }
         }
       }
@@ -835,6 +995,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「偵測音樂」會保留音樂中的內容並標記 ♪。「分割長音訊」會以並行方式產生逐字稿（在 Apple Speech 上更快）；關閉後改為單次處理。「名稱與術語」會加入各個 Podcast 的用詞，以提高準確度。「自動產生逐字稿」決定哪些單集會自動產生逐字稿。"
+          }
+        }
+      }
+    },
+    "DoDo Server" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DoDo Server"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DoDo Server"
           }
         }
       }
@@ -2077,6 +2253,22 @@
         }
       }
     },
+    "Nothing left to do" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部处理完了"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部處理完了"
+          }
+        }
+      }
+    },
     "Nothing Playing" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2279,6 +2471,22 @@
         }
       }
     },
+    "Problems" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "问题"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "問題"
+          }
+        }
+      }
+    },
     "Quit DoDo" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2360,6 +2568,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "透過區域網路上的 yap HTTP 伺服器，以 Apple Speech 產生逐字稿。不需下載模型。"
+          }
+        }
+      }
+    },
+    "Remove Server" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除服务器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除伺服器"
+          }
+        }
+      }
+    },
+    "Remove Server?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除服务器？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除伺服器？"
           }
         }
       }
@@ -2907,6 +3147,22 @@
         }
       }
     },
+    "That address isn't valid." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个地址无效。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個位址無效。"
+          }
+        }
+      }
+    },
     "That doesn't look like JSON. Paste the model's reply — it should contain a { … } object." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2958,6 +3214,158 @@
         }
       }
     },
+    "The AI account has no balance." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 账号没有余额了。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 帳號沒有餘額了。"
+          }
+        }
+      }
+    },
+    "The AI asked to slow down." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 要求放慢速度。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 要求放慢速度。"
+          }
+        }
+      }
+    },
+    "The AI can't be reached." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连不到 AI。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連不到 AI。"
+          }
+        }
+      }
+    },
+    "The AI doesn't know the model or address in the settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 不认得设置里的模型或地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 不認得設定裡的模型或位址。"
+          }
+        }
+      }
+    },
+    "The AI read only the end of the transcript. Give the model a larger context." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 只读到逐字稿的最后一段，请把模型的 context 调大。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 只讀到逐字稿的最後一段，請把模型的 context 調大。"
+          }
+        }
+      }
+    },
+    "The AI refused DODO_AI_KEY." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 不接受 DODO_AI_KEY。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 不接受 DODO_AI_KEY。"
+          }
+        }
+      }
+    },
+    "The AI's reply was cut off." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 的回复被截断了。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 的回覆被截斷了。"
+          }
+        }
+      }
+    },
+    "The AI's reply was empty." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 的回复是空的。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 的回覆是空的。"
+          }
+        }
+      }
+    },
+    "The code is wrong. Check it on the server's page." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配对码不对，请看服务器网页上的配对码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配對碼不對，請看伺服器網頁上的配對碼。"
+          }
+        }
+      }
+    },
     "The download was empty or incomplete. The episode may no longer be available." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2971,6 +3379,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下載的檔案是空的或不完整。此單集可能已無法取得。"
+          }
+        }
+      }
+    },
+    "The feed can't be reached." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连不到节目的 RSS。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連不到節目的 RSS。"
           }
         }
       }
@@ -3005,6 +3430,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "JSON 不符合預期的格式：\n{ \"podcasts\": [ { \"title\": \"…\", \"terms\": [\"…\"] } ] }"
+          }
+        }
+      }
+    },
+    "The Keychain couldn't save the server's token." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法把服务器的令牌存进“钥匙串”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法把伺服器的權杖存進「鑰匙圈」。"
           }
         }
       }
@@ -3127,6 +3568,22 @@
         }
       }
     },
+    "The server answered HTTP %lld." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器返回 HTTP %lld。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器回應 HTTP %lld。"
+          }
+        }
+      }
+    },
     "The server answered with HTTP %lld." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3140,6 +3597,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "伺服器回應 HTTP %lld。"
+          }
+        }
+      }
+    },
+    "The server is paired with another phone. Remove it there first." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器已和另一部手机配对，请先在那部手机上移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器已和另一支手機配對，請先在那支手機上移除。"
           }
         }
       }
@@ -3160,6 +3633,22 @@
         }
       }
     },
+    "The server no longer knows this phone. Remove it and connect again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器已经不认得这部手机。请移除后重新连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器已經不認得這支手機。請移除後重新連接。"
+          }
+        }
+      }
+    },
     "The server returned a web page instead of audio. The episode may have moved or been removed." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3173,6 +3662,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "伺服器傳回的是網頁而非音訊。此單集可能已移動或移除。"
+          }
+        }
+      }
+    },
+    "The server takes the shows you auto-transcribe. Turn analysis off for a show in its settings." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器会处理你开启自动逐字稿的节目。不想分析某个节目，可以在该节目的设置里关闭。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器會處理你開啟自動逐字稿的節目。不想分析某個節目，可以在該節目的設定裡關閉。"
+          }
+        }
+      }
+    },
+    "The transcript came back empty." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生成的逐字稿是空的。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "產生的逐字稿是空的。"
+          }
+        }
+      }
+    },
+    "The transcription engine can't be reached." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连不到转录引擎。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連不到轉錄引擎。"
           }
         }
       }
@@ -3224,6 +3763,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "yap 伺服器網址無效。請檢查「設定 > 逐字稿 > Yap Server」。"
+          }
+        }
+      }
+    },
+    "There is no DoDo Server at that address." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个地址上没有 DoDo Server。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個位址上沒有 DoDo Server。"
           }
         }
       }
@@ -3392,6 +3947,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "逐字稿沒有任何內容。音訊可能沒有聲音，或格式不受支援。"
+          }
+        }
+      }
+    },
+    "Transcripts and analyses you already have stay." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有的逐字稿和分析会保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已經有的逐字稿和分析會保留。"
+          }
+        }
+      }
+    },
+    "Transcripts only: no AI is set up on the server." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只生成逐字稿：服务器还没设置 AI。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只產生逐字稿：伺服器還沒設定 AI。"
           }
         }
       }

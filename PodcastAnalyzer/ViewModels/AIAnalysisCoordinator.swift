@@ -386,7 +386,8 @@ final class AIAnalysisCoordinator {
         parsedAnalysis: parsed,
         provider: CloudAIProvider(rawValue: model.provider ?? "") ?? .openai,
         model: model.model ?? "",
-        timestamp: model.generatedAt ?? model.updatedAt
+        timestamp: model.generatedAt ?? model.updatedAt,
+        viaServer: model.provider == DodoServer.providerName
       )
     } else if let raw = model.rawResponse, !raw.isEmpty {
       // Undecodable reply: show it verbatim with a warning rather than an
@@ -399,7 +400,8 @@ final class AIAnalysisCoordinator {
         provider: CloudAIProvider(rawValue: model.provider ?? "") ?? .openai,
         model: model.model ?? "",
         timestamp: model.generatedAt ?? model.updatedAt,
-        jsonParseWarning: CloudAIService.unstructuredResponseWarning
+        jsonParseWarning: CloudAIService.unstructuredResponseWarning,
+        viaServer: model.provider == DodoServer.providerName
       )
     }
     cloudAnalysisCache.questionAnswers = model.qaHistory

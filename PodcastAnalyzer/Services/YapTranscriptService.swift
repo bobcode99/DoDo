@@ -186,7 +186,7 @@ actor YapTranscriptService {
     ) async throws -> String {
         let maxLen = maxLength(for: locale)
         var components = URLComponents(url: baseURL.appending(path: "transcriptions"), resolvingAgainstBaseURL: false)!
-        let resolvedLocale = locale.map { normalizeLocale($0) }
+        let resolvedLocale = locale.map { Self.normalizeLocale($0) }
         var queryItems: [URLQueryItem] = [
             URLQueryItem(name: "format", value: "srt"),
             URLQueryItem(name: "max_length", value: "\(maxLen)")
@@ -247,7 +247,7 @@ actor YapTranscriptService {
             logger.info("[YapServer] stripped timestamp param from remote audio URL")
         }
 
-        let resolvedLocale = locale.map { normalizeLocale($0) }
+        let resolvedLocale = locale.map { Self.normalizeLocale($0) }
         var body: [String: Any] = [
             "url": submittedURL,
             "format": "srt",
@@ -433,7 +433,7 @@ actor YapTranscriptService {
     /// - Script subtags:       "zh-Hant" → "zh-TW",  "zh-Hans" → "zh-CN"
     /// - Foundation format:    "zh_TW"   → "zh-TW"
     /// - Already correct:      "zh-TW"   → "zh-TW"
-    private func normalizeLocale(_ raw: String) -> String {
+    nonisolated static func normalizeLocale(_ raw: String) -> String {
         // Normalise separators and case for matching
         let lower = raw.lowercased().replacingOccurrences(of: "_", with: "-")
 

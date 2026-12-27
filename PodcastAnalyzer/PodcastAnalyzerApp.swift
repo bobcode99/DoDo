@@ -177,6 +177,7 @@ struct PodcastAnalyzerApp: App {
     PlaybackProgressSyncCoordinator.shared.setModelContainer(sharedModelContainer)
     SubscriptionSyncCoordinator.shared.setModelContainer(sharedModelContainer)
     TranscriptStore.shared.setModelContainer(sharedModelContainer)
+    DodoServer.shared.setModelContainer(sharedModelContainer)
     AppIntentsModelStore.container = sharedModelContainer
     // Same reason, for playback: the widget's play button cold-launches the
     // app in the background with no scene. Without this coordinator the
@@ -216,6 +217,11 @@ struct PodcastAnalyzerApp: App {
   /// Without it the app came forward and silently did nothing.
   @State private var sharedLinkError: String?
 
+  #if os(iOS)
+  /// A scanned DoDo Server; opens its settings, filled in.
+  @State private var pairingOffer: DodoServer.Offer?
+  #endif
+
   var body: some Scene {
     WindowGroup(id: Self.mainWindowID) {
       ContentView()
@@ -229,6 +235,11 @@ struct PodcastAnalyzerApp: App {
         } message: { message in
           Text(message)
         }
+        #if os(iOS)
+        .sheet(item: $pairingOffer) { offer in
+          NavigationStack { DodoServerSettingsView(offer: offer) }
+        }
+        #endif
         // After the alerts, so their titles follow the in-app language too.
         .environment(\.locale, languageManager.locale)
         .task {
@@ -334,6 +345,7 @@ struct PodcastAnalyzerApp: App {
         // Force widget to re-read latest playback data every time app becomes active
         WidgetCenter.shared.reloadAllTimelines()
         TranscriptManager.shared.resumeRunningInBackground()
+        Task { await DodoServer.shared.sync() }
         // Start foreground sync
         if BackgroundSyncManager.shared.isBackgroundSyncEnabled {
           BackgroundSyncManager.shared.startForegroundSync()
@@ -346,6 +358,7 @@ struct PodcastAnalyzerApp: App {
         Task { await SpotlightIndexer.reindexAll() }
         #if os(iOS)
         PhoneWatchSession.shared.refreshLibrary()
+        DodoServer.shared.syncBeforeSuspension()
         #endif
         // App going to background - stop foreground timer, schedule background task
         BackgroundSyncManager.shared.stopForegroundSync()
@@ -445,6 +458,11 @@ struct PodcastAnalyzerApp: App {
               imageURL: params["image"] ?? ""
             )
           }
+        case "pair-server":
+          // The QR code on a DoDo Server's page: podcastanalyzer://pair-server?url=<address>&code=<code>
+          #if os(iOS)
+          pairingOffer = DodoServer.Offer(url)
+          #endif
         case "open-shared-link":
           // "Open in DoDo" share extension: podcastanalyzer://open-shared-link?url=<shared link>
           if let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
