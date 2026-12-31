@@ -1,34 +1,34 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "Analyze podcast with ${applicationName}": {
+    "Clear my ${applicationName} queue": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用 ${applicationName} 分析播客"
+            "value": "清空 ${applicationName} 队列"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "用 ${applicationName} 分析 Podcast"
+            "value": "清空 ${applicationName} 佇列"
           }
         }
       }
     },
-    "Analyze transcript in ${applicationName}": {
+    "Clear the queue in ${applicationName}": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 ${applicationName} 中分析逐字稿"
+            "value": "清空 ${applicationName} 的队列"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 ${applicationName} 分析逐字稿"
+            "value": "清空 ${applicationName} 的佇列"
           }
         }
       }
@@ -65,6 +65,22 @@
         }
       }
     },
+    "Empty the queue in ${applicationName}": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除 ${applicationName} 的播放队列"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除 ${applicationName} 的待播清單"
+          }
+        }
+      }
+    },
     "Fast forward podcast in ${applicationName}": {
       "localizations": {
         "zh-Hans": {
@@ -81,54 +97,6 @@
         }
       }
     },
-    "Get current episode transcript using ${applicationName}": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 ${applicationName} 获取这一集的逐字稿"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 ${applicationName} 取得這集的逐字稿"
-          }
-        }
-      }
-    },
-    "Get podcast transcript with ${applicationName}": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 ${applicationName} 获取播客逐字稿"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 ${applicationName} 取得 Podcast 逐字稿"
-          }
-        }
-      }
-    },
-    "Get transcript from ${applicationName}": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从 ${applicationName} 获取逐字稿"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "從 ${applicationName} 取得逐字稿"
-          }
-        }
-      }
-    },
     "Go back in ${applicationName}": {
       "localizations": {
         "zh-Hans": {
@@ -141,54 +109,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName} 倒退"
-          }
-        }
-      }
-    },
-    "Import podcast list with ${applicationName}": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 ${applicationName} 导入播客列表"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 ${applicationName} 匯入 Podcast 清單"
-          }
-        }
-      }
-    },
-    "Import podcast subscriptions to ${applicationName}": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将播客订阅导入 ${applicationName}"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "匯入 Podcast 訂閱到 ${applicationName}"
-          }
-        }
-      }
-    },
-    "Import podcasts to ${applicationName}": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将播客导入 ${applicationName}"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "匯入 Podcast 到 ${applicationName}"
           }
         }
       }
@@ -237,6 +157,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "用 ${applicationName} 聽 ${podcast}"
+          }
+        }
+      }
+    },
+    "Next episode in ${applicationName}": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 下一集"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 下一集"
           }
         }
       }
@@ -401,6 +337,22 @@
         }
       }
     },
+    "Play the next episode in ${applicationName}": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 播放下一集"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ${applicationName} 播下一集"
+          }
+        }
+      }
+    },
     "Resume playback with ${applicationName}": {
       "localizations": {
         "zh-Hans": {
@@ -513,6 +465,22 @@
         }
       }
     },
+    "Skip to the next episode in ${applicationName}": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 跳到下一集"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 跳到下一集"
+          }
+        }
+      }
+    },
     "Stop podcast in ${applicationName}": {
       "localizations": {
         "zh-Hans": {
@@ -529,38 +497,6 @@
         }
       }
     },
-    "Subscribe to podcasts using ${applicationName}": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 ${applicationName} 关注播客"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 ${applicationName} 訂閱 Podcast"
-          }
-        }
-      }
-    },
-    "Summarize podcast episode using ${applicationName}": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 ${applicationName} 总结这一集播客"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 ${applicationName} 摘要這集 Podcast"
-          }
-        }
-      }
-    },
     "Toggle playback in ${applicationName}": {
       "localizations": {
         "zh-Hans": {
@@ -573,6 +509,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "切換 ${applicationName} 的播放"
+          }
+        }
+      }
+    },
+    "What's in my ${applicationName} queue": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 队列里有什么"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 佇列有什麼"
+          }
+        }
+      }
+    },
+    "What's next in ${applicationName}": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 接下来播什么"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 接下來播什麼"
           }
         }
       }
@@ -605,6 +573,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName} 現在播哪一集"
+          }
+        }
+      }
+    },
+    "What's up next in ${applicationName}": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 下一集是什么"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 下一集是什麼"
           }
         }
       }

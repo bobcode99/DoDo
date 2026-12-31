@@ -40,13 +40,19 @@ extension AudioManager {
     ) ?? next
   }
 
-  /// Play pressed with nothing loaded.
-  func playUpNext() {
-    if !queue.isEmpty {
-      playNextInQueue()
-    } else if let next = nextUnplayedCandidate {
-      ensurePlaying(next)
-    }
+  /// The queue, or the episode that would play once it is empty.
+  var nextItems: [QueueItem] {
+    queue.isEmpty ? [nextUnplayedCandidate].compactMap(\.self).map(QueueItem.episode) : queue
+  }
+
+  /// Play pressed with nothing loaded, or Siri asked for the next one. False
+  /// when nothing can play now.
+  @discardableResult
+  func playUpNext() -> Bool {
+    if !queue.isEmpty { return playNextInQueue() }
+    guard let next = nextUnplayedCandidate else { return false }
+    ensurePlaying(next)
+    return true
   }
 
   func upNextDidChange() {
@@ -158,6 +164,13 @@ extension AudioManager {
     let episode = queue.remove(at: index)
     onQueueChanged()
     logger.info("Removed from queue at index \(index): \(episode.title)")
+  }
+
+  /// What is playing keeps playing.
+  func clearQueue() {
+    queue.removeAll()
+    onQueueChanged()
+    logger.info("Cleared the queue")
   }
 
   func moveInQueue(from source: IndexSet, to destination: Int) {

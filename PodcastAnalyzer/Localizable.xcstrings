@@ -865,6 +865,22 @@
         }
       }
     },
+    "Clear Queue" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空队列"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空佇列"
+          }
+        }
+      }
+    },
     "Connecting to %@..." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1945,6 +1961,22 @@
         }
       }
     },
+    "Moves on to the next item in the queue" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳到队列中的下一项"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳到佇列中的下一項"
+          }
+        }
+      }
+    },
     "Network error: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2381,6 +2413,22 @@
         }
       }
     },
+    "Nothing is up next." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下来没有内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下來沒有內容。"
+          }
+        }
+      }
+    },
     "Nothing Playing" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2744,6 +2792,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "透過區域網路上的 yap HTTP 伺服器，以 Apple Speech 產生逐字稿。不需下載模型。"
+          }
+        }
+      }
+    },
+    "Remove everything from your queue?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清空队列吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清空佇列嗎？"
+          }
+        }
+      }
+    },
+    "Removes everything from the queue" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除队列中的所有内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除佇列中的所有內容"
           }
         }
       }
@@ -3339,6 +3419,22 @@
         }
       }
     },
+    "Tells you what plays next" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "告诉你接下来播什么"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "告訴你接下來播什麼"
+          }
+        }
+      }
+    },
     "That doesn't look like JSON. Paste the model's reply — it should contain a { … } object." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3677,6 +3773,22 @@
         }
       }
     },
+    "There is no next episode to play right now." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在没有下一集可以播放。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在沒有下一集可以播放。"
+          }
+        }
+      }
+    },
     "These shows have failed to update for at least 3 days. Open a show to try again or change its feed URL." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3946,6 +4058,22 @@
         }
       }
     },
+    "Up next: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下来是：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下來是：%@"
+          }
+        }
+      }
+    },
     "Use your device's language settings" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4025,6 +4153,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新功能"
+          }
+        }
+      }
+    },
+    "What's Next" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下来播什么"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下來播什麼"
           }
         }
       }
@@ -4158,6 +4302,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "聽 Podcast，也聽歌"
+          }
+        }
+      }
+    },
+    "Your queue is already empty." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "队列已经是空的。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "佇列已經是空的。"
+          }
+        }
+      }
+    },
+    "Your queue is empty now." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "队列已清空。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "佇列已清空。"
           }
         }
       }

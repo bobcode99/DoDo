@@ -65,7 +65,7 @@ struct CatalogLocalizationTests {
     @Test("Every Siri phrase is translated and keeps its placeholders", arguments: languages)
     func siriPhrases(language: String) throws {
         let phrases = try table("AppShortcuts", language)
-        #expect(phrases.count >= 38)
+        #expect(phrases.count >= 37)
         for (english, translated) in phrases {
             #expect(translated != english, "\(english) is still English in \(language)")
             #expect(translated.contains("${applicationName}"), "Siri drops \(translated)")

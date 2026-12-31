@@ -20,7 +20,10 @@ struct AppIntentEntryPointTests {
             configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
         let info = PodcastInfo(
             title: "Intent Show", description: nil,
-            episodes: [PodcastEpisodeInfo(title: "Latest", audioURL: "https://example.com/latest.mp3")],
+            episodes: [
+                PodcastEpisodeInfo(title: "Latest", audioURL: "https://example.com/latest.mp3"),
+                PodcastEpisodeInfo(title: "EP7 Tea and Cake", audioURL: "https://example.com/7.mp3"),
+            ],
             rssUrl: Self.feed, imageURL: "", language: "en")
         container.mainContext.insertPodcast(info)
         try container.mainContext.save()
@@ -59,6 +62,44 @@ struct AppIntentEntryPointTests {
 
         await #expect(throws: PodcastIntentError.self) {
             _ = try await GetCurrentTranscriptIntent().perform()
+        }
+    }
+
+    @Test("An episode is found by its title, its show, or both", arguments: [
+        ("tea cake", ["EP7 Tea and Cake"]),
+        ("EP7 Intent Show", ["EP7 Tea and Cake"]),
+        ("EP7IntentShow", []),
+        ("Intent Show的最新一集", ["Latest", "EP7 Tea and Cake"]),
+        ("Intent Show", ["Latest", "EP7 Tea and Cake"]),
+        ("coffee", []),
+    ])
+    func searchLibrary(query: String, titles: [String]) throws {
+        let container = try makeContainer()
+        let player = AudioManager.shared
+        let previous = (AppIntentsModelStore.container, player.currentEpisode, player.queue)
+        defer { (AppIntentsModelStore.container, player.currentEpisode, player.queue) = previous }
+        AppIntentsModelStore.container = container
+        player.currentEpisode = nil
+        player.queue = []
+
+        #expect(Set(PodcastEpisodeEntity.search(query).map(\.title)) == Set(titles))
+    }
+
+    @Test("What's next is the queue; clearing it leaves nothing to skip to")
+    func nextAndClear() async throws {
+        let player = AudioManager.shared
+        let previous = (player.queue, player.autoPlayCandidates)
+        defer { (player.queue, player.autoPlayCandidates) = previous }
+        player.autoPlayCandidates = []
+        player.queue = [.episode(PlaybackEpisode(
+            id: "queued", title: "Queued", podcastTitle: "Intent Show",
+            audioURL: "https://example.com/queued.mp3"))]
+
+        #expect(player.nextItems.map(\.title) == ["Queued"])
+        player.clearQueue()
+        #expect(player.nextItems.isEmpty)
+        await #expect(throws: PodcastIntentError.self) {
+            _ = try await PlayNextEpisodeIntent().perform()
         }
     }
 
