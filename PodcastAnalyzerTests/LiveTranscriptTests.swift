@@ -51,12 +51,18 @@ struct LiveTranscriptTests {
 
   @Test("A show without a feed language is judged by its own words")
   func language() {
-    func episode(_ title: String) -> PlaybackEpisode {
-      PlaybackEpisode(id: "1", title: title, podcastTitle: "", audioURL: "https://example.com/a.mp3")
+    func episode(_ title: String, notes: String? = nil) -> PlaybackEpisode {
+      PlaybackEpisode(
+        id: "1", title: title, podcastTitle: "", audioURL: "https://example.com/a.mp3", episodeDescription: notes)
     }
     #expect(LiveTranscriber.language("ja", of: episode("The news today")) == "ja")
     #expect(LiveTranscriber.language("", of: episode("What the markets did this week")) == "en")
     let chinese = LiveTranscriber.language("", of: episode("為什麼大家都在討論今年的房價"))
     #expect(TranscriptLocaleResolver.locale(fromPodcastLanguage: chinese).identifier == "zh_TW")
+
+    let notes = String(
+      repeating: #"<p>訂閱 <a href="https://example.com/watch/channel?utm_source=podcast&amp;utm_medium=notes">連結</a></p>"#,
+      count: 10)
+    #expect(LiveTranscriber.language("", of: episode("今年的房價", notes: notes)) == "zh-Hant")
   }
 }

@@ -64,8 +64,7 @@ struct PlayerTranscriptView: View {
       while scenePhase != .background, !Task.isCancelled {
         isStored = TranscriptStore.shared.exists(episodeTitle: episode.title, podcastTitle: episode.podcastTitle)
         guard needsLiveLines else { return }
-        live.keepWriting(
-          episode, language: detail.podcastLanguage, localFile: detail.localAudioPath.map { URL(filePath: $0) })
+        live.keepWriting(episode, localFile: detail.localAudioPath.map { URL(filePath: $0) })
         try? await Task.sleep(for: .seconds(5))
       }
     }

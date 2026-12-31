@@ -10,6 +10,7 @@ import Foundation
 import NaturalLanguage
 import OSLog
 import Speech
+import SwiftData
 
 private nonisolated let logger = Logger(subsystem: "com.podcast.analyzer", category: "LiveTranscriber")
 
@@ -43,7 +44,7 @@ final class LiveTranscriber {
   /// Whoever shows the lines, here or on the watch, asks again every few
   /// seconds. Writing stops soon after nobody does. Lines already written stay
   /// for the next visit.
-  func keepWriting(_ episode: PlaybackEpisode, language: String, localFile: URL?) {
+  func keepWriting(_ episode: PlaybackEpisode, localFile: URL?) {
     if episodeID != episode.id {
       writing?.cancel()
       writing = nil
@@ -54,7 +55,7 @@ final class LiveTranscriber {
     }
     if writing == nil {
       writing = Task {
-        let canStartOver = await write(episode, language: language, localFile: localFile)
+        let canStartOver = await write(episode, localFile: localFile)
         // A cancelled one has been replaced already.
         if canStartOver, !Task.isCancelled { writing = nil }
       }
@@ -68,14 +69,16 @@ final class LiveTranscriber {
   }
 
   /// True when it ended in a way that asking for the audio again could fix.
-  private func write(_ episode: PlaybackEpisode, language: String, localFile: URL?) async -> Bool {
+  private func write(_ episode: PlaybackEpisode, localFile: URL?) async -> Bool {
     guard let remote = URL(string: episode.audioURL) else { return false }
     guard await SFSpeechRecognizer.requestAuthorizationStatus() == .authorized else {
       status = .notAllowed
       return false
     }
 
-    let service = TranscriptService(language: Self.language(language, of: episode))
+    let language = Self.language(Self.feedLanguage(of: episode.podcastTitle), of: episode)
+    logger.info("Live transcript in \(language, privacy: .public)")
+    let service = TranscriptService(language: language)
     if status != .noLanguageModel, await !service.isModelReady() { status = .downloadingModel(0) }
     for await progress in await service.setupAndInstallAssets() where progress < 1 {
       status = .downloadingModel(progress)
@@ -137,10 +140,19 @@ final class LiveTranscriber {
     })
   }
 
-  /// A show played from the charts has no feed language here, so its own words tell.
+  /// Looked up here: a page can ask for lines before it has loaded its show.
+  private static func feedLanguage(of podcastTitle: String) -> String {
+    let shows = FetchDescriptor<PodcastInfoModel>(predicate: #Predicate { $0.title == podcastTitle })
+    return (try? AppIntentsModelStore.container?.mainContext.fetch(shows))?.first?.feedLanguage ?? ""
+  }
+
+  /// A show played from the charts has no feed language here, so its own words
+  /// tell. Without the links and markup of its notes: they pass for a language
+  /// in Latin letters, and outweigh the Chinese around them.
   static func language(_ known: String, of episode: PlaybackEpisode) -> String {
     guard known.isEmpty else { return known }
     let text = [episode.podcastTitle, episode.title, episode.episodeDescription ?? ""].joined(separator: " ")
+      .replacing(/<[^>]+>|https?:\S+|\S+@\S+/, with: " ")
     return NLLanguageRecognizer.dominantLanguage(for: text)?.rawValue
       ?? Locale.current.language.languageCode?.identifier ?? "en"
   }
