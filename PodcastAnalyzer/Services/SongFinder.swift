@@ -52,19 +52,31 @@ final class SongFinder {
     tasks[episodeID] = Task {
       do {
         let songs = try await Self.songs(audioURL: audioURL, localFile: localFile, duration: duration) {
+          guard !Task.isCancelled else { return }
           self.statuses[episodeID] = .searching($0, $1)
         }
+        guard !Task.isCancelled else { return }
         save(Findings(songs: songs, coversWholeEpisode: localFile != nil), for: episodeID)
         statuses[episodeID] = nil
       } catch {
-        statuses[episodeID] = Task.isCancelled ? nil : .failed
+        // `stop` has cleaned up, and a new search can be on its way.
+        guard !Task.isCancelled else { return }
+        statuses[episodeID] = .failed
       }
       tasks[episodeID] = nil
     }
   }
 
+  /// Keeps the songs found so far. The search runs from the end, so what is
+  /// left to check is the part before them.
   func stop(episodeID: String) {
-    tasks[episodeID]?.cancel()
+    tasks.removeValue(forKey: episodeID)?.cancel()
+    if case .searching(_, let songs) = statuses.removeValue(forKey: episodeID), !songs.isEmpty {
+      let known = findings[episodeID]?.songs ?? []
+      save(
+        Findings(songs: songs.reduce(known) { Self.merge($1, into: $0) }, coversWholeEpisode: false),
+        for: episodeID)
+    }
   }
 
   func save(_ found: Findings?, for episodeID: String) {
@@ -144,6 +156,8 @@ extension SongFinder {
       for _ in 0..<requestsAtOnce { try askAboutNext() }
       var checked = 0
       for try await song in group {
+        // Shazam's answers come back all the same after a cancel.
+        try Task.checkCancellation()
         checked += 1
         if let song { songs = merge(song, into: songs) }
         await onProgress(Double(checked) / Double(times.count), songs)

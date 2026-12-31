@@ -54,4 +54,18 @@ struct SongFinderTests {
     #expect(finder.findings(for: id)?.songs.isEmpty == true)
     #expect(finder.findings(for: id)?.coversWholeEpisode == false)
   }
+
+  @Test("Stopping takes effect at once, and stays so")
+  func stop() async throws {
+    let finder = SongFinder.shared
+    let id = "SongFinderTests.stop"
+    let audio = try #require(URL(string: "https://example.invalid/episode.mp3"))
+    finder.search(episodeID: id, audioURL: audio, localFile: nil, duration: nil)
+    #expect(finder.status(for: id) == .searching(0, []))
+    finder.stop(episodeID: id)
+    #expect(finder.status(for: id) == nil)
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(finder.status(for: id) == nil)
+    #expect(finder.findings(for: id) == nil)
+  }
 }
