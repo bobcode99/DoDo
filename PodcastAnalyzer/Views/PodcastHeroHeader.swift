@@ -139,6 +139,18 @@ struct PodcastHeroHeader<Description: View>: View {
         actionButtons
       }
       .padding(.horizontal, 20)
+      #if os(macOS)
+      // A card: a Mac list cuts off whatever leaves its row, so the tint can't
+      // reach the window's edges or the toolbar.
+      .padding(.vertical, 20)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(
+        LinearGradient(colors: [mid, deep], startPoint: .topLeading, endPoint: .bottomTrailing),
+        in: .rect(cornerRadius: 16)
+      )
+      .padding(.horizontal, 8)
+      .padding(.top, 8)
+      #else
       .padding(.top, 4)
       .background(alignment: .top) {
         // Fades to clear rather than to a background colour so the tint bleeds
@@ -158,11 +170,13 @@ struct PodcastHeroHeader<Description: View>: View {
         .padding(.trailing, -bleed.trailing)
         .padding(.bottom, -36)
       }
+      #endif
       description()
         .padding(.top, 24)
         .padding(.horizontal, 20)
     }
     .padding(.bottom, 12)
+    #if os(iOS)
     .background(alignment: .top) {
       // Solid rather than a continuation of the gradient: this strip sits above
       // the gradient's first stop, which is `deep` anyway, so the two meet with
@@ -173,6 +187,7 @@ struct PodcastHeroHeader<Description: View>: View {
         .padding(.leading, -bleed.leading)
         .padding(.trailing, -bleed.trailing)
     }
+    #endif
     .task(id: artworkURL) {
       if let hit = ArtworkTint.cached(for: artworkURL) {
         tint = hit
