@@ -64,11 +64,17 @@ enum EpisodeFilter: String, CaseIterable {
 enum EpisodeListSheet: Identifiable {
   case settings(PodcastInfoModel)
   case transcribeBackfill(PodcastInfoModel)
+  #if os(iOS)
+  case songs(show: String)
+  #endif
 
   var id: String {
     switch self {
     case .settings(let model): return "settings-\(model.id)"
     case .transcribeBackfill(let model): return "backfill-\(model.id)"
+    #if os(iOS)
+    case .songs(let show): return "songs-\(show)"
+    #endif
     }
   }
 }
@@ -96,6 +102,7 @@ struct EpisodeListView: View {
   private var downloadManager: DownloadManager { .shared }
   @State private var viewModel: EpisodeListViewModel?
   @AppStorage("showEpisodeArtwork") private var showEpisodeArtwork = true
+  @AppStorage(Constants.musicInQueueKey) private var isMusicOn = false
   @State private var episodeToDelete: PodcastEpisodeInfo?
   @State private var showUnsubscribeConfirmation = false
   @State private var applePodcastURL: URL?
@@ -601,6 +608,10 @@ extension EpisodeListView {
       }
     case .transcribeBackfill(let model):
       TranscribeBackfillSheet(podcast: model.podcastInfo)
+    #if os(iOS)
+    case .songs(let show):
+      ShowSongsView(show: show)
+    #endif
     }
   }
 
@@ -827,6 +838,12 @@ extension EpisodeListView {
         systemImage: "arrow.clockwise"
       )
     }
+
+    #if os(iOS)
+    if isMusicOn, let show = podcastModel?.title {
+      Button("Songs\u{2026}", systemImage: "music.note.list") { activeSheet = .songs(show: show) }
+    }
+    #endif
 
     if podcastModel != nil && isSubscribed {
       Divider()

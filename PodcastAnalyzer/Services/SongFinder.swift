@@ -48,6 +48,21 @@ final class SongFinder {
   func findings(for episodeID: String) -> Findings? { findings[episodeID] }
   func status(for episodeID: String) -> Status? { statuses[episodeID] }
 
+  struct EpisodeSongs: Equatable {
+    let title: String
+    let songs: [EpisodeSong]
+  }
+
+  /// The episodes of a show with songs in them, last title first: most shows
+  /// number theirs.
+  func songs(inShow podcastTitle: String) -> [EpisodeSongs] {
+    let prefix = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: "")
+    return findings
+      .filter { $0.key.hasPrefix(prefix) && !$0.value.songs.isEmpty }
+      .map { EpisodeSongs(title: String($0.key.dropFirst(prefix.count)), songs: $0.value.songs) }
+      .sorted { $0.title.localizedStandardCompare($1.title) == .orderedDescending }
+  }
+
   func search(episodeID: String, audioURL: URL, localFile: URL?, duration: TimeInterval?) {
     guard tasks[episodeID] == nil else { return }
     statuses[episodeID] = .searching(0, [])

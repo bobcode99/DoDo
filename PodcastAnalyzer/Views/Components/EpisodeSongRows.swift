@@ -7,6 +7,7 @@ struct EpisodeSongRows: View {
   let audioURL: URL
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @State private var isShowingAllSongs = false
 
   private var finder: SongFinder { .shared }
 
@@ -30,6 +31,15 @@ struct EpisodeSongRows: View {
     if showsSearchRow {
       Divider().padding(.leading, 52)
       searchRow
+    }
+    if !songs.isEmpty {
+      Divider().padding(.leading, 52)
+      Button { isShowingAllSongs = true } label: {
+        NavRowLabel(
+          icon: "music.note.list", tint: .pink, title: "Songs from This Show", subtitle: "Save them as a playlist")
+      }
+      .buttonStyle(.plain)
+      .sheet(isPresented: $isShowingAllSongs) { ShowSongsView(show: viewModel.podcastTitle) }
     }
   }
 

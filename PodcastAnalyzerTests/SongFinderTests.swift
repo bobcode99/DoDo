@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import MusicKit
 import Testing
 @testable import PodcastAnalyzer
 
@@ -54,6 +55,30 @@ struct SongFinderTests {
     #expect(finder.findings(for: id)?.songs.isEmpty == true)
     #expect(finder.findings(for: id)?.coversWholeEpisode == false)
   }
+
+  @Test("A show's songs come from its own episodes, newest number first")
+  func showSongs() throws {
+    let finder = SongFinder.shared
+    let ids = [("Song Show", "EP9"), ("Song Show", "EP10"), ("Song Show", "EP11"), ("Song Show 2", "EP1")]
+      .map { EpisodeKeyUtils.makeKey(podcastTitle: $0.0, episodeTitle: $0.1) }
+    defer { ids.forEach { finder.save(nil, for: $0) } }
+    for id in ids { finder.save(.init(songs: [try song("One", at: 1)], coversWholeEpisode: true), for: id) }
+    finder.save(.init(songs: [], coversWholeEpisode: true), for: ids[2])
+    #expect(finder.songs(inShow: "Song Show").map(\.title) == ["EP10", "EP9"])
+  }
+
+  #if os(iOS)
+  @Test("The song's number is read from Shazam's link to its album")
+  func appleMusicID() throws {
+    func id(_ link: String) throws -> String? {
+      SongPlaylist.appleMusicID(in: try #require(URL(string: link)))?.rawValue
+    }
+    #expect(try id("https://music.apple.com/tw/album/youll-see/6828398624?i=6828398625&l=en-GB") == "6828398625")
+    #expect(try id("https://music.apple.com/tw/song/name/123") == "123")
+    #expect(try id("https://music.apple.com/tw/album/name/123") == nil)
+    #expect(try id("https://www.shazam.com/track/123?i=5") == nil)
+  }
+  #endif
 
   @Test("Stopping takes effect at once, and stays so")
   func stop() async throws {
