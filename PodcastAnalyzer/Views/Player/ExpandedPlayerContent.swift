@@ -82,7 +82,7 @@ struct ExpandedPlayerContent: View {
         )
         // Room for the playing state, which scales the cover up by 8%.
         .padding(.horizontal, 24)
-        .padding(.vertical, 12)
+        .padding(.vertical, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 

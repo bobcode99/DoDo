@@ -107,7 +107,9 @@ struct PlayerTranscriptView: View {
       .onChange(of: isFollowing && !isVoiceOverOn ? activeID : nil, initial: true) { old, id in
         guard let id else { return }
         withAnimation(reduceMotion || old == nil ? nil : .smooth(duration: 0.45)) {
-          proxy.scrollTo(id, anchor: UnitPoint(x: 0, y: 0.25))
+          // Centered across: x 0 pulls the line to the edge, past its margin, and
+          // it swings back.
+          proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.25))
         }
       }
     }
@@ -166,8 +168,17 @@ struct PlayerTranscriptView: View {
         "No Transcript", systemImage: "captions.bubble",
         description: Text("The words couldn't be written for this episode. Try again after downloading it."))
     case .notAllowed where needsLiveLines:
-      ContentUnavailableView(
-        "No Transcript", systemImage: "captions.bubble", description: Text(verbatim: TranscriptManager.speechDeniedError))
+      ContentUnavailableView {
+        Label("No Transcript", systemImage: "captions.bubble")
+      } description: {
+        Text(verbatim: TranscriptManager.speechDeniedError)
+      } actions: {
+        #if os(iOS)
+        if let settings = URL(string: UIApplication.openSettingsURLString) {
+          Link("Open Settings", destination: settings)
+        }
+        #endif
+      }
     case .downloadingModel(let progress) where needsLiveLines:
       VStack(spacing: 12) {
         ProgressView(value: progress).frame(maxWidth: 200)
