@@ -5,7 +5,8 @@ struct PlayerBottomActionsView: View {
     /// False for a song, which has no episode page or transcript.
     let hasEpisode: Bool
     let onNavigateToEpisodeDetail: () -> Void
-    let onOpenTranscript: () -> Void
+    let showsTranscript: Bool
+    let onToggleTranscript: () -> Void
     let onOpenQueue: () -> Void
 
     var body: some View {
@@ -34,14 +35,15 @@ struct PlayerBottomActionsView: View {
 
             HStack(spacing: 4) {
                 if hasEpisode {
-                    Button(action: onOpenTranscript) {
-                        Image(systemName: "captions.bubble")
+                    Button(action: onToggleTranscript) {
+                        Image(systemName: showsTranscript ? "captions.bubble.fill" : "captions.bubble")
                             .font(.title3)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(showsTranscript ? .primary : .secondary)
                             .frame(width: 44, height: 44)
                             .contentShape(.rect)
                     }
                     .accessibilityLabel("Transcript")
+                    .accessibilityAddTraits(showsTranscript ? .isSelected : [])
                 }
 
                 queueButton

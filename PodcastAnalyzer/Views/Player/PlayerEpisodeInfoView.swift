@@ -2,7 +2,10 @@ import SwiftUI
 
 struct PlayerEpisodeInfoView: View {
     var viewModel: ExpandedPlayerViewModel
+    /// With a small cover, above the transcript.
+    var isCompact = false
     let onNavigateToEpisodeDetail: () -> Void
+    let onOpenTranscript: () -> Void
     let onNavigateToPodcast: () -> Void
 
     var body: some View {
@@ -12,7 +15,7 @@ struct PlayerEpisodeInfoView: View {
         // menu button, which broke as soon as the title wrapped or the width
         // changed.
         VStack(alignment: .leading, spacing: 6) {
-            if let date = viewModel.episodeDate {
+            if !isCompact, let date = viewModel.episodeDate {
                 Text(Formatters.formatDate(date))
                     .font(.caption2)
                     .fontWeight(.semibold)
@@ -21,10 +24,14 @@ struct PlayerEpisodeInfoView: View {
             }
 
             HStack(alignment: .center, spacing: 12) {
+                if isCompact {
+                    CachedArtworkImage(urlString: viewModel.imageURL?.absoluteString, size: 48)
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     MarqueeText(
                         text: viewModel.episodeTitle,
-                        font: .title3,
+                        font: isCompact ? .headline : .title3,
                         fontWeight: .bold,
                         alignment: .leading
                     )
@@ -70,6 +77,7 @@ struct PlayerEpisodeInfoView: View {
             )
             Section {
                 Button("Go to Episode", systemImage: "info.circle", action: onNavigateToEpisodeDetail)
+                Button("Full Transcript", systemImage: "captions.bubble", action: onOpenTranscript)
                 if viewModel.podcastModel != nil {
                     Button("Go to Show", systemImage: "square.stack", action: onNavigateToPodcast)
                 }

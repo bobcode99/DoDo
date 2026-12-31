@@ -74,6 +74,19 @@ final class ExpandedPlayerViewModel {
     )
   }
 
+  /// The feed's own entry, or what the queue knows for a show that isn't stored.
+  func episodeInfo(for episode: PlaybackEpisode) -> PodcastEpisodeInfo {
+    podcastModel?.episode(titled: episode.title) ?? PodcastEpisodeInfo(
+      title: episode.title,
+      podcastEpisodeDescription: episode.episodeDescription,
+      pubDate: episode.pubDate,
+      audioURL: episode.audioURL,
+      imageURL: episode.imageURL,
+      duration: episode.duration,
+      guid: episode.guid
+    )
+  }
+
   init() {
     // Load episode-specific state on init
     checkEpisodeChange()
