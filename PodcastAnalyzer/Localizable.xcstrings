@@ -235,6 +235,22 @@
         }
       }
     },
+    "Add Music" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加音乐"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入音樂"
+          }
+        }
+      }
+    },
     "AI analysis reads the episode's transcript." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -282,6 +298,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AI 服務暫時無法使用。請稍後再試。"
+          }
+        }
+      }
+    },
+    "Allow DoDo to use Apple Music in Settings to queue songs between episodes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“设置”中允许 DoDo 使用 Apple Music，才能在单集之间加入歌曲。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在「設定」中允許 DoDo 使用 Apple Music，才能在單集之間加入歌曲。"
           }
         }
       }
@@ -350,6 +382,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已超過 API 配額。請檢查帳單上限或升級方案。"
+          }
+        }
+      }
+    },
+    "Apple Music isn't available right now. Check your subscription and connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前无法使用 Apple Music。请检查你的订阅和网络连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前無法使用 Apple Music。請檢查你的訂閱與網路連線。"
           }
         }
       }
@@ -486,6 +534,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "內建的裝置端語音辨識。設定快速，不需額外下載。"
+          }
+        }
+      }
+    },
+    "Can't Add Music" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法添加音乐"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法加入音樂"
+          }
+        }
+      }
+    },
+    "Can't Play Song" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法播放歌曲"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法播放歌曲"
           }
         }
       }
@@ -654,6 +734,38 @@
         }
       }
     },
+    "Checking the end of the episode…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在识别单集结尾…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在辨識單集結尾…"
+          }
+        }
+      }
+    },
+    "Checks the last few minutes with Shazam" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Shazam 识别最后几分钟"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Shazam 辨識最後幾分鐘"
+          }
+        }
+      }
+    },
     "Chinese (Simplified)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -755,6 +867,22 @@
         }
       }
     },
+    "Couldn't check. Try again, or download the episode first." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法识别。请重试，或先下载单集。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法辨識。請再試一次，或先下載單集。"
+          }
+        }
+      }
+    },
     "Couldn't import transcript: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -768,6 +896,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法匯入逐字稿：%@"
+          }
+        }
+      }
+    },
+    "Couldn't play \"%@\" from Apple Music. Check your subscription and connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法播放 Apple Music 上的“%@”。请检查你的订阅和网络连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法播放 Apple Music 上的「%@」。請檢查你的訂閱與網路連線。"
           }
         }
       }
@@ -1124,6 +1268,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最快，準確度最低"
+          }
+        }
+      }
+    },
+    "Find Ending Song" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查找片尾歌曲"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尋找片尾歌曲"
           }
         }
       }
@@ -1739,6 +1899,22 @@
         }
       }
     },
+    "Next in queue" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "队列中的下一个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "佇列中的下一個"
+          }
+        }
+      }
+    },
     "No API key configured. Go to Settings > AI Analysis." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1921,6 +2097,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有可翻譯的內容"
+          }
+        }
+      }
+    },
+    "No song found" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有找到歌曲"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有找到歌曲"
           }
         }
       }
@@ -2195,6 +2387,22 @@
         }
       }
     },
+    "Open Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開設定"
+          }
+        }
+      }
+    },
     "OpenAI Whisper via WhisperKit. Higher accuracy, especially for technical content and accents. Requires model download." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2208,6 +2416,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "透過 WhisperKit 使用 OpenAI Whisper。準確度更高，尤其是技術內容與口音。需要下載模型。"
+          }
+        }
+      }
+    },
+    "Opens Apple Music" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Apple Music"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開 Apple Music"
           }
         }
       }
@@ -2258,6 +2482,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "貼上這個節目的新 RSS 網址。單集和設定都會保留。"
+          }
+        }
+      }
+    },
+    "Play Apple Music songs between episodes, and find the song at the end of an episode. Playing songs requires an Apple Music subscription." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在单集之间播放 Apple Music 歌曲，并找出单集结尾播放的歌。播放歌曲需要订阅 Apple Music。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在單集之間播放 Apple Music 歌曲，並找出單集結尾播放的歌。播放歌曲需要訂閱 Apple Music。"
           }
         }
       }
@@ -2818,6 +3058,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "略過「%@」的設定：資料庫中沒有這個節目。"
+          }
+        }
+      }
+    },
+    "Song · %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌曲 · %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌曲 · %@"
           }
         }
       }

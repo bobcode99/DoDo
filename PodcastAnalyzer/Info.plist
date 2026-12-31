@@ -40,6 +40,8 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Used to add Apple Music songs you pick to your queue and play them between episodes.</string>
 	<key>NSUIPasteboardUsageDescription</key>
 	<string>Used to paste podcast RSS feed URLs and episode links from other apps.</string>
 	<key>UIApplicationSceneManifest</key>

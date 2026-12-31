@@ -439,7 +439,7 @@ extension HomeViewModel {
     modelsByKey: [String: EpisodeDownloadModel],
     currentKey: String?
   ) -> [LibraryEpisode] {
-    let queuedEpisodes = AudioManager.shared.queue
+    let queuedEpisodes = AudioManager.shared.queuedEpisodes
     guard !queuedEpisodes.isEmpty else { return result }
     var queuedRows: [LibraryEpisode] = []
     for (index, playbackEpisode) in queuedEpisodes.enumerated() {

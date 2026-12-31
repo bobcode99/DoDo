@@ -436,11 +436,11 @@ struct WhatsPlayingIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetIntent {
-        guard let episode = AudioManager.shared.currentEpisode else {
+        guard let item = AudioManager.shared.nowPlayingItem else {
             return .result(dialog: "Nothing is playing.", snippetIntent: NowPlayingSnippetIntent())
         }
         return .result(
-            dialog: "\(episode.title), from \(episode.podcastTitle)",
+            dialog: "\(item.title), from \(item.subtitle)",
             snippetIntent: NowPlayingSnippetIntent())
     }
 }
@@ -455,7 +455,7 @@ struct NowPlayingSnippetIntent: SnippetIntent {
     func perform() async throws -> some IntentResult & ShowsSnippetView {
         let player = AudioManager.shared
         var artwork: PlatformImage?
-        if let address = player.currentEpisode?.imageURL,
+        if let address = player.nowPlayingItem?.imageURL,
             let url = URL(string: AppleArtworkURL.canonical(address)) {
             // The card is drawn once, so its artwork has to be loaded by then.
             artwork = try? await ImagePipeline.shared.image(
@@ -463,7 +463,7 @@ struct NowPlayingSnippetIntent: SnippetIntent {
         }
         return .result(
             view: NowPlayingSnippetView(
-                episode: player.currentEpisode, isPlaying: player.isPlaying, artwork: artwork))
+                item: player.nowPlayingItem, isPlaying: player.isPlaying, artwork: artwork))
     }
 }
 
@@ -597,7 +597,7 @@ enum AppIntentsModelStore {
 @MainActor
 private enum SiriPlaybackController {
     static func play() throws {
-        guard AudioManager.shared.currentEpisode != nil else {
+        guard AudioManager.shared.nowPlayingItem != nil else {
             throw PodcastIntentError.nothingToResume
         }
         AudioManager.shared.resume()

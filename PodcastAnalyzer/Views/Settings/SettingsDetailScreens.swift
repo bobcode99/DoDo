@@ -289,6 +289,10 @@ struct PlaybackSettingsScreen: View {
         Text("Playback continues from Up Next instead of stopping at the end of an episode.")
       }
 
+      #if os(iOS)
+      MusicSettingsSection()
+      #endif
+
       Section {
         Picker("Skip Back", selection: Binding(
           get: { viewModel.skipBackwardInterval },

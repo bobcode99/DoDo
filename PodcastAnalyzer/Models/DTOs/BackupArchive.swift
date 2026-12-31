@@ -174,6 +174,7 @@ enum BackupSettingsSafelist {
         "skipBackwardInterval",
         // @AppStorage in SettingsView
         "allowCellularAutoDownload",
+        "musicInQueue",
         "allowAutoDownloadOnBattery",
         "episodeCacheLimit",
         // Language preference

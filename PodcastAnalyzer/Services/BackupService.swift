@@ -200,9 +200,11 @@ final class BackupService {
         status = String.appLocalized("Restoring queue…")
         progress = 0.88
         let audio = AudioManager.shared
-        audio.queue = appendQueue(
-            archive.queue, to: audio.queue, playingID: audio.currentEpisode?.id,
-            limit: audio.maxQueueSize, in: ctx, summary: &summary)
+        let queued = audio.queuedEpisodes
+        let restored = appendQueue(
+            archive.queue, to: queued, playingID: audio.currentEpisode?.id,
+            limit: audio.maxQueueSize - (audio.queue.count - queued.count), in: ctx, summary: &summary)
+        audio.queue += restored.dropFirst(queued.count).map(QueueItem.episode)
         // Supersedes a debounced write of the queue as it was before the restore.
         PlaybackStateCoordinator.shared?.saveQueue(audio.queue)
 

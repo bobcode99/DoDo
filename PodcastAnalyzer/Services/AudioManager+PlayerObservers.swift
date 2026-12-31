@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import MusicKit
 import OSLog
 #if os(iOS)
 import UIKit
@@ -213,11 +214,7 @@ extension AudioManager {
       removeFromAutoPlayCandidates(currentId)
     }
 
-    // The last chapter ends with the episode.
-    if sleepTimerOption == .endOfEpisode || sleepTimerOption == .endOfChapter {
-      logger.info("Sleep timer: end of episode reached - stopping playback")
-      sleepTimerOption = .off
-      sleepTimerRemaining = 0
+    if endSleepTimerWithItem() {
       currentTime = 0
       player?.seek(to: .zero)
       markNowPlayingPosition()
@@ -225,18 +222,9 @@ extension AudioManager {
       return
     }
 
-    if !queue.isEmpty {
-      logger.info("Playing next episode from queue")
-      currentTime = 0
-      playNextInQueue()
-      return
-    }
-
-    let autoPlayEnabled = UserDefaults.standard.bool(forKey: Keys.autoPlayNextEpisode)
-    if autoPlayEnabled, let nextEpisode = nextUnplayedCandidate {
-      logger.notice("Auto-playing next episode: \(nextEpisode.title, privacy: .public)")
-      currentTime = 0
-      ensurePlaying(nextEpisode)
+    if playNextAutomatically() {
+      // A song isn't restored after a relaunch, and neither is a finished episode.
+      if currentSong != nil { clearPlaybackState() }
       return
     }
 
@@ -256,7 +244,7 @@ extension AudioManager {
   }
 
   #if os(iOS)
-  private func beginPlaybackBackgroundTask(_ name: String) {
+  func beginPlaybackBackgroundTask(_ name: String) {
     endPlaybackBackgroundTask()
     playbackBackgroundTask = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
       MainActor.assumeIsolated { self?.endPlaybackBackgroundTask() }
@@ -267,15 +255,19 @@ extension AudioManager {
   /// episode is still buffering, nothing is audible yet, and iOS suspends us
   /// before it starts. Keep it until the player is actually playing, or
   /// nothing is going to play.
-  private func releasePlaybackBackgroundTaskOncePlaying() {
+  func releasePlaybackBackgroundTaskOncePlaying() {
     Task { [weak self] in
       // ponytail: 0.5s poll, at most 30s (the assertion's own budget) — runs once per episode end.
       for _ in 0..<60 {
-        guard let self, self.isPlaying, self.player?.timeControlStatus != .playing else { break }
+        guard let self, self.isPlaying, !self.isAudible else { break }
         try? await Task.sleep(for: .milliseconds(500))
       }
       self?.endPlaybackBackgroundTask()
     }
+  }
+
+  private var isAudible: Bool {
+    currentSong != nil ? songPlayer.status == .playing : player?.timeControlStatus == .playing
   }
 
   private func endPlaybackBackgroundTask() {

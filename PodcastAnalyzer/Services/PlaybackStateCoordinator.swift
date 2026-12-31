@@ -151,7 +151,7 @@ class PlaybackStateCoordinator {
 
   // MARK: - Queue Persistence
 
-  func saveQueue(_ queue: [PlaybackEpisode]) {
+  func saveQueue(_ queue: [QueueItem]) {
     queueWriteTask?.cancel()
     queueWriteTask = Task { [weak self] in
       try? await Task.sleep(for: Self.queueWriteDebounce)
@@ -172,7 +172,7 @@ class PlaybackStateCoordinator {
 
   /// Write any pending queue mutation immediately. Call on background/terminate
   /// so a debounce in flight isn't lost with the process.
-  func flushQueueWrites(_ queue: [PlaybackEpisode]) {
+  func flushQueueWrites(_ queue: [QueueItem]) {
     guard queueWriteTask != nil else { return }
     queueWriteTask?.cancel()
     queueWriteTask = nil
@@ -181,8 +181,9 @@ class PlaybackStateCoordinator {
 
   /// Internal (not private) so tests can drive the persistence step directly
   /// without waiting out the debounce.
-  func writeQueue(_ queue: [PlaybackEpisode]) {
+  func writeQueue(_ queue: [QueueItem]) {
     guard let context = modelContext else { return }
+    QueuedSongSlot.save(QueuedSongSlot.slots(in: queue))
 
     // Delete all existing queue items
     do {
@@ -192,7 +193,7 @@ class PlaybackStateCoordinator {
     }
 
     // Insert new items with position indices
-    for (index, episode) in queue.enumerated() {
+    for (index, episode) in queue.compactMap(\.episode).enumerated() {
       let item = QueueItemModel(from: episode, position: index)
       context.insert(item)
     }
@@ -205,7 +206,7 @@ class PlaybackStateCoordinator {
     }
   }
 
-  func restoreQueue() -> [PlaybackEpisode] {
+  func restoreQueue() -> [QueueItem] {
     guard let context = modelContext else { return [] }
 
     var descriptor = FetchDescriptor<QueueItemModel>(
@@ -219,7 +220,7 @@ class PlaybackStateCoordinator {
       var seen = Set<String>()
       let episodes = items.map { $0.toPlaybackEpisode() }.filter { seen.insert($0.id).inserted }
       logger.debug("Restored \(episodes.count) queue items")
-      return episodes
+      return QueuedSongSlot.merge(QueuedSongSlot.load(), into: episodes)
     } catch {
       logger.error("Failed to restore queue: \(error.localizedDescription, privacy: .public)")
       return []

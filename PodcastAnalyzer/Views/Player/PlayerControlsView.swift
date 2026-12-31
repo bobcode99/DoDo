@@ -39,6 +39,8 @@ struct PlayerControlsView: View {
     private var expandedBody: some View {
         HStack(spacing: 0) {
             speedMenu
+                .disabled(viewModel.isSong)
+                .opacity(viewModel.isSong ? 0.4 : 1)
 
             Spacer(minLength: 8)
 
@@ -136,16 +138,25 @@ struct PlayerControlsView: View {
             // transition so the button doesn't crossfade its layout on tap.
             .transaction { $0.animation = nil }
 
-            Button(action: viewModel.skipForward) {
-                Image(systemName: "goforward.\(skipForwardInterval)")
-                    .font(.system(size: skipSize))
-                    .foregroundStyle(.primary)
-                    .frame(width: skipFrame, height: skipHeight)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Skip forward \(skipForwardInterval) seconds")
+            forwardButton(size: skipSize, width: skipFrame)
         }
+    }
+
+    /// A song moves on to what's queued, as Next does on the Lock Screen.
+    private func forwardButton(size: CGFloat, width: CGFloat) -> some View {
+        let isSong = viewModel.isSong
+        return Button {
+            if isSong { viewModel.playNextInQueue() } else { viewModel.skipForward() }
+        } label: {
+            Image(systemName: isSong ? "forward.end.fill" : "goforward.\(skipForwardInterval)")
+                .font(.system(size: size))
+                .foregroundStyle(.primary)
+                .frame(width: width, height: skipHeight)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(isSong && viewModel.queue.isEmpty)
+        .accessibilityLabel(isSong ? "Next in queue" : "Skip forward \(skipForwardInterval) seconds")
     }
 
     private var sleepTimerOptions: [SleepTimerOption] {

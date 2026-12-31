@@ -110,7 +110,7 @@ struct EpisodeAdvance {
     func queueBeatsAutoplay() async throws {
         try await withCleanManager(autoPlay: true) {
             start(episode("A"))
-            manager.queue = [episode("Queued")]
+            manager.queue = [.episode(episode("Queued"))]
             manager.autoPlayCandidates = [episode("Suggested")]
 
             try await finishCurrentEpisode()
@@ -144,7 +144,7 @@ struct EpisodeAdvance {
             start(episode("A"))
             let oldItem = try #require(manager.player?.currentItem)
             start(episode("B"))
-            manager.queue = [episode("C")]
+            manager.queue = [.episode(episode("C"))]
             try await Task.sleep(for: .milliseconds(100))
 
             NotificationCenter.default.post(name: AVPlayerItem.didPlayToEndTimeNotification, object: oldItem)
@@ -285,7 +285,7 @@ struct EpisodeAdvance {
             let file = try await start("A", from: source)
             defer { file.map { try? FileManager.default.removeItem(at: $0) } }
             let player = try #require(manager.player)
-            manager.queue = [episode("B")]
+            manager.queue = [.episode(episode("B"))]
 
             try await finishCurrentEpisode()
 
@@ -332,7 +332,7 @@ struct EpisodeAdvance {
         try await withCleanManager(autoPlay: true) {
             let file = try await start("A", from: source)
             defer { file.map { try? FileManager.default.removeItem(at: $0) } }
-            manager.queue = [episode("B")]
+            manager.queue = [.episode(episode("B"))]
             manager.setSleepTimer(.endOfEpisode)
 
             try await finishCurrentEpisode()

@@ -114,7 +114,7 @@ struct ChapterPlayback {
     @Test("End of Chapter in the last chapter stops at the end of the episode")
     func lastChapterEndsWithEpisode() async throws {
         try await whilePlayingChapters {
-            manager.queue = [PlaybackEpisode(id: "B", title: "B", podcastTitle: "Daily Tech", audioURL: "https://example.com/b.mp3")]
+            manager.queue = [.episode(PlaybackEpisode(id: "B", title: "B", podcastTitle: "Daily Tech", audioURL: "https://example.com/b.mp3"))]
             manager.play(chapter: manager.chapters[2])
             manager.setSleepTimer(.endOfChapter)
             try await wait("the episode to end") { !manager.isPlaying }

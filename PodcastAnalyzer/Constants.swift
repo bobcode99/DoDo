@@ -32,6 +32,8 @@ struct Constants {
   /// `podcastanalyzer://import-podcasts` handler write it directly — five
   /// copies of the literal were one typo away from silently reshowing setup.
   static let hasCompletedOnboardingKey = "hasCompletedOnboarding"
+  /// Everything about songs. Off by default: DoDo is a podcast player first.
+  static let musicInQueueKey = "musicInQueue"
 
   static let homeIconName = "house.fill"
   static let libraryIconName = "books.vertical.fill"

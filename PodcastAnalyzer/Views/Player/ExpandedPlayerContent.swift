@@ -47,6 +47,7 @@ struct ExpandedPlayerContent: View {
         // the cover instead of cropping it.
         PlayerArtworkView(
             imageURL: viewModel.imageURL,
+            song: viewModel.currentSong,
             isPlaying: viewModel.isPlaying,
             maxSize: horizontalSizeClass == .regular ? 360 : 280
         )
@@ -85,6 +86,7 @@ struct ExpandedPlayerContent: View {
 
             PlayerBottomActionsView(
                 queueCount: viewModel.queue.count,
+                hasEpisode: viewModel.currentEpisode != nil,
                 onNavigateToEpisodeDetail: onNavigateToEpisodeDetail,
                 onOpenTranscript: onOpenTranscript,
                 onOpenQueue: onOpenQueue

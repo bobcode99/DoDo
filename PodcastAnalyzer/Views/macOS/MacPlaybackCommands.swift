@@ -30,7 +30,7 @@ struct MacPlaybackCommands: Commands {
         .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
         .disabled(!hasEpisode)
 
-      Button("Play Next Episode", action: audioManager.playNextInQueue)
+      Button("Play Next Episode", action: { audioManager.playNextInQueue() })
         .keyboardShortcut(.rightArrow, modifiers: [.command, .option, .shift])
         .disabled(audioManager.queue.isEmpty)
 

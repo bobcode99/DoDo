@@ -35,6 +35,10 @@ class AudioManager: NSObject {
     didSet { if isPlaying != oldValue { updateWidgetPlaybackData() } }
   }
   var currentEpisode: PlaybackEpisode?
+  /// Never set together with `currentEpisode`.
+  var currentSong: QueuedSong?
+  @ObservationIgnored var songPlayer: any SongPlayer = AppleMusicSongPlayer()
+  @ObservationIgnored var songTask: Task<Void, Never>?
   var currentTime: TimeInterval = 0
   var duration: TimeInterval = 0
   var playbackRate: Float = 1.0
@@ -47,11 +51,14 @@ class AudioManager: NSObject {
   var chapters: [EpisodeChapter] = []
   var chapterLoadTask: Task<Void, Never>?
 
-  var queue: [PlaybackEpisode] = [] {
+  var queue: [QueueItem] = [] {
     didSet { upNextDidChange() }
   }
   var hasRestoredLastEpisode: Bool = false
   let maxQueueSize = 50
+
+  /// Shown for whichever is loaded: the episode and its show, or the song and its artist.
+  var nowPlayingItem: QueueItem? { currentSong.map(QueueItem.song) ?? currentEpisode.map(QueueItem.episode) }
 
   var queueHasRoom: Bool { queue.count < maxQueueSize }
 
@@ -183,15 +190,15 @@ class AudioManager: NSObject {
     return monitor.hasReceivedFirstUpdate && !monitor.isConnected
   }
 
-  func refuseOfflinePlayback(of episode: PlaybackEpisode) {
+  func refuseOfflinePlayback(ofTitle title: String) {
     let message = String(
-      localized: "Can't reach the internet right now. Download \"\(episode.title)\" while you're on Wi-Fi to listen offline.")
+      localized: "Can't reach the internet right now. Download \"\(title)\" while you're on Wi-Fi to listen offline.")
     logger.warning(
-      "Refusing playback: NWPathMonitor reports offline and no local copy for \(episode.title)")
+      "Refusing playback: NWPathMonitor reports offline and no local copy for \(title)")
     NotificationCenter.default.post(
       name: .audioPlaybackUnavailable,
       object: nil,
-      userInfo: ["message": message, "episodeTitle": episode.title])
+      userInfo: ["message": message, "episodeTitle": title])
   }
 
   /// Plays `episode`. A nil `startTime` means the saved position, or 0 once
@@ -245,7 +252,7 @@ class AudioManager: NSObject {
     let episode = PlaybackStateCoordinator.shared?.withFeedURL(episode) ?? episode
     guard let url = playableURL(for: episode, requested: audioURL) else { return }
     if !url.isFileURL, isOffline {
-      refuseOfflinePlayback(of: episode)
+      refuseOfflinePlayback(ofTitle: episode.title)
       return
     }
 
@@ -256,11 +263,14 @@ class AudioManager: NSObject {
     let start = startTime ?? PlaybackStateCoordinator.savedPlaybackPosition(
       podcastTitle: episode.podcastTitle, episodeTitle: episode.title)
 
+    // A song paused long ago gave its audio up; another app may have it now.
+    let isAfterSong = currentSong != nil && isPlaying
+    leaveSong()
     cancelItemTasks()
     if currentEpisode?.id != episode.id { chapters = [] }
     endedSleepTimer = nil
 
-    activateAudioSession()
+    activateAudioSession(afterSong: isAfterSong)
 
     if let episodeDuration = episode.duration, episodeDuration > 0 {
       duration = TimeInterval(episodeDuration)
@@ -341,6 +351,11 @@ class AudioManager: NSObject {
     playbackStateGeneration &+= 1
     // The user's pause outranks a pending interruption resume.
     wasPlayingBeforeInterruption = false
+    if currentSong != nil {
+      songPlayer.pause()
+      isPlaying = false
+      return
+    }
     player?.pause()
     if isPlaying { pausedAt = Date() }
     isPlaying = false
@@ -360,8 +375,17 @@ class AudioManager: NSObject {
   }
 
   func resume() {
+    // A song that ended with nothing after it leaves nothing loaded.
+    guard nowPlayingItem != nil else {
+      playUpNext()
+      return
+    }
     playbackStateGeneration &+= 1
     let missedInFade = takeUpEndedSleepTimer()
+    if currentSong != nil {
+      resumeSong()
+      return
+    }
     if let pausedAt {
       self.pausedAt = nil
       let rewind = max(Self.resumeRewind(afterPause: Date().timeIntervalSince(pausedAt)), missedInFade)
@@ -408,6 +432,7 @@ class AudioManager: NSObject {
 
   func stop() {
     playbackStateGeneration &+= 1
+    leaveSong()
     cleanup()
     currentEpisode = nil
     currentTime = 0
@@ -426,6 +451,12 @@ class AudioManager: NSObject {
   }
 
   func seek(to time: TimeInterval) {
+    if currentSong != nil {
+      let target = duration > 0 ? min(max(time, 0), duration) : max(time, 0)
+      songPlayer.time = target
+      currentTime = target
+      return
+    }
     guard player != nil else {
       let cap = pendingSeekCap
       currentTime = cap > 0 ? min(max(time, 0), cap) : max(time, 0)

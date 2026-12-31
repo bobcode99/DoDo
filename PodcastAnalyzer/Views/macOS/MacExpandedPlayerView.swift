@@ -139,11 +139,11 @@ struct MacExpandedPlayerView: View {
         )
       } else {
         List {
-          ForEach(viewModel.queue.enumerated(), id: \.element.id) { index, episode in
+          ForEach(viewModel.queue.enumerated(), id: \.element.id) { index, item in
             // A tap gesture, not a Button: a button in a Mac List row takes
             // the mouse-down that drag-to-reorder starts from. The traits
             // and action give VoiceOver what a Button would.
-            MacQueueRow(episode: episode)
+            MacQueueRow(item: item)
               .contentShape(Rectangle())
               .onTapGesture {
                 viewModel.skipToQueueItem(at: index)
@@ -154,8 +154,10 @@ struct MacExpandedPlayerView: View {
                 Button("Play", systemImage: "play") {
                   viewModel.skipToQueueItem(at: index)
                 }
-                Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
-                  AudioManager.shared.playNext(episode)
+                if let episode = item.episode {
+                  Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
+                    AudioManager.shared.playNext(episode)
+                  }
                 }
                 Divider()
                 Button("Remove from Queue", systemImage: "trash", role: .destructive) {
@@ -181,22 +183,22 @@ struct MacExpandedPlayerView: View {
 // MARK: - Queue Row
 
 private struct MacQueueRow: View {
-  let episode: PlaybackEpisode
+  let item: QueueItem
 
   var body: some View {
     HStack(spacing: 12) {
-      CachedArtworkImage(urlString: episode.imageURL, size: 44, cornerRadius: 6)
+      CachedArtworkImage(urlString: item.imageURL, size: 44, cornerRadius: 6)
 
       VStack(alignment: .leading, spacing: 2) {
-        Text(episode.title)
+        Text(item.title)
           .font(.subheadline)
           .lineLimit(1)
 
         HStack(spacing: 4) {
-          if let date = episode.pubDate {
+          if let date = item.episode?.pubDate {
             Text(date, format: .dateTime.month().day())
           }
-          if let dur = episode.duration {
+          if let dur = item.episode?.duration {
             Text("·")
             Text(Formatters.formatPlaybackTime(TimeInterval(dur)))
           }

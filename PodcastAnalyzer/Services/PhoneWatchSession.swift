@@ -150,7 +150,8 @@ final class PhoneWatchSession: NSObject {
         audioURL: episode?.audioURL,
         currentTime: manager.currentTime,
         duration: manager.duration,
-        isPlaying: manager.isPlaying,
+        // A song is nothing the watch can show.
+        isPlaying: manager.isPlaying && episode != nil,
         lastUpdated: Date(),
         positionDate: manager.pausedPositionDate
       ),

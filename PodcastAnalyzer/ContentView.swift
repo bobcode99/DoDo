@@ -39,6 +39,7 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
   @AppStorage(Constants.hasCompletedOnboardingKey) private var hasCompletedOnboarding = false
 
   @State private var coordinator = TabNavigationCoordinator()
+  @State private var isPlayerOpen = false
   /// Matches a Library artwork tile to the episode list that zooms out of it.
   /// Declared here because it has to be visible to both the grid and the
   /// `navigationDestinations()` handlers, which live in separate branches.
@@ -93,7 +94,7 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
     .environment(\.tabNavigationCoordinator, coordinator)
     .environment(\.zoomNamespace, podcastZoom)
     .tabViewBottomAccessory {
-      MiniPlayerBar()
+      MiniPlayerBar(showExpandedPlayer: $isPlayerOpen)
     }
     .tabBarMinimizeBehavior(.onScrollDown)
     .onAppear {
@@ -120,7 +121,7 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
         coordinator.lastDeepLinkedEpisodeRouteID = nil
       }
     }
-    .playbackAlerts()
+    .playbackAlerts(isFrontmost: !isPlayerOpen)
   }
 
   private func handleNotificationNavigation(target: NotificationNavigationTarget) {

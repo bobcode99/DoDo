@@ -42,7 +42,9 @@ struct ExpandedPlayerView: View {
         }
         .sheet(isPresented: $showQueue) {
             QueueSheet(viewModel: viewModel)
+                .playbackAlerts(isFrontmost: showQueue)
         }
+        .playbackAlerts(isFrontmost: !showQueue)
     }
 
     private func navigateToEpisodeDetail(transcript: Bool) {

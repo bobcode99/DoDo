@@ -326,6 +326,9 @@ struct PodcastAnalyzerApp: App {
       logger.notice("Scene phase: \(String(describing: newPhase), privacy: .public)")
       switch newPhase {
       case .active:
+        #if os(iOS)
+        AudioManager.shared.reclaimMixableAudioSession()
+        #endif
         // Opt-in cleanup of finished episodes (self-throttled to hourly).
         DownloadManager.shared.sweepPlayedDownloads()
         // Re-anchor the app icon badge to the inbox's unread count. Also clears

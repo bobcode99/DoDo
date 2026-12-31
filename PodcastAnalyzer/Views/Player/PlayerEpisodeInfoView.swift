@@ -47,39 +47,43 @@ struct PlayerEpisodeInfoView: View {
 
                 Spacer(minLength: 0)
 
-                Menu {
-                    EpisodeMenuActions(
-                        isStarred: viewModel.isStarred,
-                        isCompleted: viewModel.isCompleted,
-                        downloadState: viewModel.downloadState,
-                        audioURL: viewModel.audioURL,
-                        onToggleStar: viewModel.toggleStar,
-                        onTogglePlayed: viewModel.togglePlayed,
-                        onDownload: viewModel.startDownload,
-                        onCancelDownload: viewModel.cancelDownload,
-                        onDeleteDownload: viewModel.deleteDownload,
-                        onShare: viewModel.shareEpisode
-                    )
-                    Section {
-                        Button("Go to Episode", systemImage: "info.circle", action: onNavigateToEpisodeDetail)
-                        if viewModel.podcastModel != nil {
-                            Button("Go to Show", systemImage: "square.stack", action: onNavigateToPodcast)
-                        }
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle.fill")
-                        .font(.system(size: 28))
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                }
-                .frame(width: 44, height: 44)
-                .accessibilityLabel("More options")
+                if viewModel.currentEpisode != nil { menu }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 32)
+    }
+
+    private var menu: some View {
+        Menu {
+            EpisodeMenuActions(
+                isStarred: viewModel.isStarred,
+                isCompleted: viewModel.isCompleted,
+                downloadState: viewModel.downloadState,
+                audioURL: viewModel.audioURL,
+                onToggleStar: viewModel.toggleStar,
+                onTogglePlayed: viewModel.togglePlayed,
+                onDownload: viewModel.startDownload,
+                onCancelDownload: viewModel.cancelDownload,
+                onDeleteDownload: viewModel.deleteDownload,
+                onShare: viewModel.shareEpisode
+            )
+            Section {
+                Button("Go to Episode", systemImage: "info.circle", action: onNavigateToEpisodeDetail)
+                if viewModel.podcastModel != nil {
+                    Button("Go to Show", systemImage: "square.stack", action: onNavigateToPodcast)
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle.fill")
+                .font(.system(size: 28))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.secondary)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .frame(width: 44, height: 44)
+        .accessibilityLabel("More options")
     }
 
     private var showName: some View {

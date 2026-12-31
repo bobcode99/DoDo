@@ -9,7 +9,7 @@ import AppIntents
 import SwiftUI
 
 struct NowPlayingSnippetView: View {
-  let episode: PlaybackEpisode?
+  let item: QueueItem?
   let isPlaying: Bool
   let artwork: PlatformImage?
 
@@ -22,7 +22,7 @@ struct NowPlayingSnippetView: View {
   }
 
   var body: some View {
-    if let episode {
+    if let item {
       VStack(spacing: 16) {
         HStack(spacing: 12) {
           if let artwork {
@@ -34,10 +34,10 @@ struct NowPlayingSnippetView: View {
               .accessibilityHidden(true)
           }
           VStack(alignment: .leading, spacing: 4) {
-            Text(episode.title)
+            Text(item.title)
               .font(.headline)
               .lineLimit(2)
-            Text(episode.podcastTitle)
+            Text(item.subtitle)
               .font(.subheadline)
               .foregroundStyle(.secondary)
               .lineLimit(1)

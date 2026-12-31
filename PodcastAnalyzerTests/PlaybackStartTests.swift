@@ -161,7 +161,7 @@ struct PlaybackStart {
 
     @Test("Offline, the queue skips to the first downloaded episode")
     func offlineQueuePick() {
-        let queue = [episode("A"), episode("B")]
+        let queue = [episode("A"), episode("B")].map(QueueItem.episode)
         #expect(AudioManager.nextPlayableIndex(in: queue, isOffline: false) { _ in false } == 0)
         #expect(AudioManager.nextPlayableIndex(in: queue, isOffline: true) { $0.title == "B" } == 1)
         #expect(AudioManager.nextPlayableIndex(in: queue, isOffline: true) { _ in false } == nil)

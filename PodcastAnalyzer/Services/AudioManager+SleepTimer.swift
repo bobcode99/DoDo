@@ -93,6 +93,16 @@ extension AudioManager {
     return ended.option.duration == nil ? 0 : Self.sleepFadeDuration
   }
 
+  /// Ends a timer set to stop with what's playing. The last chapter ends with
+  /// the episode.
+  func endSleepTimerWithItem() -> Bool {
+    guard sleepTimerOption == .endOfEpisode || sleepTimerOption == .endOfChapter else { return false }
+    logger.info("Sleep timer: end of episode reached - stopping playback")
+    sleepTimerOption = .off
+    sleepTimerRemaining = 0
+    return true
+  }
+
   func triggerSleepTimer() {
     logger.info("Sleep timer triggered - pausing playback")
     endedSleepTimer = (sleepTimerOption, Date())

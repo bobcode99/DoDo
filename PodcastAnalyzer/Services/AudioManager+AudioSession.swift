@@ -20,14 +20,17 @@ extension AudioManager {
   }
 
   #if os(iOS)
-  private nonisolated static func configureSessionCategory() throws {
+  private nonisolated static func configureSessionCategory(mixable: Bool = false) throws {
+    guard !mixable else {
+      return try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: .mixWithOthers)
+    }
     try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, policy: .longFormAudio)
   }
 
   private static let sessionQueue = DispatchQueue(label: "com.podcast.analyzer.audiosession", qos: .userInitiated)
   #endif
 
-  func activateAudioSession() {
+  func activateAudioSession(afterSong: Bool = false) {
     #if os(iOS)
     // Off the main actor: setActive is a synchronous IPC round trip that can
     // block for hundreds of ms (Xcode's "AVAudioSession Hang Risk"). Serial
@@ -42,10 +45,50 @@ extension AudioManager {
         logger.info("Audio session activated")
       } catch {
         logger.error("Failed to activate audio session: \(error.localizedDescription, privacy: .public)")
+        if afterSong { Self.activateMixableSession(logger) }
+      }
+      if afterSong {
+        Task { @MainActor in AudioManager.shared.playOnceSessionIsBack() }
       }
     }
     #endif
   }
+
+  #if os(iOS)
+  /// In the background, iOS lets no app take audio over from another, and
+  /// MusicKit's player counts as another. A mixable session is still allowed:
+  /// the song has stopped, so there is nothing to mix with. Opening the app
+  /// trades it back for an ordinary one.
+  private nonisolated static func activateMixableSession(_ logger: Logger) {
+    do {
+      try configureSessionCategory(mixable: true)
+      try AVAudioSession.sharedInstance().setActive(true)
+      logger.notice("Audio session activated as mixable after a song")
+    } catch {
+      logger.error("Mixable audio session failed too: \(error.localizedDescription, privacy: .public)")
+    }
+  }
+
+  /// `load` asked the player to play before the session was back, which can
+  /// leave it paused, or waiting if it streams.
+  private func playOnceSessionIsBack() {
+    guard isPlaying, currentSong == nil, let player, player.timeControlStatus != .playing else { return }
+    logger.info("Starting the player again now the session is back from Apple Music")
+    player.play()
+    player.rate = playbackRate
+  }
+
+  /// Trades the background mixable fallback for an ordinary session and Lock
+  /// Screen controls once the app becomes active.
+  func reclaimMixableAudioSession() {
+    guard isPlaying, currentEpisode != nil, currentSong == nil,
+      AVAudioSession.sharedInstance().categoryOptions.contains(.mixWithOthers)
+    else { return }
+    logger.info("Reclaiming ordinary audio session from mixable fallback")
+    activateAudioSession()
+    claimNowPlaying(toSystem: true)
+  }
+  #endif
 
   func deactivateAudioSession() {
     #if os(iOS)
@@ -90,7 +133,7 @@ extension AudioManager {
     // so the next play rebuilds it, instead of silently doing nothing.
     mediaServicesResetTask = Task { @MainActor [weak self] in
       for await _ in NotificationCenter.default.notifications(named: AVAudioSession.mediaServicesWereResetNotification) {
-        guard let self else { return }
+        guard let self, self.currentSong == nil else { continue }
         self.logger.warning("Media services were reset — rebuilding player on next play")
         self.cleanup()
         self.isPlaying = false
@@ -109,6 +152,9 @@ extension AudioManager {
       context.source == .system
     else { return }
     if context.interruptionContext?.reason == .routeDisconnected { return }
+
+    // MusicKit's player taking over for a song is not an interruption.
+    guard currentSong == nil else { return }
 
     // A second deactivation while already paused (Siri over a call) must not
     // clear what the first one recorded.

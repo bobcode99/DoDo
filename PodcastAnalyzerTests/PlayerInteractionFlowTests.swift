@@ -452,7 +452,7 @@ struct PlayerInteractionFlowTests {
 
             let restored = coordinator.restoreQueue()
             #expect(restored.map(\.title) == ["A", "B"], "order is restored, not just membership")
-            #expect(restored.first?.audioURL == "https://example.com/A.mp3")
+            #expect(restored.first?.episode?.audioURL == "https://example.com/A.mp3")
         }
     }
 

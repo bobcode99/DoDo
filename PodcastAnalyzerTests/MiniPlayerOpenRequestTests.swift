@@ -39,7 +39,7 @@ struct MiniPlayerOpenRequest {
         navigation.requestExpandPlayer()
 
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let host = UIHostingController(rootView: MiniPlayerBar(navigation: navigation).modelContainer(container))
+        let host = UIHostingController(rootView: Host(navigation: navigation).modelContainer(container))
         let window = UIWindow(windowScene: scene)
         window.rootViewController = host
         window.isHidden = false
@@ -51,6 +51,15 @@ struct MiniPlayerOpenRequest {
         #expect(host.presentedViewController != nil)
         #expect(!navigation.shouldExpandPlayer)
         host.dismiss(animated: false)
+    }
+
+    private struct Host: View {
+        let navigation: NotificationNavigationManager
+        @State private var isPlayerOpen = false
+
+        var body: some View {
+            MiniPlayerBar(navigation: navigation, showExpandedPlayer: $isPlayerOpen)
+        }
     }
 }
 

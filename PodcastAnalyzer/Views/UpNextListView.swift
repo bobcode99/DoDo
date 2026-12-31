@@ -80,7 +80,7 @@ struct UpNextListView: View {
       onRemoveFromUpNext: episode.id == nowPlayingId
         ? nil
         : {
-          if let queued = AudioManager.shared.queue.first(where: { $0.id == episode.id }) {
+          if let queued = AudioManager.shared.queuedEpisodes.first(where: { $0.id == episode.id }) {
             AudioManager.shared.removeFromQueue(queued)
           }
           viewModel.dismissFromUpNext(episode)
