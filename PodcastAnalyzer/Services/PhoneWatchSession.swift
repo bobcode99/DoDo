@@ -191,7 +191,39 @@ final class PhoneWatchSession: NSObject {
       podcast(rssUrl: rssUrl)?.setSubscribed(false)
       context?.saveOrLog()
       refreshLibrary()
+    case .transcript:
+      break  // Answered in the reply.
     }
+  }
+
+  /// Without a stored transcript the phone writes the lines of what it is
+  /// playing for as long as the watch keeps asking.
+  private func transcript(podcastTitle: String, episodeTitle: String, at watchTime: TimeInterval?) -> WatchTranscript {
+    let manager = AudioManager.shared
+    var answer = WatchTranscript(
+      phoneTime: manager.currentTime, phoneRate: manager.isPlaying ? Double(manager.playbackRate) : 0)
+    var sentences: [TranscriptSentence] = []
+    if let stored = TranscriptStore.shared.loadSegments(episodeTitle: episodeTitle, podcastTitle: podcastTitle) {
+      sentences = TranscriptGrouping.groupIntoSentences(stored)
+    } else if watchTime == nil, let episode = manager.currentEpisode,
+      episode.title == episodeTitle, episode.podcastTitle == podcastTitle
+    {
+      let shows = FetchDescriptor<PodcastInfoModel>(predicate: #Predicate { $0.title == podcastTitle })
+      var file: URL?
+      if case .downloaded(let path) = DownloadManager.shared.getDownloadState(
+        episodeTitle: episodeTitle, podcastTitle: podcastTitle)
+      {
+        file = URL(filePath: path)
+      }
+      LiveTranscriber.shared.keepWriting(
+        episode, language: (try? context?.fetch(shows))?.first?.feedLanguage ?? "", localFile: file)
+      sentences = LiveTranscriber.shared.sentences
+    }
+    let time = watchTime ?? manager.currentTime
+    answer.lines = sentences
+      .filter { $0.endTime > time - 30 && $0.startTime < time + 120 }
+      .map { .init(start: $0.startTime, text: $0.isMusicMarker ? "♪" : $0.text) }
+    return answer
   }
 
   private static let pendingEpisodeCountsKey = "watchPendingEpisodeCounts"
@@ -285,6 +317,15 @@ extension PhoneWatchSession: WCSessionDelegate {
     replyHandler: @escaping ([String: Any]) -> Void
   ) {
     guard let command = decodeCommand(from: message) else { return }
+    if case .transcript(let podcastTitle, let episodeTitle, let time) = command {
+      // Not marked Sendable, though WatchConnectivity takes the answer on any thread.
+      nonisolated(unsafe) let reply = replyHandler
+      Task { @MainActor in
+        let answer = self.transcript(podcastTitle: podcastTitle, episodeTitle: episodeTitle, at: time)
+        reply((try? JSONEncoder().encode(answer)).map { [WatchMessageKey.transcript: $0] } ?? [:])
+      }
+      return
+    }
     Task { @MainActor in self.apply(command) }
     replyHandler([:])
   }

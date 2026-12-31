@@ -24,6 +24,28 @@ nonisolated enum WatchCommand: Codable, Sendable, Equatable {
   case setSaved(PlaybackEpisode, Bool)
   case setWatchEpisodeCount(rssUrl: String, count: Int)
   case unsubscribe(rssUrl: String)
+
+  /// "What is being said around here?" Answered with a `WatchTranscript`.
+  /// The time is the watch's own, nil when the phone is the one playing.
+  case transcript(podcastTitle: String, episodeTitle: String, at: TimeInterval?)
+}
+
+/// A few minutes of an episode's words. The phone's clock comes along, so the
+/// watch can follow the phone's player between answers.
+nonisolated struct WatchTranscript: Codable, Sendable, Equatable {
+  struct Line: Codable, Sendable, Equatable, Identifiable {
+    var start: TimeInterval
+    var text: String
+    var id: TimeInterval { start }
+  }
+
+  var lines: [Line] = []
+  var phoneTime: TimeInterval = 0
+  /// 0 while the phone is paused.
+  var phoneRate: Double = 0
+
+  /// The line being said at `time`: the last one that has begun.
+  func line(at time: TimeInterval) -> Line? { lines.last { $0.start <= time } }
 }
 
 nonisolated struct WatchLibrarySnapshot: Codable, Sendable, Equatable {
@@ -56,4 +78,6 @@ nonisolated enum WatchMessageKey {
   static let library = "library"
   /// A JSON-encoded `WatchStatus`, watch → phone, in the watch's own context.
   static let watchStatus = "watchStatus"
+  /// A JSON-encoded `WatchTranscript`, phone → watch, in a reply.
+  static let transcript = "transcript"
 }

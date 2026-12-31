@@ -32,6 +32,12 @@ struct PlayerOptionsView: View {
           ActionLabel("Up Next", systemImage: "list.bullet")
         }
 
+        NavigationLink {
+          TranscriptView()
+        } label: {
+          ActionLabel("Transcript", systemImage: "captions.bubble")
+        }
+
         if showsWatchControls {
           Section {
             SpeedControl()
