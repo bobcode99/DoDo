@@ -63,7 +63,7 @@ struct MusicSettingsSection: View {
           if !isOn { AudioManager.shared.removeSongs() }
         }
     } footer: {
-      Text("Play Apple Music songs between episodes, and find the song at the end of an episode. Playing songs requires an Apple Music subscription.")
+      Text("Play Apple Music songs between episodes, and find the songs played in an episode. Playing songs requires an Apple Music subscription.")
     }
   }
 }

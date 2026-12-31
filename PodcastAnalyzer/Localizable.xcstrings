@@ -168,6 +168,22 @@
         }
       }
     },
+    "%lld%% · tap to stop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% · 点按停止"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% · 點一下停止"
+          }
+        }
+      }
+    },
     "A different show with the same name is already in your library." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -750,34 +766,34 @@
         }
       }
     },
-    "Checking the end of the episode…" : {
+    "Checks the last few minutes. Download to check it all." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在识别单集结尾…"
+            "value" : "识别最后几分钟。下载后可识别整集。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在辨識單集結尾…"
+            "value" : "辨識最後幾分鐘。下載後可辨識整集。"
           }
         }
       }
     },
-    "Checks the last few minutes with Shazam" : {
+    "Checks the whole episode with Shazam" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用 Shazam 识别最后几分钟"
+            "value" : "用 Shazam 识别整集"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用 Shazam 辨識最後幾分鐘"
+            "value" : "用 Shazam 辨識整集"
           }
         }
       }
@@ -1288,18 +1304,34 @@
         }
       }
     },
-    "Find Ending Song" : {
+    "Find Songs" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "查找片尾歌曲"
+            "value" : "查找歌曲"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尋找片尾歌曲"
+            "value" : "尋找歌曲"
+          }
+        }
+      }
+    },
+    "Finding Songs…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查找歌曲…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在尋找歌曲…"
           }
         }
       }
@@ -2268,6 +2300,22 @@
         }
       }
     },
+    "None at the end. Download to check the whole episode." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "片尾没有歌曲。下载后可识别整集。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "片尾沒有歌曲。下載後可辨識整集。"
+          }
+        }
+      }
+    },
     "Not enough storage space. Free up at least 50 MB and try again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2397,6 +2445,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟 (%lld)"
+          }
+        }
+      }
+    },
+    "Only the end was checked. Check the whole episode." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只识别了片尾。点按识别整集。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只辨識了片尾。點一下辨識整集。"
           }
         }
       }
@@ -2534,18 +2598,18 @@
         }
       }
     },
-    "Play Apple Music songs between episodes, and find the song at the end of an episode. Playing songs requires an Apple Music subscription." : {
+    "Play Apple Music songs between episodes, and find the songs played in an episode. Playing songs requires an Apple Music subscription." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在单集之间播放 Apple Music 歌曲，并找出单集结尾播放的歌。播放歌曲需要订阅 Apple Music。"
+            "value" : "在单集之间播放 Apple Music 歌曲，并找出单集里播放的歌。播放歌曲需要订阅 Apple Music。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在單集之間播放 Apple Music 歌曲，並找出單集結尾播放的歌。播放歌曲需要訂閱 Apple Music。"
+            "value" : "在單集之間播放 Apple Music 歌曲，並找出單集裡播放的歌。播放歌曲需要訂閱 Apple Music。"
           }
         }
       }
@@ -3222,6 +3286,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止 MCP 伺服器"
+          }
+        }
+      }
+    },
+    "Stops the search" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止查找"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止尋找"
           }
         }
       }

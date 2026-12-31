@@ -3,7 +3,7 @@
 //  PodcastAnalyzer
 //
 //  iOS episode landing page. Single ScrollView containing the episode
-//  header, a merged action row (Play / Download / Transcript / AI Analysis),
+//  header, Play and Download, a card (Transcript / AI Insights / songs),
 //  and the episode summary — the header scrolls with the content.
 //
 //  Aliased to MacEpisodeDetailView on macOS so shared iOS-leaning files
@@ -201,12 +201,7 @@ struct EpisodeDetailView: View {
                 .accessibilityHint("Open the AI analysis for this episode")
 
                 if isMusicOn, let audioURL = viewModel.audioURL.flatMap(URL.init(string:)) {
-                    Divider().padding(.leading, 52)
-                    EndingSongRow(
-                        episodeID: EpisodeKeyUtils.makeKey(
-                            podcastTitle: viewModel.podcastTitle, episodeTitle: viewModel.title),
-                        audioURL: audioURL,
-                        localFile: viewModel.localAudioPath.map { URL(filePath: $0) })
+                    EpisodeSongRows(viewModel: viewModel, audioURL: audioURL)
                 }
             }
             .background(.regularMaterial, in: .rect(cornerRadius: 16))

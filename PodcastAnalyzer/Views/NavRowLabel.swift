@@ -16,6 +16,8 @@ struct NavRowLabel: View {
     let subtitle: LocalizedStringKey
     /// A cover to show in place of the icon.
     var artworkURL: URL?
+    /// Off for a row that doesn't open another page.
+    var showsChevron = true
 
     /// The icon tile tracks Dynamic Type — a fixed frame left it stranded at a
     /// fraction of the label's height at accessibility text sizes.
@@ -42,13 +44,15 @@ struct NavRowLabel: View {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .bold()
-                .foregroundStyle(.tertiary)
-                // Decorative: the row is already a link, and VoiceOver was
-                // reading "…, chevron right" after every title.
-                .accessibilityHidden(true)
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .bold()
+                    .foregroundStyle(.tertiary)
+                    // Decorative: the row is already a link, and VoiceOver was
+                    // reading "…, chevron right" after every title.
+                    .accessibilityHidden(true)
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)

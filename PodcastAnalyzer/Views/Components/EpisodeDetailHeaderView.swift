@@ -15,17 +15,15 @@ struct EpisodeDetailHeaderView: View {
     #if os(macOS)
     private let artworkSize: CGFloat = 160
     private let artworkCornerRadius: CGFloat = 14
-    private let topSpacing: CGFloat = 18
-    private let titleFont: Font = .title3
+    private let titleFont: Font = .title3.weight(.semibold)
     private let podcastTitleFont: Font = .subheadline
     private let metadataFont: Font = .footnote
     #else
-    private let artworkSize: CGFloat = 80
+    private let artworkSize: CGFloat = 64
     private let artworkCornerRadius: CGFloat = 10
-    private let topSpacing: CGFloat = 12
-    private let titleFont: Font = .subheadline
-    private let podcastTitleFont: Font = .footnote
-    private let metadataFont: Font = .caption
+    private let titleFont: Font = .title2.bold()
+    private let podcastTitleFont: Font = .subheadline
+    private let metadataFont: Font = .subheadline
     #endif
 
     /// Value-based navigation route built lazily.
@@ -57,7 +55,6 @@ struct EpisodeDetailHeaderView: View {
         #else
         compactHeader
             .padding(.horizontal)
-            .padding(.vertical, 10)
             .task { await performBrowseLookup() }
         #endif
     }
@@ -66,11 +63,19 @@ struct EpisodeDetailHeaderView: View {
 
     @ViewBuilder
     private var compactHeader: some View {
-        HStack(alignment: .top, spacing: 12) {
-            artwork
-            metadataColumn
-            Spacer()
+        // The title gets the full width: beside the cover, a long one broke
+        // into many short lines.
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                artwork
+                VStack(alignment: .leading, spacing: 4) {
+                    podcastTitleLink
+                    metadataRow
+                }
+            }
+            titleView
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Wide (macOS) Header
@@ -81,7 +86,11 @@ struct EpisodeDetailHeaderView: View {
         HStack(alignment: .top, spacing: 20) {
             artwork
             VStack(alignment: .leading, spacing: 10) {
-                metadataColumn
+                VStack(alignment: .leading, spacing: 6) {
+                    titleView
+                    podcastTitleLink
+                    metadataRow
+                }
                 EpisodePlaybackRow(viewModel: viewModel, showDeleteConfirmation: $showDeleteConfirmation)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -102,21 +111,11 @@ struct EpisodeDetailHeaderView: View {
     }
 
     @ViewBuilder
-    private var metadataColumn: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            titleView
-            podcastTitleLink
-            metadataRow
-        }
-    }
-
-    @ViewBuilder
     private var titleView: some View {
         if let translatedTitle = viewModel.translation.translatedEpisodeTitle {
             VStack(alignment: .leading, spacing: 4) {
                 Text(translatedTitle)
                     .font(titleFont)
-                    .fontWeight(.semibold)
                     .multilineTextAlignment(.leading)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
@@ -134,7 +133,6 @@ struct EpisodeDetailHeaderView: View {
         } else {
             Text(viewModel.title)
                 .font(titleFont)
-                .fontWeight(.semibold)
                 .multilineTextAlignment(.leading)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
