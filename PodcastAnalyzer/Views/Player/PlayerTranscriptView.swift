@@ -163,7 +163,7 @@ struct PlayerTranscriptView: View {
       .accessibilityAddTraits(isActive ? .isSelected : [])
       .accessibilityHint("Plays from here")
 
-      ForEach(songs.filter { $0.time.map { sentence.startTime..<nextStart(after: sentence) ~= $0 } ?? false }) { song in
+      ForEach(songs.filter { $0.time.map { sentence.startTime..<songsEnd(after: sentence) ~= $0 } ?? false }) { song in
         Link(destination: song.url) {
           Label("\(song.title) · \(song.artist)", systemImage: "music.note")
             .font(.subheadline.weight(.semibold))
@@ -177,8 +177,10 @@ struct PlayerTranscriptView: View {
     }
   }
 
-  private func nextStart(after sentence: TranscriptSentence) -> TimeInterval {
-    sentences.first { $0.startTime > sentence.startTime }?.startTime ?? .infinity
+  /// At most 30 seconds on: after a live line, the rest of the episode can be missing.
+  private func songsEnd(after sentence: TranscriptSentence) -> TimeInterval {
+    let next = sentences.first { $0.startTime > sentence.startTime }?.startTime ?? .infinity
+    return min(next, sentence.endTime + 30)
   }
 
   private var problem: LocalizedStringKey? {
