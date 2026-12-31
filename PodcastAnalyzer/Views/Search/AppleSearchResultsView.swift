@@ -42,7 +42,7 @@ struct AppleSearchResultsView: View {
                 Spacer()
                 Text("No results found")
                     .foregroundStyle(.secondary)
-                Text("Search covers the Apple Podcasts directory. If a show isn't listed there, add it by RSS URL in Settings ▸ Subscriptions.")
+                Text("Search covers the Apple Podcasts directory. If a show isn't listed there, add it by RSS URL under Subscriptions in Settings.")
                     .font(.footnote)
                     .foregroundStyle(.tertiary)
                     .multilineTextAlignment(.center)

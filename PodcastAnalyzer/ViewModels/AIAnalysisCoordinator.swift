@@ -177,7 +177,7 @@ final class AIAnalysisCoordinator {
     let settings = AISettingsManager.shared
 
     guard settings.hasConfiguredProvider else {
-      cloudAnalysisState = .error(String.appLocalized("No API key configured. Go to Settings > AI Analysis."))
+      cloudAnalysisState = .error(String.appLocalized("No API key configured. Go to the AI Analysis settings."))
       return
     }
 
@@ -223,7 +223,7 @@ final class AIAnalysisCoordinator {
     else { return }
 
     guard isProviderConfigured() else {
-      cloudQuestionState = .error(String.appLocalized("No API key configured. Go to Settings > AI Analysis."))
+      cloudQuestionState = .error(String.appLocalized("No API key configured. Go to the AI Analysis settings."))
       return
     }
 

@@ -34,7 +34,7 @@ struct AutoDownloadShowsView: View {
       }
     }
     .navigationTitle("Per Show")
-    .platformToolbarTitleDisplayMode()
+    .toolbarTitleDisplayMode(.inline)
     .toolbar {
       if !podcasts.isEmpty {
         Menu("Set All") {

@@ -49,8 +49,8 @@ struct WhatsNewSheet: View {
             icon: "waveform.badge.magnifyingglass", tint: .blue, title: "What Was That Song?",
             description: "Find the songs in an episode, and jump to where it plays.")
           feature(
-            icon: "text.below.photo", tint: .orange, title: "A Clearer Episode Page",
-            description: "Bigger titles, and Play right where you expect it.")
+            icon: "quote.bubble.fill", tint: .orange, title: "Read Along",
+            description: "See each line as it's spoken. Tap one to jump there.")
         }
       }
       .padding(.horizontal, 28)

@@ -32,8 +32,7 @@ struct OnboardingView: View {
           .tag(OnboardingPage.finish)
       }
     }
-    .tabViewStyle(.page)
-    .indexViewStyle(.page(backgroundDisplayMode: .always))
+    .tabViewStyle(.page(indexDisplayMode: .never))
     .ignoresSafeArea()
     .task {
       // A returning user's Apple ID already has subscriptions in iCloud —

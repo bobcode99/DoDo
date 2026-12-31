@@ -133,7 +133,7 @@ struct DownloadsNotificationsSettingsScreen: View {
       iCloudSection
     }
     .navigationTitle("Downloads & Notifications")
-    .platformToolbarTitleDisplayMode()
+    .toolbarTitleDisplayMode(.inline)
     .task { await cloud.refreshAccountStatus() }
   }
 
@@ -303,7 +303,7 @@ struct PlaybackSettingsScreen: View {
       }
     }
     .navigationTitle("Playback")
-    .platformToolbarTitleDisplayMode()
+    .toolbarTitleDisplayMode(.inline)
   }
 }
 
@@ -363,7 +363,7 @@ struct TranscriptsTranslationSettingsScreen: View {
       }
     }
     .navigationTitle("Transcripts & Translation")
-    .platformToolbarTitleDisplayMode()
+    .toolbarTitleDisplayMode(.inline)
     .onAppear {
       viewModel.checkTranscriptModelStatus()
     }
@@ -459,7 +459,7 @@ struct SubscriptionsSettingsScreen: View {
       }
     }
     .navigationTitle("Subscriptions")
-    .platformToolbarTitleDisplayMode()
+    .toolbarTitleDisplayMode(.inline)
     .sheet(isPresented: $showAddFeedSheet) {
       AddFeedView(viewModel: viewModel, modelContext: modelContext) {
         showAddFeedSheet = false
@@ -475,7 +475,7 @@ struct SubscriptionsSettingsScreen: View {
         // that opens this sheet already says what the import is, so the title
         // only has to name the source.
         .navigationTitle("Apple Podcasts")
-        .platformToolbarTitleDisplayMode()
+        .toolbarTitleDisplayMode(.inline)
         .toolbar {
           ToolbarItem(placement: .confirmationAction) {
             Button("Done") { showImportInstructions = false }
@@ -559,8 +559,6 @@ struct AppearanceSettingsScreen: View {
       .pickerStyle(.segmented)
       .labelsHidden()
       #endif
-    } header: {
-      Text("Appearance")
     } footer: {
       Text("System follows your device's Light/Dark setting.")
     }
@@ -706,7 +704,7 @@ struct AppearanceSettingsScreen: View {
       }
     }
     .navigationTitle("Appearance")
-    .platformToolbarTitleDisplayMode()
+    .toolbarTitleDisplayMode(.inline)
   }
 }
 
@@ -735,9 +733,6 @@ struct GeneralSettingsScreen: View {
             Text(language.title).tag(language.id)
           }
         }
-        #if os(iOS)
-        .pickerStyle(.menu)
-        #endif
 
         // A flat Picker over 174 storefronts was unusable, and most people
         // want two of them — the editor handles ticking, ordering and adding
@@ -782,6 +777,6 @@ struct GeneralSettingsScreen: View {
     .sheet(isPresented: $showingRegions) {
       DiscoveryRegionsView()
     }
-    .platformToolbarTitleDisplayMode()
+    .toolbarTitleDisplayMode(.inline)
   }
 }

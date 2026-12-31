@@ -19,7 +19,7 @@ enum YapError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidServerURL:
-            .appLocalizedNonisolated("The yap server URL is invalid. Check Settings > Transcript > Yap Server.")
+            .appLocalizedNonisolated("The yap server URL is invalid. Check it in Settings.")
         case .serverError(let message):
             String(format: .appLocalizedNonisolated("Yap server error: %@"), message)
         case .emptyTranscript:

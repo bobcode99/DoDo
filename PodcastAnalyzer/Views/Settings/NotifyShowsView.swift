@@ -35,7 +35,7 @@ struct NotifyShowsView: View {
       }
     }
     .navigationTitle("Choose Shows")
-    .platformToolbarTitleDisplayMode()
+    .toolbarTitleDisplayMode(.inline)
     .toolbar {
       if !podcasts.isEmpty {
         Menu("Set All") {

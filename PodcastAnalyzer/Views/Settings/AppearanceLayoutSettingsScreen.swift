@@ -92,6 +92,6 @@ struct AppearanceLayoutSettingsScreen: View {
       }
     }
     .navigationTitle("Layout")
-    .platformToolbarTitleDisplayMode()
+    .toolbarTitleDisplayMode(.inline)
   }
 }

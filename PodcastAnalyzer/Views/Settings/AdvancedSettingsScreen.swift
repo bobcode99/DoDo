@@ -32,7 +32,7 @@ struct AdvancedSettingsScreen: View {
         case .yapServer:
           Text("Yap Server is a local HTTP service wrapping Apple Speech. No model download required.")
         case .appleSpeech:
-          Text("Each podcast uses the language from its RSS feed; download the model for the languages you listen to.")
+          Text("Runs on this device, free and private.")
         }
       }
 
@@ -85,7 +85,7 @@ struct AdvancedSettingsScreen: View {
       }
     }
     .navigationTitle("Advanced")
-    .platformToolbarTitleDisplayMode()
+    .toolbarTitleDisplayMode(.inline)
     .onAppear {
       WhisperModelManager.shared.checkAllModelStatuses()
     }

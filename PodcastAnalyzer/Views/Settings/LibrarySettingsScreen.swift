@@ -25,6 +25,6 @@ struct LibrarySettingsScreen: View {
       }
     }
     .navigationTitle("Library")
-    .platformToolbarTitleDisplayMode()
+    .toolbarTitleDisplayMode(.inline)
   }
 }

@@ -184,22 +184,6 @@
         }
       }
     },
-    "A Clearer Episode Page" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更清楚的单集页面"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更清楚的單集頁面"
-          }
-        }
-      }
-    },
     "A different show with the same name is already in your library." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -553,22 +537,6 @@
         }
       }
     },
-    "Bigger titles, and Play right where you expect it." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标题更大，播放按钮一眼就看到。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標題更大，播放按鈕一眼就看到。"
-          }
-        }
-      }
-    },
     "Built-in on-device speech recognition. Fast setup, no extra download required." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -651,19 +619,19 @@
         }
       }
     },
-    "Can't reach the Yap server. Make sure it's running and the URL is correct in Settings › Transcript › Yap Server." : {
+    "Can't reach the Yap server. Make sure it's running and its URL in Settings is correct." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法连接到 Yap 服务器。请确认服务器正在运行，且“设置 › 逐字稿 › Yap Server”中的网址正确。"
+            "value" : "无法连接到 Yap 服务器。请确认服务器正在运行，且设置里的网址正确。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法連線到 Yap 伺服器。請確認伺服器正在執行，且「設定 › 逐字稿 › Yap Server」中的網址正確。"
+            "value" : "無法連線到 Yap 伺服器。請確認伺服器正在執行，且設定裡的網址正確。"
           }
         }
       }
@@ -1944,19 +1912,19 @@
         }
       }
     },
-    "Model not found. Please select a different model in Settings > AI Analysis." : {
+    "Model not found. Please select a different model in the AI Analysis settings." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "找不到模型。请到“设置 > AI 分析”选择其他模型。"
+            "value" : "找不到模型。请到“AI 分析”设置选择其他模型。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "找不到模型。請到「設定 > AI 分析」選擇其他模型。"
+            "value" : "找不到模型。請到「AI 分析」設定選擇其他模型。"
           }
         }
       }
@@ -2027,36 +1995,36 @@
         }
       }
     },
-    "No API key configured. Go to Settings > AI Analysis." : {
+    "No API key configured. Go to the AI Analysis settings." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未设置 API 密钥。请前往“设置”>“AI 分析”。"
+            "value" : "尚未设置 API 密钥。请前往“AI 分析”设置。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未設定 API 金鑰。請前往「設定」>「AI 分析」。"
+            "value" : "尚未設定 API 金鑰。請前往「AI 分析」設定。"
           }
         }
       }
     },
-    "No API key configured. Please add your API key in Settings > AI Analysis." : {
+    "No API key configured. Please add your API key in the AI Analysis settings." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未设置 API 密钥。请到“设置 > AI 分析”添加你的 API 密钥。"
+            "value" : "尚未设置 API 密钥。请到“AI 分析”设置添加你的 API 密钥。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未設定 API 金鑰。請到「設定 > AI 分析」加入你的 API 金鑰。"
+            "value" : "尚未設定 API 金鑰。請到「AI 分析」設定加入你的 API 金鑰。"
           }
         }
       }
@@ -2129,19 +2097,19 @@
         }
       }
     },
-    "No model selected for %@. Open Settings > AI Analysis and pick one — the list loads from the provider once your API key is in." : {
+    "No model selected for %@. Open the AI Analysis settings and pick one — the list loads from the provider once your API key is in." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未选择 %@ 的模型。请到“设置 > AI 分析”选择一个；输入 API 密钥后，列表会从提供商载入。"
+            "value" : "尚未选择 %@ 的模型。请到“AI 分析”设置选择一个；输入 API 密钥后，列表会从提供商载入。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未選擇 %@ 的模型。請到「設定 > AI 分析」選擇一個；輸入 API 金鑰後，清單會從供應商載入。"
+            "value" : "尚未選擇 %@ 的模型。請到「AI 分析」設定選擇一個；輸入 API 金鑰後，清單會從供應商載入。"
           }
         }
       }
@@ -3739,19 +3707,19 @@
         }
       }
     },
-    "The yap server URL is invalid. Check Settings > Transcript > Yap Server." : {
+    "The yap server URL is invalid. Check it in Settings." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "yap 服务器网址无效。请检查“设置 > 逐字稿 > Yap Server”。"
+            "value" : "yap 服务器网址无效。请到设置检查。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "yap 伺服器網址無效。請檢查「設定 > 逐字稿 > Yap Server」。"
+            "value" : "yap 伺服器網址無效。請到設定檢查。"
           }
         }
       }
@@ -18172,20 +18140,20 @@
         }
       }
     },
-    "Search covers the Apple Podcasts directory. If a show isn't listed there, add it by RSS URL in Settings ▸ Subscriptions." : {
+    "Search covers the Apple Podcasts directory. If a show isn't listed there, add it by RSS URL under Subscriptions in Settings." : {
       "comment" : "A description of the podcast search.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索范围为 Apple Podcasts 目录。如果目录中没有该节目，可在“设置 ▸ 订阅”中以 RSS 链接添加。"
+            "value" : "搜索范围为 Apple Podcasts 目录。如果目录中没有该节目，可在设置的“订阅”中以 RSS 链接添加。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜尋範圍為 Apple Podcasts 目錄。如果目錄中沒有該節目，可在「設定 ▸ 訂閱」中以 RSS 網址新增。"
+            "value" : "搜尋範圍為 Apple Podcasts 目錄。如果目錄中沒有該節目，可在設定的「訂閱」中以 RSS 網址新增。"
           }
         }
       }
@@ -23605,6 +23573,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "邊聽邊看"
+          }
+        }
+      }
+    },
+    "Runs on this device, free and private." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这台设备上运行，免费且保护隐私。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在這台裝置上執行，免費且保護隱私。"
           }
         }
       }
