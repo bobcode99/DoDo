@@ -499,6 +499,7 @@ class BackgroundSyncManager {
     }
 
     // Notify only for shows whose per-show notification switch is on.
+    await checkNotificationPermission()
     if notifiableNewEpisodes > 0 && isNotificationsEnabled && notificationPermissionStatus == .authorized {
       let notifiable = Set(podcasts.filter(\.notifyNewEpisodes).map(\.title))
       await sendNewEpisodesNotification(
@@ -606,6 +607,14 @@ class BackgroundSyncManager {
 // to keep it a readable size; same file, so they still reach its private state.
 extension BackgroundSyncManager {
   // MARK: - Notifications
+
+  /// Asked when a show is followed, the first time there is anything to tell.
+  func askToNotify() {
+    guard isNotificationsEnabled, notificationPermissionStatus == .notDetermined,
+      UserDefaults.standard.bool(forKey: Constants.hasCompletedOnboardingKey)
+    else { return }
+    requestNotificationPermission()
+  }
 
   func requestNotificationPermission() {
     Task {

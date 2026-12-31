@@ -9,10 +9,12 @@
 
 #if os(iOS)
 import CoreData
+import SwiftData
 import SwiftUI
 
 struct OnboardingView: View {
   @AppStorage(Constants.hasCompletedOnboardingKey) private var hasCompletedOnboarding = false
+  @Environment(\.modelContext) private var modelContext
   @State private var currentPage = OnboardingPage.welcome
   /// nil = not checked yet; true = this Apple ID already has subscriptions in
   /// iCloud, so the last page restores instead of asking for an import.
@@ -20,14 +22,8 @@ struct OnboardingView: View {
 
   var body: some View {
     TabView(selection: $currentPage) {
-      WelcomeOnboardingPage(onNext: { currentPage = .region })
+      WelcomeOnboardingPage(onNext: { withAnimation { currentPage = .finish } })
         .tag(OnboardingPage.welcome)
-      RegionOnboardingPage(onNext: { currentPage = .permissions })
-        .tag(OnboardingPage.region)
-      PermissionsOnboardingPage(onNext: { currentPage = .transcription })
-        .tag(OnboardingPage.permissions)
-      TranscriptionOnboardingPage(onNext: { currentPage = .finish })
-        .tag(OnboardingPage.transcription)
       if hasCloudSubscriptions == true {
         RestoreFromICloudOnboardingPage(onDone: completeOnboarding)
           .tag(OnboardingPage.finish)
@@ -59,6 +55,11 @@ struct OnboardingView: View {
 
   private func completeOnboarding() {
     hasCompletedOnboarding = true
+    // Shows that came along can have new episodes to tell about.
+    let followed = FetchDescriptor<PodcastInfoModel>(predicate: #Predicate { $0.isSubscribed })
+    if let count = try? modelContext.fetchCount(followed), count > 0 {
+      BackgroundSyncManager.shared.askToNotify()
+    }
   }
 }
 
