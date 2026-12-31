@@ -12,6 +12,7 @@ struct TranscriptView: View {
   @State private var session = WatchSessionManager.shared
   @State private var transcript = WatchTranscript()
   @State private var receivedAt: Date?
+  @State private var episodeKey: String?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private func time(at date: Date) -> TimeInterval {
@@ -60,8 +61,11 @@ struct TranscriptView: View {
           }
         }
       }
-      .onChange(of: activeID, initial: true) { old, id in
-        withAnimation(reduceMotion || old == nil ? nil : .smooth) { proxy.scrollTo(id, anchor: .center) }
+      // The first line too: each answer drops lines at the top, which moves the rest.
+      .onChange(of: [activeID, transcript.lines.first?.id], initial: true) { old, new in
+        // Unwrapped: an optional never matches a row.
+        guard let activeID else { return }
+        withAnimation(reduceMotion || old == new ? nil : .smooth) { proxy.scrollTo(activeID, anchor: .center) }
       }
     }
   }
@@ -72,6 +76,12 @@ struct TranscriptView: View {
       let playing: (podcast: String, title: String)? = session.watchIsSource
         ? player.episode.map { ($0.podcastTitle, $0.title) }
         : session.nowPlaying.map { ($0.podcastTitle, $0.episodeTitle) }
+      let key = playing.map { EpisodeKeyUtils.makeKey(podcastTitle: $0.podcast, episodeTitle: $0.title) }
+      if key != episodeKey {
+        episodeKey = key
+        transcript = WatchTranscript()
+        receivedAt = nil
+      }
       if let playing,
         let answer = await session.transcript(
           podcastTitle: playing.podcast, episodeTitle: playing.title,
