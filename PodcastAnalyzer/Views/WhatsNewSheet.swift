@@ -16,14 +16,8 @@ struct WhatsNewSheet: View {
   @Environment(\.dismiss) private var dismiss
 
   /// The user's own shows, for the picture at the top.
-  @Query(Self.twoShows) private var shows: [PodcastInfoModel]
+  @Query(filter: #Predicate<PodcastInfoModel> { $0.isSubscribed }) private var shows: [PodcastInfoModel]
   @ScaledMetric private var iconWidth: Double = 40
-
-  private static var twoShows: FetchDescriptor<PodcastInfoModel> {
-    var descriptor = FetchDescriptor<PodcastInfoModel>(predicate: #Predicate { $0.isSubscribed })
-    descriptor.fetchLimit = 2
-    return descriptor
-  }
 
   var body: some View {
     ScrollView {
