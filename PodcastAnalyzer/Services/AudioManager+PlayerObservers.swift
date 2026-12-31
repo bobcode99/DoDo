@@ -133,6 +133,11 @@ extension AudioManager {
       postPlaybackPositionUpdate(forceSync: true)
     }
 
+    if switchToDownload() {
+      resume()
+      return
+    }
+
     if duration > 0, currentTime >= Self.nearEndMinimumPlayed,
       currentTime + Self.nearEndTolerance >= duration
     {

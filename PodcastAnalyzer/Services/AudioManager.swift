@@ -99,6 +99,7 @@ class AudioManager: NSObject {
   var playbackStateGeneration: UInt64 = 0
 
   private(set) var episodeLoadedAt = Date.distantPast
+  private var hasJumped = false
 
   @ObservationIgnored var mediaSession: MediaSession<AudioManager>?
   var nowPlayingElapsed: TimeInterval = 0
@@ -183,6 +184,43 @@ class AudioManager: NSObject {
       return url
     }
     return URL(string: episode.audioURL)
+  }
+
+  /// Leaves the stream for the episode's finished download, whose times are
+  /// exact and which needs no network. A nil `time` goes on from here. False
+  /// when there is nothing to switch to.
+  @discardableResult
+  func switchToDownload(at time: TimeInterval? = nil) -> Bool {
+    guard currentSong == nil, let episode = currentEpisode,
+      (player?.currentItem?.asset as? AVURLAsset)?.url.isFileURL == false,
+      let file = downloadedFileURL(for: episode)
+    else { return false }
+    let (rate, length, loadedAt) = (playbackRate, duration, episodeLoadedAt)
+    let lag = hasJumped ? Self.streamLag(of: file, duration: duration) : 0
+    // Not 0, which would skip the show's intro.
+    let start = max(time ?? currentTime - lag, 0.01)
+    logger.info("Moving from the stream to the download at \(Int(start))s")
+    guard isPlaying else {
+      // Play loads what fits when there is no player.
+      cleanup()
+      currentTime = start
+      return true
+    }
+    load(
+      episode: episode, audioURL: episode.audioURL, startTime: start,
+      imageURL: episode.imageURL, useDefaultSpeed: false)
+    // Still the same episode, so what was known about it stays.
+    (playbackRate, duration, episodeLoadedAt) = (rate, length, loadedAt)
+    player?.rate = rate
+    return true
+  }
+
+  /// How far a stream can play behind the time it gives after a jump. In an MP3
+  /// of varying bitrate the player goes by the header's table, which counts in
+  /// 256ths of the file. "Xing" marks those; a constant bitrate has "Info" there.
+  static func streamLag(of file: URL, duration: TimeInterval) -> TimeInterval {
+    let head = (try? Data(contentsOf: file, options: .mappedIfSafe))?.prefix(1_000_000)
+    return head?.firstRange(of: Data("Xing".utf8)) == nil ? 0 : duration / 256
   }
 
   var isOffline: Bool {
@@ -327,6 +365,7 @@ class AudioManager: NSObject {
     loadChapters(for: episode, from: asset)
 
     let effectiveStart = start > 0 ? start : overrides.skipIntro
+    hasJumped = effectiveStart > 0
     if effectiveStart > 0 {
       currentTime = effectiveStart
       player?.seek(
@@ -386,6 +425,7 @@ class AudioManager: NSObject {
       resumeSong()
       return
     }
+    switchToDownload()
     if let pausedAt {
       self.pausedAt = nil
       let rewind = max(Self.resumeRewind(afterPause: Date().timeIntervalSince(pausedAt)), missedInFade)
@@ -463,6 +503,10 @@ class AudioManager: NSObject {
       recordSeek()
       return
     }
+    if switchToDownload(at: time) {
+      recordSeek()
+      return
+    }
     let beforeTime = currentTime
     logger.info("seek(to:) requested target=\(String(format: "%.3f", time))s currentBefore=\(String(format: "%.3f", beforeTime))s")
     let cmTime = CMTime(seconds: time, preferredTimescale: 600)
@@ -474,6 +518,7 @@ class AudioManager: NSObject {
     // Without this, AVPlayer defaults to kCMTimePositiveInfinity tolerances and
     // may snap to a nearby keyframe — causing transcript taps to jump to the
     // wrong timestamp.
+    hasJumped = true
     seeksInFlight += 1
     player?.seek(to: cmTime, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] finished in
       Task { @MainActor in

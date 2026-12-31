@@ -210,13 +210,7 @@ final class PhoneWatchSession: NSObject {
     } else if watchTime == nil, let episode = manager.currentEpisode,
       episode.title == episodeTitle, episode.podcastTitle == podcastTitle
     {
-      var file: URL?
-      if case .downloaded(let path) = DownloadManager.shared.getDownloadState(
-        episodeTitle: episodeTitle, podcastTitle: podcastTitle)
-      {
-        file = URL(filePath: path)
-      }
-      LiveTranscriber.shared.keepWriting(episode, localFile: file)
+      LiveTranscriber.shared.keepWriting(episode, localFile: manager.downloadedFileURL(for: episode))
       sentences = LiveTranscriber.shared.sentences
       answer.state = switch LiveTranscriber.shared.status {
       case .listening: .ready

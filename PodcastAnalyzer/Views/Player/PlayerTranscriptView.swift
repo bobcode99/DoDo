@@ -20,6 +20,7 @@ struct PlayerTranscriptView: View {
   @State private var activeID: Int?
   @State private var hasLanded = false
   @State private var isStored = false
+  @State private var hasAskedForFile = false
   @State private var showsLanguagePicker = false
   @State private var tappedLine = 0
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -62,9 +63,13 @@ struct PlayerTranscriptView: View {
     // Not behind a locked screen, where nobody reads them.
     .task(id: [needsLiveLines, scenePhase != .background]) {
       while scenePhase != .background, !Task.isCancelled {
+        playFromFile()
         isStored = TranscriptStore.shared.exists(episodeTitle: episode.title, podcastTitle: episode.podcastTitle)
-        guard needsLiveLines else { return }
-        live.keepWriting(episode, localFile: detail.localAudioPath.map { URL(filePath: $0) })
+        if needsLiveLines {
+          live.keepWriting(episode, localFile: AudioManager.shared.downloadedFileURL(for: episode))
+        } else if AudioManager.shared.downloadedFileURL(for: episode) != nil {
+          return
+        }
         try? await Task.sleep(for: .seconds(5))
       }
     }
@@ -75,6 +80,22 @@ struct PlayerTranscriptView: View {
       showSubtitleSettings: .constant(false),
       showRegenerateConfirmation: .constant(false),
       showTranslationLanguagePicker: $showsLanguagePicker)
+  }
+
+  /// A stream can play seconds away from the time it gives, and the words with
+  /// it. Downloads once per visit, by the rules of automatic downloads, so a
+  /// cancelled one stays cancelled.
+  private func playFromFile() {
+    if AudioManager.shared.isPlaying { AudioManager.shared.switchToDownload() }
+    let network = NetworkMonitor.shared
+    guard !hasAskedForFile,
+      network.isOnWiFiOrEthernet
+        || network.isCellular && UserDefaults.standard.bool(forKey: "allowCellularAutoDownload")
+    else { return }
+    hasAskedForFile = true
+    DownloadManager.shared.downloadEpisode(
+      episode: detail.episode, podcastTitle: episode.podcastTitle,
+      language: LiveTranscriber.language(of: episode), requestedByUser: false)
   }
 
   // MARK: - Lines

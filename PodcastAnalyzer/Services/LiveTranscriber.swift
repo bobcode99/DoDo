@@ -34,6 +34,7 @@ final class LiveTranscriber {
   private(set) var sentences: [TranscriptSentence] = []
 
   private var episodeID: String?
+  private var localFile: URL?
   private var lines = LiveLines()
 
   private var playhead: TimeInterval { AudioManager.shared.currentTime }
@@ -45,12 +46,15 @@ final class LiveTranscriber {
   /// seconds. Writing stops soon after nobody does. Lines already written stay
   /// for the next visit.
   func keepWriting(_ episode: PlaybackEpisode, localFile: URL?) {
-    if episodeID != episode.id {
+    // A download can carry other adverts than the stream, so its lines start
+    // over. The old ones stay up until the first new one.
+    if episodeID != episode.id || self.localFile != localFile {
       writing?.cancel()
       writing = nil
+      if episodeID != episode.id { sentences = [] }
       episodeID = episode.id
+      self.localFile = localFile
       lines = LiveLines()
-      sentences = []
       status = .listening
     }
     if writing == nil {
@@ -76,7 +80,7 @@ final class LiveTranscriber {
       return false
     }
 
-    let language = Self.language(Self.feedLanguage(of: episode.podcastTitle), of: episode)
+    let language = Self.language(of: episode)
     logger.info("Live transcript in \(language, privacy: .public)")
     let service = TranscriptService(language: language)
     if status != .noLanguageModel, await !service.isModelReady() { status = .downloadingModel(0) }
@@ -108,7 +112,7 @@ final class LiveTranscriber {
         try await LiveTranscriptionRun(
           reader: reader, locale: await service.targetLocale, terms: terms, start: start
         ).transcribe(playhead: { AudioManager.shared.currentTime }) { new, settledTo in
-          self.add(new, settledTo: settledTo, for: episode)
+          self.add(new, settledTo: settledTo)
         }
         lines.reachedEnd()
       } catch is LiveTranscriptionRun.PlayheadLeft {
@@ -130,8 +134,9 @@ final class LiveTranscriber {
     return false
   }
 
-  private func add(_ new: [LiveLine], settledTo end: TimeInterval?, for episode: PlaybackEpisode) {
-    guard episodeID == episode.id else { return }
+  private func add(_ new: [LiveLine], settledTo end: TimeInterval?) {
+    // One last answer can come after the lines started over.
+    guard !Task.isCancelled else { return }
     status = .listening
     lines.add(new, settledTo: end)
     sentences = TranscriptGrouping.groupIntoSentences(lines.lines.map {
@@ -141,9 +146,11 @@ final class LiveTranscriber {
   }
 
   /// Looked up here: a page can ask for lines before it has loaded its show.
-  private static func feedLanguage(of podcastTitle: String) -> String {
-    let shows = FetchDescriptor<PodcastInfoModel>(predicate: #Predicate { $0.title == podcastTitle })
-    return (try? AppIntentsModelStore.container?.mainContext.fetch(shows))?.first?.feedLanguage ?? ""
+  static func language(of episode: PlaybackEpisode) -> String {
+    let title = episode.podcastTitle
+    let shows = FetchDescriptor<PodcastInfoModel>(predicate: #Predicate { $0.title == title })
+    let show = (try? AppIntentsModelStore.container?.mainContext.fetch(shows))?.first
+    return language(show?.feedLanguage ?? "", of: episode)
   }
 
   /// A show played from the charts has no feed language here, so its own words
