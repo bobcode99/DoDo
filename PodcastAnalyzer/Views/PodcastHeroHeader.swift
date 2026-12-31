@@ -134,30 +134,35 @@ struct PodcastHeroHeader<Description: View>: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      artworkAndTitle
-      actionButtons
+      VStack(alignment: .leading, spacing: 0) {
+        artworkAndTitle
+        actionButtons
+      }
+      .padding(.horizontal, 20)
+      .padding(.top, 4)
+      .background(alignment: .top) {
+        // Fades to clear rather than to a background colour so the tint bleeds
+        // into whatever the list is drawn on, in either colour scheme. Gone
+        // before the description, which is dark text in light mode.
+        LinearGradient(
+          stops: [
+            .init(color: deep, location: 0),
+            .init(color: mid, location: 0.8),
+            .init(color: mid.opacity(0), location: 1),
+          ],
+          startPoint: .top,
+          endPoint: .bottom
+        )
+        .ignoresSafeArea(edges: .top)
+        .padding(.leading, -bleed.leading)
+        .padding(.trailing, -bleed.trailing)
+        .padding(.bottom, -36)
+      }
       description()
-        .padding(.top, 16)
+        .padding(.top, 24)
+        .padding(.horizontal, 20)
     }
-    .padding(.horizontal, 20)
-    .padding(.top, 4)
     .padding(.bottom, 12)
-    .background(alignment: .top) {
-      // Fades to clear rather than to a background colour so the tint bleeds
-      // into whatever the list is drawn on, in either colour scheme.
-      LinearGradient(
-        stops: [
-          .init(color: deep, location: 0),
-          .init(color: mid, location: 0.55),
-          .init(color: mid.opacity(0), location: 1),
-        ],
-        startPoint: .top,
-        endPoint: .bottom
-      )
-      .ignoresSafeArea(edges: .top)
-      .padding(.leading, -bleed.leading)
-      .padding(.trailing, -bleed.trailing)
-    }
     .background(alignment: .top) {
       // Solid rather than a continuation of the gradient: this strip sits above
       // the gradient's first stop, which is `deep` anyway, so the two meet with
