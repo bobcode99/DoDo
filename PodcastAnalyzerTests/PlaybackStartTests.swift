@@ -169,20 +169,23 @@ struct PlaybackStart {
 
             #expect(!manager.skipMusic(from: 100, to: 100.25))
             #expect(manager.skipMusic(from: 299.9, to: 300.15))
-            #expect(manager.currentTime == 400)
+            #expect(manager.currentTime == 398.5, "just before the end, so no words are lost")
 
             manager.seek(to: 595)
             #expect(!manager.skipMusic(from: 599.9, to: 600.15))
         }
     }
 
-    @Test("Only long music is worth a skip; short breaks don't split it")
+    @Test("Short breaks don't split a song, but talk between two jingles does")
     func musicWorthSkipping() {
         let music: [MusicDetectionService.TimeRange] = [
-            .init(start: 0, end: 8), .init(start: 100, end: 115), .init(start: 120, end: 130),
-            .init(start: 200, end: 260)
+            .init(start: 0, end: 3), .init(start: 100, end: 115), .init(start: 118, end: 130),
+            // Eight seconds of talk between two jingles.
+            .init(start: 200, end: 206), .init(start: 214, end: 220)
         ]
-        #expect(AudioManager.worthSkipping(music) == [.init(start: 100, end: 130), .init(start: 200, end: 260)])
+        #expect(AudioManager.worthSkipping(music) == [
+            .init(start: 100, end: 130), .init(start: 200, end: 206), .init(start: 214, end: 220)
+        ])
     }
 
     @Test("Only a varying bitrate makes a stream lag")

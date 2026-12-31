@@ -23705,18 +23705,18 @@
         }
       }
     },
-    "Skipping the start applies to episodes you start fresh. Resuming returns you to where you left off.\n\nSkip Music works in downloaded episodes, for songs and other music over 20 seconds. To hear it, skip back." : {
+    "Skipping the start applies to episodes you start fresh. Resuming returns you to where you left off.\n\nSkip Music works in downloaded episodes, for songs and jingles over 5 seconds. To hear one, skip back." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "跳过开头只适用于从头播放的单集。继续播放时会回到上次的位置。\n\n“跳过音乐”适用于已下载的单集，会跳过歌曲和超过 20 秒的音乐。想听的话，倒退即可。"
+            "value" : "跳过开头只适用于从头播放的单集。继续播放时会回到上次的位置。\n\n“跳过音乐”适用于已下载的单集，会跳过歌曲和超过 5 秒的转场音乐。想听的话，倒退即可。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "跳過開頭只適用於從頭播放的單集。繼續播放時會回到上次的位置。\n\n「跳過音樂」適用於已下載的單集，會跳過歌曲和超過 20 秒的音樂。想聽的話，倒轉即可。"
+            "value" : "跳過開頭只適用於從頭播放的單集。繼續播放時會回到上次的位置。\n\n「跳過音樂」適用於已下載的單集，會跳過歌曲和超過 5 秒的轉場音樂。想聽的話，倒轉即可。"
           }
         }
       }

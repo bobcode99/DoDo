@@ -86,7 +86,7 @@ struct PodcastSettingsView: View {
           Text("""
             Skipping the start applies to episodes you start fresh. Resuming returns you to where you left off.
 
-            Skip Music works in downloaded episodes, for songs and other music over 20 seconds. To hear it, skip back.
+            Skip Music works in downloaded episodes, for songs and jingles over 5 seconds. To hear one, skip back.
             """)
         }
       }

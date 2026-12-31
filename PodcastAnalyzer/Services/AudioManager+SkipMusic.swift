@@ -4,10 +4,14 @@ import OSLog
 /// Skips the music in shows that have "Skip Music" on. Needs the downloaded
 /// file: the whole of it is checked, and a stream's times aren't exact.
 extension AudioManager {
-  /// Shorter music is a jingle between two topics, over before anyone minds.
-  private nonisolated static let shortestSkip: TimeInterval = 20
-  /// Quiet or spoken parts this short are still the same music.
-  private nonisolated static let longestBreak: TimeInterval = 10
+  /// Short enough for the jingle between two topics.
+  private nonisolated static let shortestSkip: TimeInterval = 5
+  /// Up to one window of the classifier heard as something else is still the
+  /// same music. More could be someone talking between two jingles.
+  private nonisolated static let longestBreak: TimeInterval = 4
+  /// The classifier can place the end over a second late. Landing before it
+  /// keeps the first words after the music.
+  private nonisolated static let leadIn: TimeInterval = 1.5
 
   func findMusicToSkip(in url: URL) {
     musicToSkip = []
@@ -49,7 +53,7 @@ extension AudioManager {
     if duration > 0, music.end >= duration - 5 {
       handlePlaybackEnded()
     } else {
-      seek(to: music.end)
+      seek(to: music.end - Self.leadIn)
     }
     return true
   }
