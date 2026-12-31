@@ -97,6 +97,7 @@ enum LibrarySubpageRoute: Hashable {
   case latest
   case downloadingEpisodes
   case collection(LibraryEpisodeCollection)
+  case analysis
 }
 
 /// Library episode lists built from stored episode rows.

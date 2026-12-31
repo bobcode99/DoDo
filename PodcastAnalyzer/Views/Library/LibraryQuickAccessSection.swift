@@ -48,7 +48,7 @@ struct LibraryQuickAccessSection: View {
           LibraryLink(.history)
           LibraryLink(.transcribed)
           LibraryLink(
-            value: LibraryAnalysisRoute(), title: Constants.analysisString,
+            route: .analysis, title: Constants.analysisString,
             symbol: Constants.analysisIconName, tint: .pink, showsDivider: false)
         }
       }
@@ -59,8 +59,8 @@ struct LibraryQuickAccessSection: View {
 
 // MARK: - Link row
 
-private struct LibraryLink<Value: Hashable, Tint: ShapeStyle>: View {
-  let value: Value
+private struct LibraryLink<Tint: ShapeStyle>: View {
+  let route: LibrarySubpageRoute
   let title: LocalizedStringKey
   let symbol: String
   let tint: Tint
@@ -70,7 +70,7 @@ private struct LibraryLink<Value: Hashable, Tint: ShapeStyle>: View {
   @ScaledMetric(relativeTo: .body) private var iconWidth: Double = 24
 
   var body: some View {
-    NavigationLink(value: value) {
+    NavigationLink(value: route) {
       HStack(spacing: 8) {
         Image(systemName: symbol)
           .font(.body)
@@ -107,18 +107,7 @@ private struct LibraryLink<Value: Hashable, Tint: ShapeStyle>: View {
   }
 }
 
-extension LibraryLink where Value == LibrarySubpageRoute {
-  init(
-    route: LibrarySubpageRoute, title: LocalizedStringKey, symbol: String, tint: Tint,
-    count: Int? = nil, showsDivider: Bool = true
-  ) {
-    self.init(
-      value: route, title: title, symbol: symbol, tint: tint, count: count,
-      showsDivider: showsDivider)
-  }
-}
-
-extension LibraryLink where Value == LibrarySubpageRoute, Tint == Color {
+extension LibraryLink where Tint == Color {
   init(_ collection: LibraryEpisodeCollection, showsDivider: Bool = true) {
     self.init(
       route: .collection(collection), title: collection.title, symbol: collection.symbol,
