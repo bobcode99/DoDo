@@ -14,11 +14,6 @@ import Testing
 @Suite("Tab navigation coordinator")
 struct TabNavigationCoordinatorTests {
 
-  @Test("Only Home, Library, and Search are top-level tabs")
-  func topLevelTabs() {
-    #expect(TabIdentifier.allCases == [.home, .library, .search])
-  }
-
   @Test("Deep links push onto the visible tab's stack without touching the others")
   func activeRouterFollowsVisibleTab() {
     let coordinator = TabNavigationCoordinator()

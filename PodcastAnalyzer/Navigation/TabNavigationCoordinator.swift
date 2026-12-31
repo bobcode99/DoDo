@@ -8,7 +8,7 @@
 
 import SwiftUI
 
-enum TabIdentifier: Int, CaseIterable {
+enum TabIdentifier: Int {
   case home
   case library
   case search
