@@ -14,6 +14,8 @@ struct NavRowLabel: View {
     let tint: Color
     let title: LocalizedStringKey
     let subtitle: LocalizedStringKey
+    /// A cover to show in place of the icon.
+    var artworkURL: URL?
 
     /// The icon tile tracks Dynamic Type — a fixed frame left it stranded at a
     /// fraction of the label's height at accessibility text sizes.
@@ -21,11 +23,15 @@ struct NavRowLabel: View {
 
     var body: some View {
         HStack(spacing: 13) {
-            Image(systemName: icon)
-                .font(.body)
-                .foregroundStyle(tint)
-                .frame(width: tileSize, height: tileSize)
-                .background(tint.opacity(0.15), in: .rect(cornerRadius: 9))
+            if let artworkURL {
+                CachedArtworkImage(urlString: artworkURL.absoluteString, size: tileSize, cornerRadius: 9)
+            } else {
+                Image(systemName: icon)
+                    .font(.body)
+                    .foregroundStyle(tint)
+                    .frame(width: tileSize, height: tileSize)
+                    .background(tint.opacity(0.15), in: .rect(cornerRadius: 9))
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.subheadline)

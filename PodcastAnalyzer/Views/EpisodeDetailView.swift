@@ -27,6 +27,7 @@ struct EpisodeDetailView: View {
     @State private var showSubtitleSettings = false
     @State private var showTranslationLanguagePicker = false
     @State private var showRegenerateConfirmation = false
+    @AppStorage(Constants.musicInQueueKey) private var isMusicOn = false
 
     // Inline timestamp tap handling (description timestamp links).
     @State private var tappedTimestampSeconds: TimeInterval?
@@ -198,6 +199,15 @@ struct EpisodeDetailView: View {
                 .buttonStyle(.plain)
                 .zoomSource(id: aiRoute.id, in: zoomNamespace)
                 .accessibilityHint("Open the AI analysis for this episode")
+
+                if isMusicOn, let audioURL = viewModel.audioURL.flatMap(URL.init(string:)) {
+                    Divider().padding(.leading, 52)
+                    EndingSongRow(
+                        episodeID: EpisodeKeyUtils.makeKey(
+                            podcastTitle: viewModel.podcastTitle, episodeTitle: viewModel.title),
+                        audioURL: audioURL,
+                        localFile: viewModel.localAudioPath.map { URL(filePath: $0) })
+                }
             }
             .background(.regularMaterial, in: .rect(cornerRadius: 16))
         }
