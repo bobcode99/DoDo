@@ -23417,22 +23417,6 @@
         }
       }
     },
-    "The words couldn't be written for this episode. Try again after downloading it." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这一集无法转成文字，下载后再试一次。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這一集無法轉成文字，下載後再試一次。"
-          }
-        }
-      }
-    },
     "No Transcript" : {
       "localizations" : {
         "zh-Hans" : {
@@ -23653,6 +23637,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "逐字稿與翻譯"
+          }
+        }
+      }
+    },
+    "The words couldn't be written for this part. Trying again…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一段无法转成文字，正在重试…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這一段無法轉成文字，正在重試…"
+          }
+        }
+      }
+    },
+    "The show's language couldn't be loaded. Check your connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法载入这个节目的语言，请检查网络连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法載入這個節目的語言，請檢查網路連線。"
+          }
+        }
+      }
+    },
+    "Writing from here needs a large download. Connect to Wi-Fi, or download the episode." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从这里开始需要下载大量数据。请连接 Wi-Fi，或先下载这一集。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從這裡開始需要下載大量資料。請連接 Wi-Fi，或先下載這一集。"
+          }
+        }
+      }
+    },
+    "Not finished. Tap to check again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没找完，点一下重新查找。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒找完，點一下重新尋找。"
           }
         }
       }

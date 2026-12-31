@@ -23,6 +23,8 @@ final class SongFinder {
     var songs: [EpisodeSong]
     /// False when only the end was checked, because the episode isn't downloaded.
     var coversWholeEpisode: Bool
+    /// Stopped, or cut off by an error, with songs found by then.
+    var isUnfinished: Bool?
   }
 
   enum Status: Equatable {
@@ -61,22 +63,26 @@ final class SongFinder {
       } catch {
         // `stop` has cleaned up, and a new search can be on its way.
         guard !Task.isCancelled else { return }
+        keepUnfinished(episodeID)
         statuses[episodeID] = .failed
       }
       tasks[episodeID] = nil
     }
   }
 
-  /// Keeps the songs found so far. The search runs from the end, so what is
-  /// left to check is the part before them.
   func stop(episodeID: String) {
     tasks.removeValue(forKey: episodeID)?.cancel()
-    if case .searching(_, let songs) = statuses.removeValue(forKey: episodeID), !songs.isEmpty {
-      let known = findings[episodeID]?.songs ?? []
-      save(
-        Findings(songs: songs.reduce(known) { Self.merge($1, into: $0) }, coversWholeEpisode: false),
-        for: episodeID)
-    }
+    keepUnfinished(episodeID)
+    statuses[episodeID] = nil
+  }
+
+  private func keepUnfinished(_ episodeID: String) {
+    guard case .searching(_, let songs) = statuses[episodeID], !songs.isEmpty else { return }
+    let known = findings[episodeID]?.songs ?? []
+    save(
+      Findings(
+        songs: songs.reduce(known) { Self.merge($1, into: $0) }, coversWholeEpisode: false, isUnfinished: true),
+      for: episodeID)
   }
 
   func save(_ found: Findings?, for episodeID: String) {

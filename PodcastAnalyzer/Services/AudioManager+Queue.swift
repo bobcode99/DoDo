@@ -51,8 +51,9 @@ extension AudioManager {
   func playUpNext() -> Bool {
     if !queue.isEmpty { return playNextInQueue() }
     guard let next = nextUnplayedCandidate else { return false }
+    let canPlay = !isOffline || downloadedFileURL(for: next) != nil
     ensurePlaying(next)
-    return true
+    return canPlay
   }
 
   func upNextDidChange() {

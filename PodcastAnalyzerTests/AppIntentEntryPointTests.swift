@@ -72,6 +72,8 @@ struct AppIntentEntryPointTests {
         ("Intent Show的最新一集", ["Latest", "EP7 Tea and Cake"]),
         ("Intent Show", ["Latest", "EP7 Tea and Cake"]),
         ("coffee", []),
+        // Only part of a word of the show's title, so it doesn't name the show.
+        ("tent", []),
     ])
     func searchLibrary(query: String, titles: [String]) throws {
         let container = try makeContainer()

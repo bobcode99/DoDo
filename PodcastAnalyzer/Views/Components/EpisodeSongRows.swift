@@ -66,7 +66,7 @@ struct EpisodeSongRows: View {
 
   private var showsSearchRow: Bool {
     guard finder.status(for: episodeID) == nil, let findings = finder.findings(for: episodeID) else { return true }
-    return findings.songs.isEmpty || canCheckMore
+    return findings.songs.isEmpty || canCheckMore || findings.isUnfinished == true
   }
 
   /// The end was checked before the download; now the rest can be too.
@@ -101,7 +101,9 @@ struct EpisodeSongRows: View {
     case .searching(let progress, _): "\(Int(progress * 100))% · tap to stop"
     case .failed: "Couldn't check. Try again, or download the episode first."
     case nil:
-      if canCheckMore {
+      if finder.findings(for: episodeID)?.isUnfinished == true {
+        "Not finished. Tap to check again."
+      } else if canCheckMore {
         "Only the end was checked. Check the whole episode."
       } else if finder.findings(for: episodeID) != nil {
         localFile == nil ? "None at the end. Download to check the whole episode." : "No song found"

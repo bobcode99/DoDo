@@ -111,6 +111,14 @@ extension PodcastEpisodeEntity {
             pubDate: episode.pubDate, duration: episode.duration, guid: episode.guid)
     }
 
+    /// A whole word of the show's title: "AI" doesn't name "Daily Tech".
+    /// Chinese doesn't mark its words, so there any part will do.
+    nonisolated static func names(_ word: String, showTitled title: String) -> Bool {
+        guard title.localizedStandardContains(word) else { return false }
+        return CJKTextUtils.containsCJK(word)
+            || title.split { !$0.isLetter && !$0.isNumber }.contains { $0.localizedStandardCompare(word) == .orderedSame }
+    }
+
     /// Queued episodes with that title, then episodes of the subscribed shows,
     /// newest first. Every word has to be in
     /// the episode's or the show's title. A show named with nothing that
@@ -127,7 +135,7 @@ extension PodcastEpisodeEntity {
             let rest = query.replacingOccurrences(
                 of: show.title, with: " ", options: [.caseInsensitive, .diacriticInsensitive])
             let words = rest.split(whereSeparator: \.isWhitespace).map(String.init)
-                .filter { !show.title.localizedStandardContains($0) }
+                .filter { !names($0, showTitled: show.title) }
             let playable = { (episodes: [PodcastEpisodeInfo]) in
                 episodes.compactMap { episode in
                     episode.audioURL.flatMap { $0.isEmpty ? nil : playback(episode, audioURL: $0, show: show) }
