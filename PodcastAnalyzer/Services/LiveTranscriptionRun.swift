@@ -22,12 +22,12 @@ nonisolated struct LiveLine: Equatable, Sendable {
 /// The lines so far, and which parts of the episode they cover.
 nonisolated struct LiveLines {
   private(set) var lines: [LiveLine] = []
-  private var covered: [ClosedRange<TimeInterval>] = []
+  private var covered: [Range<TimeInterval>] = []
 
   /// A new pass: what it hears replaces drafts an earlier one left behind.
   mutating func begin(at start: TimeInterval) {
     lines.removeAll(where: \.isDraft)
-    covered.append(start...start)
+    covered.append(start..<start)
   }
 
   /// `end` is how far the pass has settled, nil while it is still a draft.
@@ -37,13 +37,13 @@ nonisolated struct LiveLines {
     }
     lines = (lines + new).sorted { $0.start < $1.start }
     if let end, let current = covered.popLast() {
-      covered.append(current.lowerBound...max(current.upperBound, end))
+      covered.append(current.lowerBound..<max(current.upperBound, end))
     }
   }
 
   /// The pass reached the end of the episode, which can be music or silence.
   mutating func reachedEnd() {
-    if let current = covered.popLast() { covered.append(current.lowerBound...(.infinity)) }
+    if let current = covered.popLast() { covered.append(current.lowerBound..<(.infinity)) }
   }
 
   func covers(_ time: TimeInterval) -> Bool { covered.contains { $0.contains(time) } }

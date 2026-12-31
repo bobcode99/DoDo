@@ -13,6 +13,8 @@ struct LiveTranscriptTests {
   func settling() {
     var lines = LiveLines()
     lines.begin(at: 0)
+    // Else a pass that failed before its first line is never tried again while paused.
+    #expect(!lines.covers(0))
     lines.add([line(0, 1, "wel", draft: true)], settledTo: nil)
     lines.add([line(0, 2, "welcome", draft: true)], settledTo: nil)
     #expect(lines.lines.map(\.text) == ["welcome"])
