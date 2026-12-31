@@ -60,10 +60,10 @@ struct WelcomeOnboardingPage: View {
             description: "Transcripts made on your device. Free and private."
           )
           FeatureRow(
-            icon: "sparkles",
+            icon: "quote.bubble.fill",
             color: .orange,
-            title: "Skip the Filler",
-            description: "AI summaries and key quotes — get the point in a minute"
+            title: "Read Along",
+            description: "See each line as it's spoken. Tap one to jump there."
           )
         }
         .padding(.horizontal, 28)

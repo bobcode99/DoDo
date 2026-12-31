@@ -51,15 +51,15 @@ struct TranscriptDownloadStateTests {
         #expect(state == .notAvailable)
     }
 
-    @Test("A transcript URL with no type is not offered, since the format is unknown")
-    func urlWithoutTypeIsNotOffered() async {
+    @Test("A transcript URL with no type is offered: its format shows once it is loaded")
+    func urlWithoutTypeIsOffered() async {
         let (podcast, episode) = uniqueTitles()
 
         let state = await service.getDownloadState(
             episodeTitle: episode, podcastTitle: podcast,
             transcriptURL: "https://example.com/1.vtt", transcriptType: nil)
 
-        #expect(state == .notAvailable)
+        #expect(state == .available(url: "https://example.com/1.vtt", type: ""))
     }
 
     // MARK: - Errors

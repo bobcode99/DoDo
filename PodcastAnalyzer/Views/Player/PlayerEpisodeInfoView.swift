@@ -2,7 +2,10 @@ import SwiftUI
 
 struct PlayerEpisodeInfoView: View {
     var viewModel: ExpandedPlayerViewModel
+    /// With a small cover, above the transcript.
+    var isCompact = false
     let onNavigateToEpisodeDetail: () -> Void
+    let onOpenTranscript: () -> Void
     let onNavigateToPodcast: () -> Void
 
     var body: some View {
@@ -12,7 +15,7 @@ struct PlayerEpisodeInfoView: View {
         // menu button, which broke as soon as the title wrapped or the width
         // changed.
         VStack(alignment: .leading, spacing: 6) {
-            if let date = viewModel.episodeDate {
+            if !isCompact, let date = viewModel.episodeDate {
                 Text(Formatters.formatDate(date))
                     .font(.caption2)
                     .fontWeight(.semibold)
@@ -21,10 +24,14 @@ struct PlayerEpisodeInfoView: View {
             }
 
             HStack(alignment: .center, spacing: 12) {
+                if isCompact {
+                    CachedArtworkImage(urlString: viewModel.imageURL?.absoluteString, size: 48)
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     MarqueeText(
                         text: viewModel.episodeTitle,
-                        font: .title3,
+                        font: isCompact ? .headline : .title3,
                         fontWeight: .bold,
                         alignment: .leading
                     )
@@ -47,39 +54,44 @@ struct PlayerEpisodeInfoView: View {
 
                 Spacer(minLength: 0)
 
-                Menu {
-                    EpisodeMenuActions(
-                        isStarred: viewModel.isStarred,
-                        isCompleted: viewModel.isCompleted,
-                        downloadState: viewModel.downloadState,
-                        audioURL: viewModel.audioURL,
-                        onToggleStar: viewModel.toggleStar,
-                        onTogglePlayed: viewModel.togglePlayed,
-                        onDownload: viewModel.startDownload,
-                        onCancelDownload: viewModel.cancelDownload,
-                        onDeleteDownload: viewModel.deleteDownload,
-                        onShare: viewModel.shareEpisode
-                    )
-                    Section {
-                        Button("Go to Episode", systemImage: "info.circle", action: onNavigateToEpisodeDetail)
-                        if viewModel.podcastModel != nil {
-                            Button("Go to Show", systemImage: "square.stack", action: onNavigateToPodcast)
-                        }
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle.fill")
-                        .font(.system(size: 28))
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                }
-                .frame(width: 44, height: 44)
-                .accessibilityLabel("More options")
+                if viewModel.currentEpisode != nil { menu }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 32)
+    }
+
+    private var menu: some View {
+        Menu {
+            EpisodeMenuActions(
+                isStarred: viewModel.isStarred,
+                isCompleted: viewModel.isCompleted,
+                downloadState: viewModel.downloadState,
+                audioURL: viewModel.audioURL,
+                onToggleStar: viewModel.toggleStar,
+                onTogglePlayed: viewModel.togglePlayed,
+                onDownload: viewModel.startDownload,
+                onCancelDownload: viewModel.cancelDownload,
+                onDeleteDownload: viewModel.deleteDownload,
+                onShare: viewModel.shareEpisode
+            )
+            Section {
+                Button("Go to Episode", systemImage: "info.circle", action: onNavigateToEpisodeDetail)
+                Button("Full Transcript", systemImage: "captions.bubble", action: onOpenTranscript)
+                if viewModel.podcastModel != nil {
+                    Button("Go to Show", systemImage: "square.stack", action: onNavigateToPodcast)
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle.fill")
+                .font(.system(size: 28))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.secondary)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .frame(width: 44, height: 44)
+        .accessibilityLabel("More options")
     }
 
     private var showName: some View {

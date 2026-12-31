@@ -38,14 +38,18 @@ struct LibraryQuickAccessSection: View {
           LibraryLink(.inProgress)
           LibraryLink(
             route: .saved, title: "Saved", symbol: "star.fill", tint: .yellow,
-            count: viewModel.savedEpisodes.count, showsDivider: !isRegularWidth)
-        }
-        VStack(spacing: 0) {
+            count: viewModel.savedEpisodes.count)
           LibraryLink(
             route: .downloaded, title: "Downloaded", symbol: "arrow.down.circle.fill", tint: .green,
-            count: viewModel.downloadedEpisodes.count + viewModel.downloadingEpisodes.count)
+            count: viewModel.downloadedEpisodes.count + viewModel.downloadingEpisodes.count,
+            showsDivider: !isRegularWidth)
+        }
+        VStack(spacing: 0) {
           LibraryLink(.history)
-          LibraryLink(.transcribed, showsDivider: false)
+          LibraryLink(.transcribed)
+          LibraryLink(
+            route: .analysis, title: Constants.analysisString,
+            symbol: Constants.analysisIconName, tint: .pink, showsDivider: false)
         }
       }
       .background(.regularMaterial, in: .rect(cornerRadius: 12))

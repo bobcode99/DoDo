@@ -21,6 +21,7 @@ extension SFSpeechRecognizer {
   /// inferred @MainActor and trips dispatch_assert_queue when invoked there.
   /// Forming the closure inside this `nonisolated` function avoids the
   /// inference — resume is thread-safe by design.
+  @discardableResult
   static nonisolated func requestAuthorizationStatus() async -> SFSpeechRecognizerAuthorizationStatus {
     await withCheckedContinuation { continuation in
       requestAuthorization { continuation.resume(returning: $0) }

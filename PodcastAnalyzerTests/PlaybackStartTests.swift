@@ -6,6 +6,7 @@
 //  the serialized player suite: these drive `AudioManager.shared`.
 //
 
+import AVFoundation
 import Foundation
 import SwiftData
 import Testing
@@ -92,6 +93,83 @@ struct PlaybackStart {
         }
     }
 
+    private var isStreaming: Bool? {
+        (manager.player?.currentItem?.asset as? AVURLAsset).map { !$0.url.isFileURL }
+    }
+
+    @Test("A download that finishes during streaming takes over at the next jump or resume")
+    func finishedDownloadTakesOver() async throws {
+        let file = try chapteredAudioURL()
+        let previousRate = manager.playbackRate
+        try await withStore { _, _ in
+            defer { manager.setPlaybackRate(previousRate) }
+            for title in ["Jump", "Resume"] {
+                let key = EpisodeKeyUtils.makeKey(podcastTitle: "Start Show", episodeTitle: title)
+                defer { DownloadManager.shared.downloadStates[key] = nil }
+                play(episode(title), at: 3)
+                manager.setPlaybackRate(1.5)
+                manager.duration = 60
+                #expect(isStreaming == true)
+                DownloadManager.shared.downloadStates[key] = .downloaded(localPath: file.path)
+
+                if title == "Jump" {
+                    manager.seek(to: 2)
+                    #expect(manager.currentTime == 2)
+                    #expect(manager.duration == 60, "kept until the file is read")
+                } else {
+                    manager.pause()
+                    #expect(isStreaming == true, "not while paused")
+                    manager.resume()
+                    #expect(manager.currentTime == 3)
+                }
+                #expect(isStreaming == false)
+                #expect(manager.isPlaying)
+                #expect(manager.playbackRate == 1.5)
+                #expect(!manager.switchToDownload(), "already there")
+            }
+        }
+    }
+
+    @Test("A jump while paused starts exactly there from the download")
+    func jumpWhilePaused() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mp3")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data("Xing".utf8).write(to: file)
+        let key = EpisodeKeyUtils.makeKey(podcastTitle: "Start Show", episodeTitle: "Paused")
+        defer { DownloadManager.shared.downloadStates[key] = nil }
+        try await withStore { _, _ in
+            play(episode("Paused"), at: 900)
+            manager.duration = 2560
+            manager.pause()
+            DownloadManager.shared.downloadStates[key] = .downloaded(localPath: file.path)
+
+            manager.seek(to: 600)
+            #expect(!manager.isPlaying)
+            manager.resume()
+            #expect(manager.currentTime == 600)
+
+            // Without a jump of its own, it goes back by what the stream was behind.
+            DownloadManager.shared.downloadStates[key] = nil
+            manager.stop()
+            play(episode("Paused"), at: 900)
+            manager.duration = 2560
+            manager.pause()
+            DownloadManager.shared.downloadStates[key] = .downloaded(localPath: file.path)
+            manager.resume()
+            #expect(manager.currentTime == 890)
+        }
+    }
+
+    @Test("Only a varying bitrate makes a stream lag")
+    func streamLag() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mp3")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data("cover...Xing....".utf8).write(to: file)
+        #expect(AudioManager.streamLag(of: file, duration: 2560) == 10)
+        try Data("cover...Info....".utf8).write(to: file)
+        #expect(AudioManager.streamLag(of: file, duration: 2560) == 0)
+    }
+
     @Test("A start time on the loaded episode moves there and plays; without one it toggles")
     func explicitStartOnCurrent() async throws {
         try await withStore { _, _ in
@@ -161,7 +239,7 @@ struct PlaybackStart {
 
     @Test("Offline, the queue skips to the first downloaded episode")
     func offlineQueuePick() {
-        let queue = [episode("A"), episode("B")]
+        let queue = [episode("A"), episode("B")].map(QueueItem.episode)
         #expect(AudioManager.nextPlayableIndex(in: queue, isOffline: false) { _ in false } == 0)
         #expect(AudioManager.nextPlayableIndex(in: queue, isOffline: true) { $0.title == "B" } == 1)
         #expect(AudioManager.nextPlayableIndex(in: queue, isOffline: true) { _ in false } == nil)

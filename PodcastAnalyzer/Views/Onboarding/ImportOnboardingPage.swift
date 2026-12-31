@@ -41,13 +41,23 @@ struct ImportOnboardingPage: View {
 
         ImportShortcutInstructionsView()
           .padding(.horizontal, 28)
-
-        Button("Start Fresh", action: onSkip)
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-          .padding(.top, 28)
-          .padding(.bottom, 52)
       }
+      .padding(.bottom, 24)
+      .onboardingColumn()
+    }
+    .scrollBounceBehavior(.basedOnSize)
+    // What most people do, so it stays in reach while the steps scroll.
+    .safeAreaBar(edge: .bottom) {
+      Button(action: onSkip) {
+        Text("Start Fresh")
+          .font(.headline)
+          .frame(maxWidth: .infinity)
+          .padding(.vertical, 16)
+          .accentFilled(in: .rect(cornerRadius: 14))
+      }
+      .buttonStyle(.plain)
+      .padding(.horizontal, 24)
+      .padding(.bottom, 40)
       .onboardingColumn()
     }
     // Safety net for the shortcut-driven import: when it finishes on this

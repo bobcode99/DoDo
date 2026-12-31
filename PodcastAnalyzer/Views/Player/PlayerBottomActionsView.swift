@@ -2,8 +2,11 @@ import SwiftUI
 
 struct PlayerBottomActionsView: View {
     let queueCount: Int
+    /// False for a song, which has no episode page or transcript.
+    let hasEpisode: Bool
     let onNavigateToEpisodeDetail: () -> Void
-    let onOpenTranscript: () -> Void
+    let showsTranscript: Bool
+    let onToggleTranscript: () -> Void
     let onOpenQueue: () -> Void
 
     var body: some View {
@@ -13,30 +16,35 @@ struct PlayerBottomActionsView: View {
                 .frame(width: 44, height: 44)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button(action: onNavigateToEpisodeDetail) {
-                let label = Label("Detail", systemImage: "info.circle")
-                ViewThatFits(in: .horizontal) {
-                    label
-                        .labelStyle(.titleAndIcon)
-                        .font(.subheadline)
-                    label
-                        .labelStyle(.iconOnly)
-                        .font(.title3)
+            if hasEpisode {
+                Button(action: onNavigateToEpisodeDetail) {
+                    let label = Label("Detail", systemImage: "info.circle")
+                    ViewThatFits(in: .horizontal) {
+                        label
+                            .labelStyle(.titleAndIcon)
+                            .font(.subheadline)
+                        label
+                            .labelStyle(.iconOnly)
+                            .font(.title3)
+                    }
+                    .foregroundStyle(.primary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
                 }
-                .foregroundStyle(.primary)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(.rect)
             }
 
             HStack(spacing: 4) {
-                Button(action: onOpenTranscript) {
-                    Image(systemName: "captions.bubble")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
+                if hasEpisode {
+                    Button(action: onToggleTranscript) {
+                        Image(systemName: showsTranscript ? "captions.bubble.fill" : "captions.bubble")
+                            .font(.title3)
+                            .foregroundStyle(showsTranscript ? .primary : .secondary)
+                            .frame(width: 44, height: 44)
+                            .contentShape(.rect)
+                    }
+                    .accessibilityLabel("Transcript")
+                    .accessibilityAddTraits(showsTranscript ? .isSelected : [])
                 }
-                .accessibilityLabel("Transcript")
 
                 queueButton
             }

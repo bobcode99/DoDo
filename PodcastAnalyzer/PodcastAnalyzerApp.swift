@@ -7,7 +7,6 @@
 
 import AppIntents
 import OSLog
-import Speech
 import SwiftData
 import SwiftUI
 import UserNotifications
@@ -255,27 +254,6 @@ struct PodcastAnalyzerApp: App {
           // Cheap to call; no-op on Siri's side if nothing changed.
           PodcastAnalyzerShortcuts.updateAppShortcutParameters()
 
-          // Request critical permissions early so they don't interrupt mid-session.
-          // Only for users who already finished onboarding — new users grant these
-          // deliberately on the onboarding Permissions page, so don't ambush them
-          // with system prompts on first launch.
-          #if os(iOS)
-          if UserDefaults.standard.bool(forKey: Constants.hasCompletedOnboardingKey) {
-            // Speech recognition (used by on-device transcription).
-            // Must be detached: requestAuthorization delivers its callback on a non-main
-            // thread, which would crash under Swift 6 MainActor isolation if called inline.
-            Task.detached(priority: .utility) {
-              SFSpeechRecognizer.requestAuthorization { _ in }
-            }
-            // Notification permission if enabled in settings
-            if BackgroundSyncManager.shared.isNotificationsEnabled {
-              BackgroundSyncManager.shared.requestNotificationPermission()
-            }
-            // Trigger paste permission prompt (used by AI Shortcuts clipboard fallback)
-            _ = UIPasteboard.general.hasStrings
-          }
-          #endif
-
           // Register low-memory warning handler to clear caches. Lives as long
           // as the app, so the observer token is intentionally not kept.
           #if os(iOS)
@@ -326,6 +304,9 @@ struct PodcastAnalyzerApp: App {
       logger.notice("Scene phase: \(String(describing: newPhase), privacy: .public)")
       switch newPhase {
       case .active:
+        #if os(iOS)
+        AudioManager.shared.reclaimMixableAudioSession()
+        #endif
         // Opt-in cleanup of finished episodes (self-throttled to hourly).
         DownloadManager.shared.sweepPlayedDownloads()
         // Re-anchor the app icon badge to the inbox's unread count. Also clears

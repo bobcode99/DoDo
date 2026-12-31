@@ -799,13 +799,13 @@ enum CloudAIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noAPIKey:
-            return String.appLocalizedNonisolated("No API key configured. Please add your API key in Settings > AI Analysis.")
+            return String.appLocalizedNonisolated("No API key configured. Please add your API key in the AI Analysis settings.")
         case .invalidResponse:
             return String.appLocalizedNonisolated("Invalid response from AI provider.")
         case .apiError(let statusCode, let message):
             return parseAPIError(statusCode: statusCode, message: message)
         case .noModelSelected(let provider):
-            return String(format: String.appLocalizedNonisolated("No model selected for %@. Open Settings > AI Analysis and pick one — the list loads from the provider once your API key is in."), provider)
+            return String(format: String.appLocalizedNonisolated("No model selected for %@. Open the AI Analysis settings and pick one — the list loads from the provider once your API key is in."), provider)
         }
     }
 
@@ -819,7 +819,7 @@ enum CloudAIError: LocalizedError {
             return String.appLocalizedNonisolated("Access denied. Your API key may not have permission for this model.")
         case 404:
             if lowercaseMessage.contains("model") {
-                return String.appLocalizedNonisolated("Model not found. Please select a different model in Settings > AI Analysis.")
+                return String.appLocalizedNonisolated("Model not found. Please select a different model in the AI Analysis settings.")
             }
             return String.appLocalizedNonisolated("Resource not found. Please try again.")
         case 429:

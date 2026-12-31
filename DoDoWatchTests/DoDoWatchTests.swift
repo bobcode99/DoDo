@@ -294,3 +294,19 @@ struct HandOffTests {
         #expect(decoded == command)
     }
 }
+
+@MainActor
+@Suite("Transcript from iPhone")
+struct WatchTranscriptTests {
+
+    @Test("The line being said is the last one that has begun")
+    func activeLine() {
+        let transcript = WatchTranscript(lines: [
+            .init(start: 10, text: "one"), .init(start: 14, text: "two"),
+        ])
+        #expect(transcript.line(at: 5) == nil)
+        #expect(transcript.line(at: 13.9)?.text == "one")
+        #expect(transcript.line(at: 14)?.text == "two")
+        #expect(transcript.line(at: 90)?.text == "two")
+    }
+}

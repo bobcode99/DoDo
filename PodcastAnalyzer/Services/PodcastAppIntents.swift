@@ -305,6 +305,7 @@ nonisolated enum PodcastIntentError: Error, CustomLocalizedStringResourceConvert
     case libraryUnavailable
     case showNotFound
     case noPlayableEpisode
+    case nothingUpNext
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -314,6 +315,7 @@ nonisolated enum PodcastIntentError: Error, CustomLocalizedStringResourceConvert
         case .libraryUnavailable: "Your library isn't available. Open DoDo and try again."
         case .showNotFound: "That podcast is no longer in your library."
         case .noPlayableEpisode: "That podcast has no episode to play."
+        case .nothingUpNext: "There is no next episode to play right now."
         }
     }
 }
@@ -427,6 +429,47 @@ struct SkipBackwardIntent: AudioPlaybackIntent {
     }
 }
 
+/// "What's next?": reads the next few items out.
+struct UpNextIntent: AppIntent {
+    static let title: LocalizedStringResource = "What's Next"
+    static let description = IntentDescription("Tells you what plays next")
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let titles = AudioManager.shared.nextItems.prefix(3).map(\.title)
+        guard !titles.isEmpty else { return .result(dialog: "Nothing is up next.") }
+        return .result(dialog: "Up next: \(titles.formatted(.list(type: .and)))")
+    }
+}
+
+struct PlayNextEpisodeIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Play Next Episode"
+    static let description = IntentDescription("Moves on to the next item in the queue")
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        guard AudioManager.shared.playUpNext() else { throw PodcastIntentError.nothingUpNext }
+        return .result()
+    }
+}
+
+struct ClearQueueIntent: AppIntent {
+    static let title: LocalizedStringResource = "Clear Queue"
+    static let description = IntentDescription("Removes everything from the queue")
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard !AudioManager.shared.queue.isEmpty else { return .result(dialog: "Your queue is already empty.") }
+        try await requestConfirmation(
+            actionName: .custom(
+                acceptLabel: "Clear", acceptAlternatives: [], denyLabel: "Cancel", denyAlternatives: [],
+                destructive: true),
+            dialog: "Remove everything from your queue?")
+        AudioManager.shared.clearQueue()
+        return .result(dialog: "Your queue is empty now.")
+    }
+}
+
 /// "What's playing?": answers with the episode and a card to control it from.
 struct WhatsPlayingIntent: AppIntent {
     static let title: LocalizedStringResource = "What's Playing"
@@ -436,11 +479,11 @@ struct WhatsPlayingIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetIntent {
-        guard let episode = AudioManager.shared.currentEpisode else {
+        guard let item = AudioManager.shared.nowPlayingItem else {
             return .result(dialog: "Nothing is playing.", snippetIntent: NowPlayingSnippetIntent())
         }
         return .result(
-            dialog: "\(episode.title), from \(episode.podcastTitle)",
+            dialog: "\(item.title), from \(item.subtitle)",
             snippetIntent: NowPlayingSnippetIntent())
     }
 }
@@ -455,7 +498,7 @@ struct NowPlayingSnippetIntent: SnippetIntent {
     func perform() async throws -> some IntentResult & ShowsSnippetView {
         let player = AudioManager.shared
         var artwork: PlatformImage?
-        if let address = player.currentEpisode?.imageURL,
+        if let address = player.nowPlayingItem?.imageURL,
             let url = URL(string: AppleArtworkURL.canonical(address)) {
             // The card is drawn once, so its artwork has to be loaded by then.
             artwork = try? await ImagePipeline.shared.image(
@@ -463,7 +506,7 @@ struct NowPlayingSnippetIntent: SnippetIntent {
         }
         return .result(
             view: NowPlayingSnippetView(
-                episode: player.currentEpisode, isPlaying: player.isPlaying, artwork: artwork))
+                item: player.nowPlayingItem, isPlaying: player.isPlaying, artwork: artwork))
     }
 }
 
@@ -597,7 +640,7 @@ enum AppIntentsModelStore {
 @MainActor
 private enum SiriPlaybackController {
     static func play() throws {
-        guard AudioManager.shared.currentEpisode != nil else {
+        guard AudioManager.shared.nowPlayingItem != nil else {
             throw PodcastIntentError.nothingToResume
         }
         AudioManager.shared.resume()
@@ -627,6 +670,8 @@ private enum SiriPlaybackController {
 
 // MARK: - App Shortcuts Provider
 
+/// The system allows ten. Importing and the two transcript actions are left
+/// out: they need text handed to them, so they only make sense in Shortcuts.
 struct PodcastAnalyzerShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -709,37 +754,36 @@ struct PodcastAnalyzerShortcuts: AppShortcutsProvider {
         )
 
         AppShortcut(
-            intent: ImportPodcastsIntent(),
+            intent: UpNextIntent(),
             phrases: [
-                "Import podcasts to \(.applicationName)",
-                "Import podcast list with \(.applicationName)",
-                "Subscribe to podcasts using \(.applicationName)",
-                "Import podcast subscriptions to \(.applicationName)"
+                "What's next in \(.applicationName)",
+                "What's up next in \(.applicationName)",
+                "What's in my \(.applicationName) queue"
             ],
-            shortTitle: "Import Podcasts",
-            systemImageName: "square.and.arrow.down"
+            shortTitle: "What's Next",
+            systemImageName: "list.bullet"
         )
 
         AppShortcut(
-            intent: GetCurrentTranscriptIntent(),
+            intent: PlayNextEpisodeIntent(),
             phrases: [
-                "Get transcript from \(.applicationName)",
-                "Get podcast transcript with \(.applicationName)",
-                "Get current episode transcript using \(.applicationName)"
+                "Next episode in \(.applicationName)",
+                "Skip to the next episode in \(.applicationName)",
+                "Play the next episode in \(.applicationName)"
             ],
-            shortTitle: "Get Transcript",
-            systemImageName: "doc.text"
+            shortTitle: "Play Next Episode",
+            systemImageName: "forward.end.fill"
         )
 
         AppShortcut(
-            intent: AnalyzeTranscriptIntent(),
+            intent: ClearQueueIntent(),
             phrases: [
-                "Analyze podcast with \(.applicationName)",
-                "Summarize podcast episode using \(.applicationName)",
-                "Analyze transcript in \(.applicationName)"
+                "Clear my \(.applicationName) queue",
+                "Clear the queue in \(.applicationName)",
+                "Empty the queue in \(.applicationName)"
             ],
-            shortTitle: "Analyze Transcript",
-            systemImageName: "sparkles"
+            shortTitle: "Clear Queue",
+            systemImageName: "text.badge.xmark"
         )
 
         AppShortcut(

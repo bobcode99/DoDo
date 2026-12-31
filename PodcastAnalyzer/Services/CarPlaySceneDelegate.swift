@@ -70,7 +70,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   /// so a short queue still has something to pick.
   private func reloadUpNext() {
     let audio = AudioManager.shared
-    var episodes = (audio.currentEpisode.map { [$0] } ?? []) + audio.queue
+    var episodes = (audio.currentEpisode.map { [$0] } ?? []) + audio.queuedEpisodes
     var seen = Set(episodes.map(\.id))
     episodes += inProgressEpisodes().filter { seen.insert($0.id).inserted }
     upNext.updateSections([section(episodes)])

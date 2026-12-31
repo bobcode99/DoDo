@@ -39,6 +39,9 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
   @AppStorage(Constants.hasCompletedOnboardingKey) private var hasCompletedOnboarding = false
 
   @State private var coordinator = TabNavigationCoordinator()
+  @State private var isPlayerOpen = false
+  @AppStorage(Constants.seenWhatsNewKey) private var seenWhatsNew = 0
+  @State private var showWhatsNew = false
   /// Matches a Library artwork tile to the episode list that zooms out of it.
   /// Declared here because it has to be visible to both the grid and the
   /// `navigationDestinations()` handlers, which live in separate branches.
@@ -68,20 +71,6 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
         }
       }
 
-      Tab(Constants.analysisString, systemImage: Constants.analysisIconName, value: TabIdentifier.analysis) {
-        NavigationStack(path: $coordinator.analysisRouter.path) {
-          AnalysisView()
-            .navigationDestinations()
-        }
-      }
-
-      Tab(Constants.settingsString, systemImage: Constants.settingsIconName, value: TabIdentifier.settings) {
-        NavigationStack(path: $coordinator.settingsRouter.path) {
-          SettingsView()
-            .navigationDestinations()
-        }
-      }
-
       Tab(value: TabIdentifier.search, role: .search) {
         NavigationStack(path: $coordinator.searchRouter.path) {
           PodcastSearchView()
@@ -93,12 +82,18 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
     .environment(\.tabNavigationCoordinator, coordinator)
     .environment(\.zoomNamespace, podcastZoom)
     .tabViewBottomAccessory {
-      MiniPlayerBar()
+      MiniPlayerBar(showExpandedPlayer: $isPlayerOpen)
     }
     .tabBarMinimizeBehavior(.onScrollDown)
     .onAppear {
       // Ensure model context is available early (before the async task in PodcastAnalyzerApp)
       notificationManager.setModelContext(modelContext)
+      showWhatsNew = WhatsNewSheet.isDue(
+        seenEdition: seenWhatsNew, hasCompletedOnboarding: hasCompletedOnboarding)
+      seenWhatsNew = WhatsNewSheet.edition
+    }
+    .sheet(isPresented: $showWhatsNew) {
+      WhatsNewSheet()
     }
     .sheet(isPresented: $importManager.showImportSheet) {
       PodcastImportSheet()
@@ -120,7 +115,7 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
         coordinator.lastDeepLinkedEpisodeRouteID = nil
       }
     }
-    .playbackAlerts()
+    .playbackAlerts(isFrontmost: !isPlayerOpen && !showWhatsNew)
   }
 
   private func handleNotificationNavigation(target: NotificationNavigationTarget) {

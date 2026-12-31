@@ -7,6 +7,8 @@ struct ExpandedPlayerView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var viewModel = ExpandedPlayerViewModel()
     @State private var showQueue = false
+    @State private var showsTranscript = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The Bool opens the episode's transcript page instead of its detail page.
     var onNavigateToEpisodeDetail: ((PodcastEpisodeInfo, String, String?, String?, Bool) -> Void)?
@@ -24,8 +26,12 @@ struct ExpandedPlayerView: View {
 
                 ExpandedPlayerContent(
                     viewModel: viewModel,
+                    showsTranscript: showsTranscript && !viewModel.isSong,
                     onNavigateToEpisodeDetail: { navigateToEpisodeDetail(transcript: false) },
                     onOpenTranscript: { navigateToEpisodeDetail(transcript: true) },
+                    onToggleTranscript: {
+                        withAnimation(reduceMotion ? nil : .smooth) { showsTranscript.toggle() }
+                    },
                     onNavigateToPodcast: navigateToPodcast,
                     onOpenQueue: { showQueue = true }
                 )
@@ -42,36 +48,17 @@ struct ExpandedPlayerView: View {
         }
         .sheet(isPresented: $showQueue) {
             QueueSheet(viewModel: viewModel)
+                .playbackAlerts(isFrontmost: showQueue)
         }
+        .playbackAlerts(isFrontmost: !showQueue)
     }
 
     private func navigateToEpisodeDetail(transcript: Bool) {
         guard let episode = viewModel.currentEpisode else { return }
-        var description = episode.episodeDescription
-        var pubDate = episode.pubDate
-        var guid = episode.guid
-        var duration = episode.duration
-        var podcastLanguage: String?
-        if let podcastModel = viewModel.podcastModel {
-            podcastLanguage = podcastModel.feedLanguage
-            if description == nil, let fullEpisode = podcastModel.episode(titled: episode.title) {
-                description = fullEpisode.podcastEpisodeDescription
-                pubDate = pubDate ?? fullEpisode.pubDate
-                guid = guid ?? fullEpisode.guid
-                duration = duration ?? fullEpisode.duration
-            }
-        }
-        let episodeInfo = PodcastEpisodeInfo(
-            title: episode.title,
-            podcastEpisodeDescription: description,
-            pubDate: pubDate,
-            audioURL: episode.audioURL,
-            imageURL: episode.imageURL,
-            duration: duration,
-            guid: guid
-        )
         dismiss()
-        onNavigateToEpisodeDetail?(episodeInfo, episode.podcastTitle, episode.imageURL, podcastLanguage, transcript)
+        onNavigateToEpisodeDetail?(
+            viewModel.episodeInfo(for: episode), episode.podcastTitle, episode.imageURL,
+            viewModel.podcastModel?.feedLanguage, transcript)
     }
 
     private func navigateToPodcast() {

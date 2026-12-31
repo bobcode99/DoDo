@@ -6,6 +6,7 @@
 //  these override them for one show. Changes apply as they are made.
 //
 
+import Speech
 import SwiftData
 import SwiftUI
 
@@ -131,7 +132,10 @@ struct PodcastSettingsView: View {
       get: { podcast.autoTranscribeNewEpisodes },
       set: {
         podcast.autoTranscribeNewEpisodes = $0
-        if $0 { offerBackfill = true }
+        if $0 {
+          offerBackfill = true
+          Task { await SFSpeechRecognizer.requestAuthorizationStatus() }
+        }
       }
     )
   }

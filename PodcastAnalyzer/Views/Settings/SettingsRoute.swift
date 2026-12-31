@@ -2,24 +2,25 @@
 //  SettingsRoute.swift
 //  PodcastAnalyzer
 //
-//  Destinations pushed on the Settings tab's NavigationStack. Value-based so the
-//  tab's path binding sees every push, and so a screen is built when it is shown
-//  rather than when its row is.
+//  Destinations pushed from SettingsView. Value-based so the NavigationStack
+//  path binding sees every push, and so each screen is built when shown rather
+//  than when its row renders.
 //
 
 enum SettingsRoute: Hashable {
-  case syncNotifications
-  case downloads
   case playback
-  case transcripts
+  case downloadsNotifications
+  case transcriptsTranslation
+  case appearance
+  case layout
+  case library
+  case general
+  case advanced
+
   case aiAnalysis
-  case translation
   case subscriptions
   case listeningStats
   case storage
-  case appearance
-  case general
-
   case autoDownloadShows
   case notifyShows
   case autoTranscription

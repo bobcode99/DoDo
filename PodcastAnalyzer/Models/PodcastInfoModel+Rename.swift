@@ -167,6 +167,8 @@ extension AudioManager {
         pubDate: episode.pubDate, duration: episode.duration, guid: episode.guid)
     }
     if let current = currentEpisode, titles(current) != nil { currentEpisode = renamed(current) }
-    if queue.contains(where: { titles($0) != nil }) { queue = queue.map(renamed) }
+    if queuedEpisodes.contains(where: { titles($0) != nil }) {
+      queue = queue.map { item in item.episode.map { .episode(renamed($0)) } ?? item }
+    }
   }
 }

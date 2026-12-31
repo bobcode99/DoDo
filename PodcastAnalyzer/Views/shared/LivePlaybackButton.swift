@@ -52,6 +52,7 @@ struct LivePlaybackButton: View {
   enum ButtonStyle {
     case compact      // For list rows (smaller, capsule shape)
     case iconOnly     // Icon + duration only, capsule with semantic color
+    case prominent    // The main action of a page: full width, with a word
   }
 
   // MARK: - Live State from AudioManager
@@ -121,6 +122,8 @@ struct LivePlaybackButton: View {
       compactButton
     case .iconOnly:
       iconOnlyButton
+    case .prominent:
+      prominentButton
     }
   }
 
@@ -207,6 +210,45 @@ struct LivePlaybackButton: View {
     .buttonStyle(.plain)
     .disabled(isDisabled)
     .transaction { $0.animation = nil }
+  }
+
+  // MARK: - Prominent Style (the episode page's main action)
+
+  private var prominentButton: some View {
+    Button(action: onPlay) {
+      HStack(spacing: 8) {
+        playIcon(size: 16)
+          .contentTransition(.identity)
+          .accessibilityHidden(true)
+        Text(actionTitle)
+          .fontWeight(.semibold)
+        if showsPlaybackProgress, !dynamicTypeSize.isAccessibilitySize {
+          progressBar(width: 40, height: 4)
+        }
+        if let duration = durationText {
+          Text(duration)
+            .monospacedDigit()
+            .opacity(0.75)
+            .contentTransition(.identity)
+        }
+      }
+      .font(.body)
+      .lineLimit(1)
+      .minimumScaleFactor(0.6)
+      .padding(.horizontal, 16)
+      .frame(maxWidth: .infinity, minHeight: 50)
+      .accentFilled(in: .capsule)
+      .contentShape(.capsule)
+    }
+    .buttonStyle(.plain)
+    .disabled(isDisabled)
+    .transaction { $0.animation = nil }
+  }
+
+  private var actionTitle: LocalizedStringKey {
+    if isPlayingThisEpisode { return "Pause" }
+    if isCompleted { return "Replay" }
+    return showsPlaybackProgress ? "Resume" : "Play"
   }
 
   // MARK: - Helpers

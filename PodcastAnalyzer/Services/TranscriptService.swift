@@ -170,8 +170,9 @@ public actor TranscriptService {
     let reserved = await AssetInventory.reservedLocales
     let target = targetLocale.identifier(.bcp47)
     guard !reserved.contains(where: { $0.identifier(.bcp47) == target }) else { return }
-    // ponytail: frees an arbitrary locale at the cap; safe while the on-device
-    // lane runs one job. Track in-use locales if that lane ever widens.
+    // ponytail: frees an arbitrary locale at the cap, which could be one in use
+    // when a live transcript and a saved one run in two languages. Track in-use
+    // locales if that happens.
     if reserved.count >= AssetInventory.maximumReservedLocales, let evicted = reserved.first {
       await AssetInventory.release(reservedLocale: evicted)
     }

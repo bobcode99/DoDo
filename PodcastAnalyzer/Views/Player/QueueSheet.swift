@@ -13,18 +13,18 @@ struct QueueSheet: View {
 
   @Environment(\.dismiss) private var dismiss
   @State private var editMode: EditMode = .inactive
+  @AppStorage(Constants.musicInQueueKey) private var isMusicInQueue = false
 
   var body: some View {
     NavigationStack {
       List {
-        ForEach(viewModel.queue.enumerated(), id: \.element.id) { index, episode in
+        ForEach(viewModel.queue.enumerated(), id: \.element.id) { index, item in
           Button {
             // A tap meant for a row's edit controls must not start playback.
             guard !editMode.isEditing else { return }
-            viewModel.skipToQueueItem(at: index)
-            dismiss()
+            if viewModel.skipToQueueItem(at: index) { dismiss() }
           } label: {
-            QueueRow(episode: episode)
+            QueueRow(item: item)
           }
           .buttonStyle(.plain)
         }
@@ -44,8 +44,11 @@ struct QueueSheet: View {
       .navigationTitle("Queue")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        if !viewModel.queue.isEmpty {
-          EditButton()
+        if isMusicInQueue {
+          ToolbarItem(placement: .topBarLeading) { AddMusicButton() }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+          if !viewModel.queue.isEmpty { EditButton() }
         }
       }
       .environment(\.editMode, $editMode)
@@ -56,17 +59,24 @@ struct QueueSheet: View {
 }
 
 private struct QueueRow: View {
-  let episode: PlaybackEpisode
+  let item: QueueItem
 
   var body: some View {
     HStack(spacing: 12) {
-      CachedArtworkImage(urlString: episode.imageURL, size: 44)
+      switch item {
+      case .episode(let episode):
+        CachedArtworkImage(urlString: episode.imageURL, size: 44)
+      case .song(let song):
+        SongArtwork(song: song)
+          .frame(width: 44, height: 44)
+          .clipShape(.rect(cornerRadius: 8))
+      }
 
       VStack(alignment: .leading, spacing: 2) {
-        Text(episode.title)
+        Text(item.title)
           .font(.subheadline)
           .lineLimit(2)
-        Text(episode.podcastTitle)
+        subtitle
           .font(.caption)
           .foregroundStyle(.secondary)
           .lineLimit(1)
@@ -74,6 +84,10 @@ private struct QueueRow: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .contentShape(.rect)
+  }
+
+  private var subtitle: Text {
+    if case .song = item { Text("Song · \(item.subtitle)") } else { Text(item.subtitle) }
   }
 }
 #endif

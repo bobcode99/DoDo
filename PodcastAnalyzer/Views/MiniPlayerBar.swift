@@ -34,7 +34,7 @@ struct MiniPlayerBar: View {
   @Environment(\.tabNavigationCoordinator) private var coordinator
   // Access singleton directly without @State to avoid unnecessary observation overhead
   private var audioManager: AudioManager { .shared }
-  @State private var showExpandedPlayer = false
+  @Binding var showExpandedPlayer: Bool
   @State private var deferredNavigation: ExpandedPlayerNavigation = .none
 
   var body: some View {
@@ -51,7 +51,9 @@ struct MiniPlayerBar: View {
         HStack(spacing: 12) {
           // Artwork or Placeholder
           Group {
-            if let urlString = audioManager.currentEpisode?.imageURL {
+            if let song = audioManager.currentSong {
+              SongArtwork(song: song)
+            } else if let urlString = audioManager.currentEpisode?.imageURL {
               CachedArtworkImage(urlString: urlString, size: 32)
             } else {
               RoundedRectangle(cornerRadius: 8)
@@ -69,7 +71,7 @@ struct MiniPlayerBar: View {
             // and so follows the in-app language. A String fallback resolves
             // against the *system* language and stayed Chinese on a Chinese
             // device even with the app set to English.
-            if let title = audioManager.currentEpisode?.title {
+            if let title = audioManager.nowPlayingItem?.title {
               MarqueeText(text: title, font: .subheadline, fontWeight: .medium)
             } else {
               Text("Not Playing")
@@ -78,8 +80,8 @@ struct MiniPlayerBar: View {
                 .lineLimit(1)
             }
 
-            if let podcastTitle = audioManager.currentEpisode?.podcastTitle {
-              Text(podcastTitle)
+            if let subtitle = audioManager.nowPlayingItem?.subtitle {
+              Text(subtitle)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -134,7 +136,7 @@ struct MiniPlayerBar: View {
     .onChange(of: navigation.shouldExpandPlayer, initial: true) { _, shouldExpand in
       if shouldExpand {
         navigation.shouldExpandPlayer = false
-        if audioManager.currentEpisode != nil {
+        if audioManager.nowPlayingItem != nil {
           showExpandedPlayer = true
         }
       }
@@ -144,12 +146,12 @@ struct MiniPlayerBar: View {
   // MARK: - Play/Pause Action
 
   private var canPlay: Bool {
-    audioManager.currentEpisode != nil || !audioManager.queue.isEmpty
+    audioManager.nowPlayingItem != nil || !audioManager.queue.isEmpty
       || audioManager.nextUnplayedCandidate != nil
   }
 
   private func openExpandedPlayer() {
-    guard audioManager.currentEpisode != nil else { return }
+    guard audioManager.nowPlayingItem != nil else { return }
     showExpandedPlayer = true
   }
 
@@ -160,8 +162,8 @@ struct MiniPlayerBar: View {
       return
     }
 
-    // Case 2: Has current episode - resume
-    if audioManager.currentEpisode != nil {
+    // Case 2: Has an episode or a song - resume
+    if audioManager.nowPlayingItem != nil {
       audioManager.resume()
       return
     }
@@ -207,6 +209,6 @@ struct MiniPlayerBar: View {
 // MARK: - Preview
 
 #Preview {
-  MiniPlayerBar()
+  MiniPlayerBar(showExpandedPlayer: .constant(false))
 }
 #endif

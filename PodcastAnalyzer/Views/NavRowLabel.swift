@@ -14,6 +14,10 @@ struct NavRowLabel: View {
     let tint: Color
     let title: LocalizedStringKey
     let subtitle: LocalizedStringKey
+    /// A cover to show in place of the icon.
+    var artworkURL: URL?
+    /// Off for a row that doesn't open another page.
+    var showsChevron = true
 
     /// The icon tile tracks Dynamic Type — a fixed frame left it stranded at a
     /// fraction of the label's height at accessibility text sizes.
@@ -21,11 +25,15 @@ struct NavRowLabel: View {
 
     var body: some View {
         HStack(spacing: 13) {
-            Image(systemName: icon)
-                .font(.body)
-                .foregroundStyle(tint)
-                .frame(width: tileSize, height: tileSize)
-                .background(tint.opacity(0.15), in: .rect(cornerRadius: 9))
+            if let artworkURL {
+                CachedArtworkImage(urlString: artworkURL.absoluteString, size: tileSize, cornerRadius: 9)
+            } else {
+                Image(systemName: icon)
+                    .font(.body)
+                    .foregroundStyle(tint)
+                    .frame(width: tileSize, height: tileSize)
+                    .background(tint.opacity(0.15), in: .rect(cornerRadius: 9))
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.subheadline)
@@ -36,13 +44,15 @@ struct NavRowLabel: View {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .bold()
-                .foregroundStyle(.tertiary)
-                // Decorative: the row is already a link, and VoiceOver was
-                // reading "…, chevron right" after every title.
-                .accessibilityHidden(true)
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .bold()
+                    .foregroundStyle(.tertiary)
+                    // Decorative: the row is already a link, and VoiceOver was
+                    // reading "…, chevron right" after every title.
+                    .accessibilityHidden(true)
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)

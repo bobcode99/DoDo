@@ -26,6 +26,8 @@ struct LibrarySubpage: View {
       ActiveDownloadsView(viewModel: viewModel)
     case .collection(let collection):
       LibraryEpisodeCollectionView(collection: collection, viewModel: viewModel)
+    case .analysis:
+      AnalysisView()
     }
   }
 }

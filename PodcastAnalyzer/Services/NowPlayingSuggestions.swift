@@ -10,6 +10,7 @@
 
 import AppIntents
 import Foundation
+import MediaIntents
 import SwiftData
 
 @AppEntity(schema: .audio.podcastEpisode)
@@ -43,9 +44,20 @@ struct PodcastEpisodeEntity {
 
         @MainActor
         func entities(matching string: String) async throws -> [PodcastEpisodeEntity] {
-            PodcastEpisodeEntity.entities(
-                PodcastEpisodeEntity.playableEpisodes()
-                    .filter { $0.title.localizedStandardContains(string) || $0.podcastTitle.localizedStandardContains(string) })
+            PodcastEpisodeEntity.entities(PodcastEpisodeEntity.search(string))
+        }
+    }
+}
+
+/// How Siri finds the episode someone asks for by name.
+extension PodcastEpisodeEntity.PodcastEpisodeEntityQuery: IntentValueQuery {
+    @MainActor
+    func values(for search: AudioSearch) async throws -> [PodcastEpisodeEntity] {
+        switch search.criteria {
+        case .searchQuery(let query): PodcastEpisodeEntity.entities(PodcastEpisodeEntity.search(query))
+        case .unspecified: PodcastEpisodeEntity.entities(PodcastEpisodeEntity.playableEpisodes())
+        case .url: []
+        @unknown default: []
         }
     }
 }
@@ -83,13 +95,65 @@ extension PodcastEpisodeEntity {
         for show in shows {
             guard let episode = show.episode(titled: key.episodeTitle),
                   let audioURL = episode.audioURL, !audioURL.isEmpty else { continue }
-            return PlaybackEpisode(
-                id: id, title: episode.title, podcastTitle: show.title, audioURL: audioURL,
-                imageURL: episode.imageURL ?? show.imageURL,
-                episodeDescription: episode.podcastEpisodeDescription,
-                pubDate: episode.pubDate, duration: episode.duration, guid: episode.guid)
+            return playback(episode, audioURL: audioURL, show: show)
         }
         return nil
+    }
+
+    private static func playback(
+        _ episode: PodcastEpisodeInfo, audioURL: String, show: PodcastInfoModel
+    ) -> PlaybackEpisode {
+        PlaybackEpisode(
+            id: EpisodeKeyUtils.makeKey(podcastTitle: show.title, episodeTitle: episode.title),
+            title: episode.title, podcastTitle: show.title, audioURL: audioURL,
+            imageURL: episode.imageURL ?? show.imageURL,
+            episodeDescription: episode.podcastEpisodeDescription,
+            pubDate: episode.pubDate, duration: episode.duration, guid: episode.guid)
+    }
+
+    /// A whole word of the show's title: "AI" doesn't name "Daily Tech".
+    /// Chinese doesn't mark its words, so there any part will do.
+    nonisolated static func names(_ word: String, showTitled title: String) -> Bool {
+        guard title.localizedStandardContains(word) else { return false }
+        return CJKTextUtils.containsCJK(word)
+            || title.split { !$0.isLetter && !$0.isNumber }.contains { $0.localizedStandardCompare(word) == .orderedSame }
+    }
+
+    /// Queued episodes with that title, then episodes of the subscribed shows,
+    /// newest first. Every word has to be in
+    /// the episode's or the show's title. A show named with nothing that
+    /// matches, as in "the latest <show>", gives its latest episodes.
+    @MainActor
+    static func search(_ query: String) -> [PlaybackEpisode] {
+        guard let context = AppIntentsModelStore.container?.mainContext else { return [] }
+        let shows = (try? context.fetch(FetchDescriptor<PodcastInfoModel>(
+            predicate: #Predicate { $0.isSubscribed }))) ?? []
+        var matches: [PlaybackEpisode] = []
+        var latest: [PlaybackEpisode] = []
+        for show in shows where !show.title.isEmpty {
+            // Chinese has no spaces to split on, so the show's name is cut out first.
+            let rest = query.replacingOccurrences(
+                of: show.title, with: " ", options: [.caseInsensitive, .diacriticInsensitive])
+            let words = rest.split(whereSeparator: \.isWhitespace).map(String.init)
+                .filter { !names($0, showTitled: show.title) }
+            let playable = { (episodes: [PodcastEpisodeInfo]) in
+                episodes.compactMap { episode in
+                    episode.audioURL.flatMap { $0.isEmpty ? nil : playback(episode, audioURL: $0, show: show) }
+                }
+            }
+            if let word = words.max(by: { $0.count < $1.count }) {
+                matches += playable(show.episodes(matching: word)).filter { episode in
+                    words.allSatisfy(episode.title.localizedStandardContains)
+                }
+            }
+            if words.isEmpty || rest != query { latest += playable(show.latestEpisodes(3)) }
+        }
+        let queued = playableEpisodes().filter { $0.title.localizedStandardContains(query) }
+        let queuedIDs = Set(queued.map(\.id))
+        let found = (matches.isEmpty && queued.isEmpty ? latest : matches)
+            .filter { !queuedIDs.contains($0.id) }
+            .sorted { ($0.pubDate ?? .distantPast) > ($1.pubDate ?? .distantPast) }
+        return queued + found.prefix(20)
     }
 
     /// Only episodes DoDo already knows how to play: the current one and Up Next.

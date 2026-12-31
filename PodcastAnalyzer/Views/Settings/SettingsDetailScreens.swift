@@ -2,13 +2,7 @@
 //  SettingsDetailScreens.swift
 //  PodcastAnalyzer
 //
-//  The screens behind the Settings category list. Splitting one 13-section
-//  scroll into short, single-topic screens is the point: each one fits without
-//  scrolling, so a setting is found by picking a category rather than by
-//  reading every row.
-//
-//  Per-row caption text was dropped in favour of section footers — a caption
-//  under every control is noise when the whole screen is one topic.
+//  The screens behind the Settings category list.
 //
 
 import SwiftData
@@ -16,11 +10,19 @@ import SwiftUI
 import UniformTypeIdentifiers
 import UserNotifications
 
-// MARK: - Sync & Notifications
+// MARK: - Downloads & Notifications
 
-struct SyncSettingsScreen: View {
+struct DownloadsNotificationsSettingsScreen: View {
   @Bindable private var syncManager = BackgroundSyncManager.shared
   @State private var cloud = CloudSyncStatus.shared
+
+  @AppStorage(AutoDownloadPolicy.globalKey) private var autoDownloadPolicy = AutoDownloadPolicy.off.rawValue
+  @AppStorage("allowCellularAutoDownload") private var allowCellularAutoDownload = false
+  @AppStorage("allowAutoDownloadOnBattery") private var allowAutoDownloadOnBattery = false
+  @AppStorage("episodeCacheLimit") private var episodeCacheLimit = 0
+  @AppStorage("autoDeletePlayedEnabled") private var autoDeletePlayedEnabled = false
+
+  private let cacheLimitOptions = [0, 5, 10, 25, 50]
 
   // The three models in the CloudKit-mirrored configuration
   // (PodcastAnalyzerApp.swift). Counted so "is it actually syncing?" has an
@@ -84,11 +86,54 @@ struct SyncSettingsScreen: View {
           .disabled(syncManager.isSyncing)
         }
       }
+
+      Section {
+        AutoDownloadPolicyPicker(raw: $autoDownloadPolicy)
+          .disabled(!syncManager.isBackgroundSyncEnabled)
+
+        NavigationLink("Per Show", value: SettingsRoute.autoDownloadShows)
+      } header: {
+        Text("Downloads")
+      } footer: {
+        if syncManager.isBackgroundSyncEnabled {
+          Text("Older auto-downloads are removed to keep only what you choose. Starred and manually downloaded episodes are never removed. Shows can choose their own under Per Show.")
+        } else {
+          Text("Turn on Background Sync to download new episodes automatically.")
+        }
+      }
+
+      Section {
+        Toggle("Use Cellular Data", isOn: $allowCellularAutoDownload)
+        Toggle("Download on Battery", isOn: $allowAutoDownloadOnBattery)
+      } header: {
+        Text("When to Download")
+      } footer: {
+        Text("Off means auto-downloads wait for Wi-Fi and for a charger.")
+      }
+
+      Section {
+        Picker("Keep at Most", selection: $episodeCacheLimit) {
+          ForEach(cacheLimitOptions, id: \.self) { limit in
+            if limit == 0 {
+              Text("Unlimited").tag(limit)
+            } else {
+              Text("\(limit) episodes").tag(limit)
+            }
+          }
+        }
+
+        Toggle("Delete After Playing", isOn: $autoDeletePlayedEnabled)
+      } header: {
+        Text("Storage")
+      } footer: {
+        Text("Played episodes are removed a day after you finish them. Starred episodes are always kept.")
+      }
+
       FailingFeedsSection()
       iCloudSection
     }
-    .navigationTitle("Sync & Notifications")
-    .platformToolbarTitleDisplayMode()
+    .navigationTitle("Downloads & Notifications")
+    .toolbarTitleDisplayMode(.inline)
     .task { await cloud.refreshAccountStatus() }
   }
 
@@ -175,66 +220,6 @@ struct SyncSettingsScreen: View {
   }
 }
 
-// MARK: - Downloads
-
-struct DownloadSettingsScreen: View {
-  private var syncManager: BackgroundSyncManager { .shared }
-
-  @AppStorage(AutoDownloadPolicy.globalKey) private var autoDownloadPolicy = AutoDownloadPolicy.off.rawValue
-  @AppStorage("allowCellularAutoDownload") private var allowCellularAutoDownload = false
-  @AppStorage("allowAutoDownloadOnBattery") private var allowAutoDownloadOnBattery = false
-  @AppStorage("episodeCacheLimit") private var episodeCacheLimit = 0
-  @AppStorage("autoDeletePlayedEnabled") private var autoDeletePlayedEnabled = false
-
-  private let cacheLimitOptions = [0, 5, 10, 25, 50]
-
-  var body: some View {
-    List {
-      Section {
-        AutoDownloadPolicyPicker(raw: $autoDownloadPolicy)
-          .disabled(!syncManager.isBackgroundSyncEnabled)
-
-        NavigationLink("Per Show", value: SettingsRoute.autoDownloadShows)
-      } footer: {
-        if syncManager.isBackgroundSyncEnabled {
-          Text("Older auto-downloads are removed to keep only what you choose. Starred and manually downloaded episodes are never removed. Shows can choose their own under Per Show.")
-        } else {
-          Text("Turn on Background Sync to download new episodes automatically.")
-        }
-      }
-
-      Section {
-        Toggle("Use Cellular Data", isOn: $allowCellularAutoDownload)
-        Toggle("Download on Battery", isOn: $allowAutoDownloadOnBattery)
-      } header: {
-        Text("When to Download")
-      } footer: {
-        Text("Off means auto-downloads wait for Wi-Fi and for a charger.")
-      }
-
-      Section {
-        Picker("Keep at Most", selection: $episodeCacheLimit) {
-          ForEach(cacheLimitOptions, id: \.self) { limit in
-            if limit == 0 {
-              Text("Unlimited").tag(limit)
-            } else {
-              Text("\(limit) episodes").tag(limit)
-            }
-          }
-        }
-
-        Toggle("Delete After Playing", isOn: $autoDeletePlayedEnabled)
-      } header: {
-        Text("Storage")
-      } footer: {
-        Text("Played episodes are removed a day after you finish them. Starred episodes are always kept.")
-      }
-    }
-    .navigationTitle("Downloads")
-    .platformToolbarTitleDisplayMode()
-  }
-}
-
 /// The global auto-download policy, shared by the iOS and Mac settings.
 /// Changing it removes auto-downloads the new window no longer covers.
 struct AutoDownloadPolicyPicker: View {
@@ -289,6 +274,10 @@ struct PlaybackSettingsScreen: View {
         Text("Playback continues from Up Next instead of stopping at the end of an episode.")
       }
 
+      #if os(iOS)
+      MusicSettingsSection()
+      #endif
+
       Section {
         Picker("Skip Back", selection: Binding(
           get: { viewModel.skipBackwardInterval },
@@ -314,28 +303,19 @@ struct PlaybackSettingsScreen: View {
       }
     }
     .navigationTitle("Playback")
-    .platformToolbarTitleDisplayMode()
+    .toolbarTitleDisplayMode(.inline)
   }
 }
 
-// MARK: - Transcripts
+// MARK: - Transcripts & Translation
 
-struct TranscriptSettingsScreen: View {
+struct TranscriptsTranslationSettingsScreen: View {
   @Bindable var viewModel: SettingsViewModel
   @Bindable private var subtitleSettings = SubtitleSettingsManager.shared
 
   var body: some View {
     List {
       Section {
-        Picker("Engine", selection: Binding(
-          get: { viewModel.selectedTranscriptEngine },
-          set: { viewModel.setTranscriptEngine($0) }
-        )) {
-          ForEach(TranscriptEngine.allCases) { engine in
-            Text(engine.displayName).tag(engine)
-          }
-        }
-
         Picker("Language", selection: $viewModel.selectedTranscriptLocale) {
           ForEach(SettingsViewModel.locales(for: viewModel.selectedTranscriptEngine)) { locale in
             Text(locale.displayName).tag(locale.id)
@@ -355,53 +335,38 @@ struct TranscriptSettingsScreen: View {
             transcriptActionButton
           }
         }
-      } footer: {
-        switch viewModel.selectedTranscriptEngine {
-        case .whisper:
-          Text("Whisper models download once and stay on device. Larger models are more accurate and slower.")
-        case .yapServer:
-          Text("Yap Server is a local HTTP service wrapping Apple Speech. No model download required.")
-        case .appleSpeech:
-          Text("Each podcast uses the language from its RSS feed; download the model for the languages you listen to.")
-        }
-      }
 
-      if viewModel.selectedTranscriptEngine == .whisper {
-        WhisperModelsSection()
-      }
-
-      if viewModel.selectedTranscriptEngine == .yapServer {
-        YapServerSection()
-      }
-
-      Section {
         NavigationLink("Automatic Transcription", value: SettingsRoute.autoTranscription)
-
-        NavigationLink("Names & Jargon", value: SettingsRoute.transcriptContext)
+      } header: {
+        Text("Transcripts")
       } footer: {
-        Text("Names & jargon per podcast bias recognition toward each show's vocabulary, and feed the same terms to AI analysis.")
+        Text("Each podcast uses the language from its RSS feed; download the model for the languages you listen to.")
       }
 
       Section {
-        Toggle("Detect Music", isOn: $subtitleSettings.enableMusicDetection)
-
-        if subtitleSettings.enableMusicDetection {
-          Picker("Music Sensitivity", selection: $subtitleSettings.musicDetectionSensitivity) {
-            ForEach(MusicDetectionSensitivity.allCases, id: \.self) { level in
-              Text(level.displayName).tag(level)
-            }
+        Picker("Language", selection: $subtitleSettings.targetLanguage) {
+          ForEach(TranslationTargetLanguage.allCases, id: \.self) { language in
+            Text(language.displayName).tag(language)
           }
         }
 
-        Toggle("Split Long Audio", isOn: $subtitleSettings.splitLongAudio)
+        Toggle("Translate Automatically", isOn: $subtitleSettings.autoTranslateOnLoad)
+
+        Picker("Quality", selection: $subtitleSettings.translationQuality) {
+          Text("Fast").tag(TranslationQuality.fast)
+          Text("Natural").tag(TranslationQuality.natural)
+        }
       } header: {
-        Text("Advanced")
+        Text("Translation")
       } footer: {
-        Text("Lines inside music are kept and marked ♪; hide them in a transcript's subtitle settings. Lower sensitivity catches fainter music. Splitting transcribes in parallel parts, which is faster than a single pass.")
+        Text("Target language for transcripts and episode descriptions. Fast translates long transcripts quickly with on-device models. Natural reads more fluently using Apple Intelligence, but takes much longer.")
       }
     }
-    .navigationTitle("Transcripts")
-    .platformToolbarTitleDisplayMode()
+    .navigationTitle("Transcripts & Translation")
+    .toolbarTitleDisplayMode(.inline)
+    .onAppear {
+      viewModel.checkTranscriptModelStatus()
+    }
   }
 
   @ViewBuilder
@@ -455,39 +420,6 @@ struct TranscriptSettingsScreen: View {
   }
 }
 
-// MARK: - Translation
-
-struct TranslationSettingsScreen: View {
-  @Bindable private var subtitleSettings = SubtitleSettingsManager.shared
-
-  var body: some View {
-    List {
-      Section {
-        Picker("Language", selection: $subtitleSettings.targetLanguage) {
-          ForEach(TranslationTargetLanguage.allCases, id: \.self) { language in
-            Text(language.displayName).tag(language)
-          }
-        }
-
-        Toggle("Translate Automatically", isOn: $subtitleSettings.autoTranslateOnLoad)
-      } footer: {
-        Text("Target language for transcripts and episode descriptions. Translating automatically runs as soon as a transcript loads.")
-      }
-
-      Section {
-        Picker("Quality", selection: $subtitleSettings.translationQuality) {
-          Text("Fast").tag(TranslationQuality.fast)
-          Text("Natural").tag(TranslationQuality.natural)
-        }
-      } footer: {
-        Text("Fast translates long transcripts quickly with on-device models. Natural reads more fluently using Apple Intelligence, but takes much longer.")
-      }
-    }
-    .navigationTitle("Translation")
-    .platformToolbarTitleDisplayMode()
-  }
-}
-
 // MARK: - Subscriptions
 
 struct SubscriptionsSettingsScreen: View {
@@ -527,7 +459,7 @@ struct SubscriptionsSettingsScreen: View {
       }
     }
     .navigationTitle("Subscriptions")
-    .platformToolbarTitleDisplayMode()
+    .toolbarTitleDisplayMode(.inline)
     .sheet(isPresented: $showAddFeedSheet) {
       AddFeedView(viewModel: viewModel, modelContext: modelContext) {
         showAddFeedSheet = false
@@ -543,7 +475,7 @@ struct SubscriptionsSettingsScreen: View {
         // that opens this sheet already says what the import is, so the title
         // only has to name the source.
         .navigationTitle("Apple Podcasts")
-        .platformToolbarTitleDisplayMode()
+        .toolbarTitleDisplayMode(.inline)
         .toolbar {
           ToolbarItem(placement: .confirmationAction) {
             Button("Done") { showImportInstructions = false }
@@ -601,20 +533,6 @@ struct SubscriptionsSettingsScreen: View {
 struct AppearanceSettingsScreen: View {
   let viewModel: SettingsViewModel
 
-  @AppStorage(EpisodeRowAppearanceDefaults.edgeKey)
-  private var playButtonEdge = EpisodeRowPlayButtonEdge.leading.rawValue
-  @AppStorage(EpisodeRowAppearanceDefaults.sizeKey)
-  private var playButtonSize = EpisodeRowPlayButtonSize.medium.rawValue
-
-  @AppStorage(LibraryGridAppearanceDefaults.columnsKey)
-  private var libraryGridColumns = LibraryGridColumns.two.rawValue
-
-  @AppStorage(UpNextCardSize.storageKey)
-  private var upNextCardSize = UpNextCardSize.standard.rawValue
-
-  @AppStorage(JumpToPlayingCorner.storageKey)
-  private var jumpToPlayingCorner = JumpToPlayingCorner.bottomTrailing.rawValue
-
   /// Empty = System Default. Stored here rather than read through the
   /// environment because this screen is the one place that writes it.
   @AppStorage(AppAccentColorDefaults.key) private var accentRaw = ""
@@ -630,8 +548,6 @@ struct AppearanceSettingsScreen: View {
     AppAccentColorDefaults.decode(accentRaw) ?? .accentColor
   }
 
-  // MARK: - Theme
-
   private var themeSection: some View {
     Section {
       Picker("Appearance", selection: $themeRaw) {
@@ -643,14 +559,10 @@ struct AppearanceSettingsScreen: View {
       .pickerStyle(.segmented)
       .labelsHidden()
       #endif
-    } header: {
-      Text("Appearance")
     } footer: {
       Text("System follows your device's Light/Dark setting.")
     }
   }
-
-  // MARK: - App icon
 
   #if os(iOS)
   private var appIconSection: some View {
@@ -702,8 +614,6 @@ struct AppearanceSettingsScreen: View {
     }
   }
   #endif
-
-  // MARK: - Accent
 
   private var accentSection: some View {
     Section {
@@ -768,75 +678,10 @@ struct AppearanceSettingsScreen: View {
         )) {
           Text("Episode Artwork")
         }
+
+        NavigationLink("Layout", value: SettingsRoute.layout)
       } footer: {
         Text("Hiding artwork in episode lists reduces memory use.")
-      }
-
-      Section {
-        Picker("Play Button", selection: $playButtonEdge) {
-          ForEach(EpisodeRowPlayButtonEdge.allCases) { edge in
-            Text(edge.titleKey).tag(edge.rawValue)
-          }
-        }
-        #if os(iOS)
-        .pickerStyle(.menu)
-        #endif
-
-        Picker("Play Button Size", selection: $playButtonSize) {
-          ForEach(EpisodeRowPlayButtonSize.allCases) { size in
-            Text(size.titleKey).tag(size.rawValue)
-          }
-        }
-        #if os(iOS)
-        .pickerStyle(.menu)
-        #endif
-      } header: {
-        Text("Episode Rows")
-      } footer: {
-        Text("The ••• menu takes the opposite side. A larger play button is easier to hit while walking.")
-      }
-
-      Section {
-        Picker("Card Size", selection: $upNextCardSize) {
-          ForEach(UpNextCardSize.allCases) { size in
-            Text(size.titleKey).tag(size.rawValue)
-          }
-        }
-        #if os(iOS)
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        #endif
-      } header: {
-        Text("Card Size")
-      } footer: {
-        Text("For Up Next and the category rows on Home. Larger cards have bigger artwork and are easier to tap.")
-      }
-
-      Section {
-        Picker("Jump to Playing Button", selection: $jumpToPlayingCorner) {
-          ForEach(JumpToPlayingCorner.allCases) { corner in
-            Text(corner.titleKey).tag(corner.rawValue)
-          }
-        }
-      } header: {
-        Text("Transcript")
-      } footer: {
-        Text("Where the button that scrolls back to the playing line sits.")
-      }
-
-      Section {
-        Picker("Grid Columns", selection: $libraryGridColumns) {
-          ForEach(LibraryGridColumns.allCases) { columns in
-            Text(columns.titleKey).tag(columns.rawValue)
-          }
-        }
-        #if os(iOS)
-        .pickerStyle(.segmented)
-        #endif
-      } header: {
-        Text("Library")
-      } footer: {
-        Text("More columns fit more shows on screen at once, at a smaller artwork size. Wide screens add extra columns.")
       }
 
       Section {
@@ -859,7 +704,7 @@ struct AppearanceSettingsScreen: View {
       }
     }
     .navigationTitle("Appearance")
-    .platformToolbarTitleDisplayMode()
+    .toolbarTitleDisplayMode(.inline)
   }
 }
 
@@ -888,9 +733,6 @@ struct GeneralSettingsScreen: View {
             Text(language.title).tag(language.id)
           }
         }
-        #if os(iOS)
-        .pickerStyle(.menu)
-        #endif
 
         // A flat Picker over 174 storefronts was unusable, and most people
         // want two of them — the editor handles ticking, ordering and adding
@@ -935,6 +777,6 @@ struct GeneralSettingsScreen: View {
     .sheet(isPresented: $showingRegions) {
       DiscoveryRegionsView()
     }
-    .platformToolbarTitleDisplayMode()
+    .toolbarTitleDisplayMode(.inline)
   }
 }

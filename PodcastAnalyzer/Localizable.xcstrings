@@ -168,6 +168,22 @@
         }
       }
     },
+    "%lld%% · tap to stop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% · 点按停止"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% · 點一下停止"
+          }
+        }
+      }
+    },
     "A different show with the same name is already in your library." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -235,6 +251,22 @@
         }
       }
     },
+    "Add Music" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加音乐"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入音樂"
+          }
+        }
+      }
+    },
     "AI analysis reads the episode's transcript." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -282,6 +314,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AI 服務暫時無法使用。請稍後再試。"
+          }
+        }
+      }
+    },
+    "Allow DoDo to use Apple Music in Settings to queue songs between episodes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“设置”中允许 DoDo 使用 Apple Music，才能在单集之间加入歌曲。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在「設定」中允許 DoDo 使用 Apple Music，才能在單集之間加入歌曲。"
           }
         }
       }
@@ -350,6 +398,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已超過 API 配額。請檢查帳單上限或升級方案。"
+          }
+        }
+      }
+    },
+    "Apple Music isn't available right now. Check your subscription and connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前无法使用 Apple Music。请检查你的订阅和网络连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前無法使用 Apple Music。請檢查你的訂閱與網路連線。"
           }
         }
       }
@@ -490,6 +554,38 @@
         }
       }
     },
+    "Can't Add Music" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法添加音乐"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法加入音樂"
+          }
+        }
+      }
+    },
+    "Can't Play Song" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法播放歌曲"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法播放歌曲"
+          }
+        }
+      }
+    },
     "Can't reach the internet right now. Download \"%@\" while you're on Wi-Fi to listen offline." : {
       "localizations" : {
         "zh-Hans" : {
@@ -523,19 +619,19 @@
         }
       }
     },
-    "Can't reach the Yap server. Make sure it's running and the URL is correct in Settings › Transcript › Yap Server." : {
+    "Can't reach the Yap server. Make sure it's running and its URL in Settings is correct." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法连接到 Yap 服务器。请确认服务器正在运行，且“设置 › 逐字稿 › Yap Server”中的网址正确。"
+            "value" : "无法连接到 Yap 服务器。请确认服务器正在运行，且设置里的网址正确。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法連線到 Yap 伺服器。請確認伺服器正在執行，且「設定 › 逐字稿 › Yap Server」中的網址正確。"
+            "value" : "無法連線到 Yap 伺服器。請確認伺服器正在執行，且設定裡的網址正確。"
           }
         }
       }
@@ -654,6 +750,38 @@
         }
       }
     },
+    "Checks the last few minutes. Download to check it all." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "识别最后几分钟。下载后可识别整集。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辨識最後幾分鐘。下載後可辨識整集。"
+          }
+        }
+      }
+    },
+    "Checks the whole episode with Shazam" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Shazam 识别整集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Shazam 辨識整集"
+          }
+        }
+      }
+    },
     "Chinese (Simplified)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -701,6 +829,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇 AI 供應商，就能取得這一集的摘要並提問。"
+          }
+        }
+      }
+    },
+    "Clear Queue" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空队列"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空佇列"
           }
         }
       }
@@ -755,6 +899,22 @@
         }
       }
     },
+    "Couldn't check. Try again, or download the episode first." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法识别。请重试，或先下载单集。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法辨識。請再試一次，或先下載單集。"
+          }
+        }
+      }
+    },
     "Couldn't import transcript: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -768,6 +928,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法匯入逐字稿：%@"
+          }
+        }
+      }
+    },
+    "Couldn't play \"%@\" from Apple Music. Check your subscription and connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法播放 Apple Music 上的“%@”。请检查你的订阅和网络连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法播放 Apple Music 上的「%@」。請檢查你的訂閱與網路連線。"
           }
         }
       }
@@ -1124,6 +1300,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最快，準確度最低"
+          }
+        }
+      }
+    },
+    "Find the songs in an episode, and jump to where it plays." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找出单集里播放的歌，还能直接跳到那一段。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找出單集裡播放的歌，還能直接跳到那一段。"
+          }
+        }
+      }
+    },
+    "Find Songs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查找歌曲"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尋找歌曲"
+          }
+        }
+      }
+    },
+    "Finding Songs…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查找歌曲…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在尋找歌曲…"
           }
         }
       }
@@ -1688,19 +1912,35 @@
         }
       }
     },
-    "Model not found. Please select a different model in Settings > AI Analysis." : {
+    "Model not found. Please select a different model in the AI Analysis settings." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "找不到模型。请到“设置 > AI 分析”选择其他模型。"
+            "value" : "找不到模型。请到“AI 分析”设置选择其他模型。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "找不到模型。請到「設定 > AI 分析」選擇其他模型。"
+            "value" : "找不到模型。請到「AI 分析」設定選擇其他模型。"
+          }
+        }
+      }
+    },
+    "Moves on to the next item in the queue" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳到队列中的下一项"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳到佇列中的下一項"
           }
         }
       }
@@ -1739,36 +1979,52 @@
         }
       }
     },
-    "No API key configured. Go to Settings > AI Analysis." : {
-      "extractionState" : "manual",
+    "Next in queue" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未设置 API 密钥。请前往“设置”>“AI 分析”。"
+            "value" : "队列中的下一个"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未設定 API 金鑰。請前往「設定」>「AI 分析」。"
+            "value" : "佇列中的下一個"
           }
         }
       }
     },
-    "No API key configured. Please add your API key in Settings > AI Analysis." : {
+    "No API key configured. Go to the AI Analysis settings." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未设置 API 密钥。请到“设置 > AI 分析”添加你的 API 密钥。"
+            "value" : "尚未设置 API 密钥。请前往“AI 分析”设置。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未設定 API 金鑰。請到「設定 > AI 分析」加入你的 API 金鑰。"
+            "value" : "尚未設定 API 金鑰。請前往「AI 分析」設定。"
+          }
+        }
+      }
+    },
+    "No API key configured. Please add your API key in the AI Analysis settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未设置 API 密钥。请到“AI 分析”设置添加你的 API 密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未設定 API 金鑰。請到「AI 分析」設定加入你的 API 金鑰。"
           }
         }
       }
@@ -1841,19 +2097,19 @@
         }
       }
     },
-    "No model selected for %@. Open Settings > AI Analysis and pick one — the list loads from the provider once your API key is in." : {
+    "No model selected for %@. Open the AI Analysis settings and pick one — the list loads from the provider once your API key is in." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未选择 %@ 的模型。请到“设置 > AI 分析”选择一个；输入 API 密钥后，列表会从提供商载入。"
+            "value" : "尚未选择 %@ 的模型。请到“AI 分析”设置选择一个；输入 API 密钥后，列表会从提供商载入。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未選擇 %@ 的模型。請到「設定 > AI 分析」選擇一個；輸入 API 金鑰後，清單會從供應商載入。"
+            "value" : "尚未選擇 %@ 的模型。請到「AI 分析」設定選擇一個；輸入 API 金鑰後，清單會從供應商載入。"
           }
         }
       }
@@ -1921,6 +2177,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有可翻譯的內容"
+          }
+        }
+      }
+    },
+    "No song found" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有找到歌曲"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有找到歌曲"
           }
         }
       }
@@ -2044,6 +2316,22 @@
         }
       }
     },
+    "None at the end. Download to check the whole episode." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "片尾没有歌曲。下载后可识别整集。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "片尾沒有歌曲。下載後可辨識整集。"
+          }
+        }
+      }
+    },
     "Not enough storage space. Free up at least 50 MB and try again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2061,6 +2349,22 @@
         }
       }
     },
+    "Not Now" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以后再说"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以後再說"
+          }
+        }
+      }
+    },
     "Nothing is playing." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2073,6 +2377,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "目前沒有播放任何內容。"
+          }
+        }
+      }
+    },
+    "Nothing is up next." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下来没有内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下來沒有內容。"
           }
         }
       }
@@ -2161,6 +2481,22 @@
         }
       }
     },
+    "Only the end was checked. Check the whole episode." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只识别了片尾。点按识别整集。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只辨識了片尾。點一下辨識整集。"
+          }
+        }
+      }
+    },
     "Open DoDo to see everything that just arrived." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2195,6 +2531,22 @@
         }
       }
     },
+    "Open Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開設定"
+          }
+        }
+      }
+    },
     "OpenAI Whisper via WhisperKit. Higher accuracy, especially for technical content and accents. Requires model download." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2208,6 +2560,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "透過 WhisperKit 使用 OpenAI Whisper。準確度更高，尤其是技術內容與口音。需要下載模型。"
+          }
+        }
+      }
+    },
+    "Opens Apple Music" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Apple Music"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開 Apple Music"
           }
         }
       }
@@ -2262,6 +2630,22 @@
         }
       }
     },
+    "Play Apple Music songs between episodes, and find the songs played in an episode. Playing songs requires an Apple Music subscription." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在单集之间播放 Apple Music 歌曲，并找出单集里播放的歌。播放歌曲需要订阅 Apple Music。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在單集之間播放 Apple Music 歌曲，並找出單集裡播放的歌。播放歌曲需要訂閱 Apple Music。"
+          }
+        }
+      }
+    },
     "Preparing..." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2275,6 +2659,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "準備中⋯"
+          }
+        }
+      }
+    },
+    "Queue Apple Music songs. They play when the episode ends. Requires a subscription." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 Apple Music 歌曲排进队列，单集播完自动接着放。需要订阅。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 Apple Music 歌曲排進佇列，單集播完自動接著放。需要訂閱。"
           }
         }
       }
@@ -2360,6 +2760,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "透過區域網路上的 yap HTTP 伺服器，以 Apple Speech 產生逐字稿。不需下載模型。"
+          }
+        }
+      }
+    },
+    "Remove everything from your queue?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清空队列吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清空佇列嗎？"
+          }
+        }
+      }
+    },
+    "Removes everything from the queue" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除队列中的所有内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除佇列中的所有內容"
           }
         }
       }
@@ -2822,6 +3254,38 @@
         }
       }
     },
+    "Song · %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌曲 · %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌曲 · %@"
+          }
+        }
+      }
+    },
+    "Songs Between Episodes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单集之间听首歌"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單集之間聽首歌"
+          }
+        }
+      }
+    },
     "SSE stream ended without completion" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2890,6 +3354,22 @@
         }
       }
     },
+    "Stops the search" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止查找"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止尋找"
+          }
+        }
+      }
+    },
     "Stream error" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2903,6 +3383,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "串流錯誤"
+          }
+        }
+      }
+    },
+    "Tells you what plays next" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "告诉你接下来播什么"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "告訴你接下來播什麼"
           }
         }
       }
@@ -3211,19 +3707,19 @@
         }
       }
     },
-    "The yap server URL is invalid. Check Settings > Transcript > Yap Server." : {
+    "The yap server URL is invalid. Check it in Settings." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "yap 服务器网址无效。请检查“设置 > 逐字稿 > Yap Server”。"
+            "value" : "yap 服务器网址无效。请到设置检查。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "yap 伺服器網址無效。請檢查「設定 > 逐字稿 > Yap Server」。"
+            "value" : "yap 伺服器網址無效。請到設定檢查。"
           }
         }
       }
@@ -3241,6 +3737,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "目前還沒有可以繼續播放的單集。"
+          }
+        }
+      }
+    },
+    "There is no next episode to play right now." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在没有下一集可以播放。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在沒有下一集可以播放。"
           }
         }
       }
@@ -3447,6 +3959,22 @@
         }
       }
     },
+    "Turn On Music" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开音乐功能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開音樂功能"
+          }
+        }
+      }
+    },
     "Type any language you want responses in" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3498,6 +4026,22 @@
         }
       }
     },
+    "Up next: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下来是：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下來是：%@"
+          }
+        }
+      }
+    },
     "Use your device's language settings" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3545,6 +4089,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "檢視"
+          }
+        }
+      }
+    },
+    "What Was That Song?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刚刚那首是什么歌？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛剛那首是什麼歌？"
+          }
+        }
+      }
+    },
+    "What's New" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新功能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新功能"
+          }
+        }
+      }
+    },
+    "What's Next" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下来播什么"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下來播什麼"
           }
         }
       }
@@ -3633,6 +4225,22 @@
         }
       }
     },
+    "You can turn it on later in Settings → Playback." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后可以在“设置”→“播放”中打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之後可以在「設定」→「播放」打開。"
+          }
+        }
+      }
+    },
     "Your library isn't available. Open DoDo and try again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3646,6 +4254,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法使用你的資料庫。請打開 DoDo 後再試一次。"
+          }
+        }
+      }
+    },
+    "Your Podcasts, Now With Music" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听播客，也听歌"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽 Podcast，也聽歌"
+          }
+        }
+      }
+    },
+    "Your queue is already empty." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "队列已经是空的。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "佇列已經是空的。"
+          }
+        }
+      }
+    },
+    "Your queue is empty now." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "队列已清空。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "佇列已清空。"
           }
         }
       }
@@ -17484,20 +18140,20 @@
         }
       }
     },
-    "Search covers the Apple Podcasts directory. If a show isn't listed there, add it by RSS URL in Settings ▸ Subscriptions." : {
+    "Search covers the Apple Podcasts directory. If a show isn't listed there, add it by RSS URL under Subscriptions in Settings." : {
       "comment" : "A description of the podcast search.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索范围为 Apple Podcasts 目录。如果目录中没有该节目，可在“设置 ▸ 订阅”中以 RSS 链接添加。"
+            "value" : "搜索范围为 Apple Podcasts 目录。如果目录中没有该节目，可在设置的“订阅”中以 RSS 链接添加。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜尋範圍為 Apple Podcasts 目錄。如果目錄中沒有該節目，可在「設定 ▸ 訂閱」中以 RSS 網址新增。"
+            "value" : "搜尋範圍為 Apple Podcasts 目錄。如果目錄中沒有該節目，可在設定的「訂閱」中以 RSS 網址新增。"
           }
         }
       }
@@ -22725,6 +23381,326 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "手錶通常會在充電時下載這些集數。"
+          }
+        }
+      }
+    },
+    "Full Transcript" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整逐字稿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整逐字稿"
+          }
+        }
+      }
+    },
+    "Plays from here" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从这里播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從這裡播放"
+          }
+        }
+      }
+    },
+    "No Transcript" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有逐字稿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有逐字稿"
+          }
+        }
+      }
+    },
+    "Getting this language ready. Only needed once." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备这个语言，只需要一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在準備這個語言，只需要一次。"
+          }
+        }
+      }
+    },
+    "Listening…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聆听中…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聆聽中…"
+          }
+        }
+      }
+    },
+    "Play to see the words" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放后就会显示文字"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放後就會顯示文字"
+          }
+        }
+      }
+    },
+    "Audio Processing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频处理"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音訊處理"
+          }
+        }
+      }
+    },
+    "Configure Apple Shortcuts, your own cloud API keys, or a local LLM server for episode summaries and Q&A." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置 Apple 快捷指令、自己的云端 API 密钥或本地 LLM 服务器，用来生成单集摘要和问答。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定 Apple 捷徑、自己的雲端 API 金鑰或本機 LLM 伺服器，用來產生單集摘要和問答。"
+          }
+        }
+      }
+    },
+    "Downloads & Notifications" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载与通知"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載與通知"
+          }
+        }
+      }
+    },
+    "Layout" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布局"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版面"
+          }
+        }
+      }
+    },
+    "Read Along" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "边听边看"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "邊聽邊看"
+          }
+        }
+      }
+    },
+    "Runs on this device, free and private." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这台设备上运行，免费且保护隐私。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在這台裝置上執行，免費且保護隱私。"
+          }
+        }
+      }
+    },
+    "See each line as it's spoken. Tap one to jump there." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说到哪，字就跟到哪。点一句就跳到那里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說到哪，字就跟到哪。點一句就跳到那裡。"
+          }
+        }
+      }
+    },
+    "Speech Engine" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音识别引擎"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音辨識引擎"
+          }
+        }
+      }
+    },
+    "Target language for transcripts and episode descriptions. Fast translates long transcripts quickly with on-device models. Natural reads more fluently using Apple Intelligence, but takes much longer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿和单集介绍会翻译成这个语言。“快速”用设备上的模型，长逐字稿也很快；“自然”用 Apple Intelligence，读起来更通顺，但慢很多。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿和單集介紹會翻譯成這個語言。「快速」用裝置上的模型，長逐字稿也很快；「自然」用 Apple Intelligence，讀起來更通順，但慢很多。"
+          }
+        }
+      }
+    },
+    "Transcripts & Translation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿与翻译"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿與翻譯"
+          }
+        }
+      }
+    },
+    "The words couldn't be written for this part. Trying again…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一段无法转成文字，正在重试…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這一段無法轉成文字，正在重試…"
+          }
+        }
+      }
+    },
+    "The show's language couldn't be loaded. Check your connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法载入这个节目的语言，请检查网络连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法載入這個節目的語言，請檢查網路連線。"
+          }
+        }
+      }
+    },
+    "Writing from here needs a large download. Connect to Wi-Fi, or download the episode." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从这里开始需要下载大量数据。请连接 Wi-Fi，或先下载这一集。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從這裡開始需要下載大量資料。請連接 Wi-Fi，或先下載這一集。"
+          }
+        }
+      }
+    },
+    "Not finished. Tap to check again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没找完，点一下重新查找。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒找完，點一下重新尋找。"
           }
         }
       }

@@ -442,7 +442,7 @@ extension TranscriptManager {
         return .appLocalized("No internet connection. Reconnect and retry.")
       case .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed:
         return engine == .yapServer
-          ? .appLocalized("Can't reach the Yap server. Make sure it's running and the URL is correct in Settings › Transcript › Yap Server.")
+          ? .appLocalized("Can't reach the Yap server. Make sure it's running and its URL in Settings is correct.")
           : .appLocalized("Can't reach the server. Check your connection and retry.")
       case .timedOut:
         return .appLocalized("The request timed out. Retry — the server may be busy or the audio is long.")

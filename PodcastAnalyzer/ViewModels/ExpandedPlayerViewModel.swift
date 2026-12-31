@@ -37,8 +37,11 @@ final class ExpandedPlayerViewModel {
 
   var isPlaying: Bool { audioManager.isPlaying }
   var currentEpisode: PlaybackEpisode? { audioManager.currentEpisode }
-  var episodeTitle: String { audioManager.currentEpisode?.title ?? "" }
-  var podcastTitle: String { audioManager.currentEpisode?.podcastTitle ?? "" }
+  /// A song has no speed, transcript or episode page; its artist stands in for the show.
+  var currentSong: QueuedSong? { audioManager.currentSong }
+  var isSong: Bool { currentSong != nil }
+  var episodeTitle: String { audioManager.nowPlayingItem?.title ?? "" }
+  var podcastTitle: String { audioManager.nowPlayingItem?.subtitle ?? "" }
   var currentTime: TimeInterval { audioManager.currentTime }
   /// Player duration, falling back to the episode's declared length so the
   /// scrubber has a real scale before the AVPlayer exists (restored episodes
@@ -53,11 +56,11 @@ final class ExpandedPlayerViewModel {
     set { audioManager.setSleepTimer(newValue) }
   }
   var sleepTimerRemaining: TimeInterval { audioManager.sleepTimerRemaining }
-  var queue: [PlaybackEpisode] { audioManager.queue }
+  var queue: [QueueItem] { audioManager.queue }
   var chapters: [EpisodeChapter] { audioManager.chapters }
 
   var imageURL: URL? {
-    guard let urlString = audioManager.currentEpisode?.imageURL else { return nil }
+    guard let urlString = audioManager.nowPlayingItem?.imageURL else { return nil }
     return URL(string: urlString)
   }
 
@@ -68,6 +71,20 @@ final class ExpandedPlayerViewModel {
     return downloadManager.getDownloadState(
       episodeTitle: episode.title,
       podcastTitle: episode.podcastTitle
+    )
+  }
+
+  /// The feed's own entry, or what the queue knows for a show that isn't stored.
+  func episodeInfo(for episode: PlaybackEpisode) -> PodcastEpisodeInfo {
+    let show = podcastModel?.title == episode.podcastTitle ? podcastModel : nil
+    return show?.episode(titled: episode.title) ?? PodcastEpisodeInfo(
+      title: episode.title,
+      podcastEpisodeDescription: episode.episodeDescription,
+      pubDate: episode.pubDate,
+      audioURL: episode.audioURL,
+      imageURL: episode.imageURL,
+      duration: episode.duration,
+      guid: episode.guid
     )
   }
 
@@ -120,8 +137,11 @@ final class ExpandedPlayerViewModel {
 
   private func loadPodcastModel() {
     guard let context = modelContext else { return }
+    guard let podcastName = audioManager.currentEpisode?.podcastTitle else {
+      podcastModel = nil
+      return
+    }
 
-    let podcastName = podcastTitle
     let descriptor = FetchDescriptor<PodcastInfoModel>(
       predicate: #Predicate { $0.title == podcastName }
     )
@@ -187,6 +207,10 @@ final class ExpandedPlayerViewModel {
 
   func skipBackward() {
     audioManager.skipBackward()
+  }
+
+  func playNextInQueue() {
+    audioManager.playNextInQueue()
   }
 
   func seekToProgress(_ progress: Double) {
@@ -292,7 +316,8 @@ final class ExpandedPlayerViewModel {
 
   // MARK: - Queue Actions
 
-  func skipToQueueItem(at index: Int) {
+  @discardableResult
+  func skipToQueueItem(at index: Int) -> Bool {
     audioManager.skipToQueueItem(at: index)
   }
 

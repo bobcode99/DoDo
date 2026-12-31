@@ -1,35 +1,37 @@
 import SwiftUI
 
-/// Play and Download, side by side on the episode page. Under each other when
-/// the text is too large for one line.
+/// Play and Download on the episode page. On iPhone and iPad Play is the main
+/// action and takes the width; on the Mac both are capsules.
 struct EpisodePlaybackRow: View {
     let viewModel: EpisodeDetailViewModel
     /// Raises the page's own "Delete Download" question.
     @Binding var showDeleteConfirmation: Bool
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { buttons }
-            VStack(alignment: .leading, spacing: 10) { buttons }
+        HStack(spacing: 10) {
+            LivePlaybackButton(
+                episodeTitle: viewModel.title,
+                podcastTitle: viewModel.podcastTitle,
+                duration: viewModel.knownDuration,
+                lastPlaybackPosition: viewModel.lastPlaybackPosition,
+                playbackProgress: viewModel.playbackProgress,
+                isCompleted: viewModel.isCompleted,
+                onPlay: { viewModel.playAction() },
+                style: playStyle,
+                isDisabled: viewModel.isPlayDisabled
+            )
+
+            EpisodeDownloadButton(viewModel: viewModel, showDeleteConfirmation: $showDeleteConfirmation)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder
-    private var buttons: some View {
-        LivePlaybackButton(
-            episodeTitle: viewModel.title,
-            podcastTitle: viewModel.podcastTitle,
-            duration: viewModel.knownDuration,
-            lastPlaybackPosition: viewModel.lastPlaybackPosition,
-            playbackProgress: viewModel.playbackProgress,
-            isCompleted: viewModel.isCompleted,
-            onPlay: { viewModel.playAction() },
-            style: .iconOnly,
-            isDisabled: viewModel.isPlayDisabled
-        )
-
-        EpisodeDownloadButton(viewModel: viewModel, showDeleteConfirmation: $showDeleteConfirmation)
+    private var playStyle: LivePlaybackButton.ButtonStyle {
+        #if os(iOS)
+        .prominent
+        #else
+        .iconOnly
+        #endif
     }
 }
 
@@ -39,11 +41,16 @@ private struct EpisodeDownloadButton: View {
 
     var body: some View {
         content
-            .labelStyle(.titleAndIcon)
             .buttonStyle(.plain)
+            #if os(iOS)
+            .labelStyle(.iconOnly)
+            .font(.title3)
+            #else
+            .labelStyle(.titleAndIcon)
             // Sized like the play button next to it.
             .font(.caption.weight(.medium))
             .lineLimit(1)
+            #endif
     }
 
     @ViewBuilder
@@ -67,7 +74,9 @@ private struct EpisodeDownloadButton: View {
                             color: .primary,
                             symbol: "xmark"
                         )
+                        #if os(macOS)
                         Text("Downloading")
+                        #endif
                     }
                 }
             }
@@ -95,10 +104,16 @@ private struct EpisodeDownloadButton: View {
     private func capsule(@ViewBuilder _ label: () -> some View) -> some View {
         label()
             .foregroundStyle(.primary)
+            #if os(iOS)
+            .frame(width: 50, height: 50)
+            .background(.quaternary, in: .circle)
+            .contentShape(.circle)
+            #else
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .frame(minHeight: 44)
             .background(.quaternary, in: .capsule)
             .contentShape(.capsule)
+            #endif
     }
 }

@@ -97,6 +97,29 @@ final class WatchSessionManager: NSObject {
     { _ in Task { @MainActor in action() } }
   }
 
+  /// Nil when the phone is out of reach.
+  func transcript(podcastTitle: String, episodeTitle: String, at time: TimeInterval?) async -> WatchTranscript? {
+    let session = WCSession.default
+    guard WCSession.isSupported(), session.activationState == .activated, session.isReachable,
+      let data = try? JSONEncoder().encode(
+        WatchCommand.transcript(podcastTitle: podcastTitle, episodeTitle: episodeTitle, at: time))
+    else { return nil }
+    return await Self.ask([WatchMessageKey.command: data])
+  }
+
+  /// Built here for the same reason as `onReply`.
+  private nonisolated static func ask(_ message: [String: Data]) async -> WatchTranscript? {
+    await withCheckedContinuation { continuation in
+      WCSession.default.sendMessage(message) { reply in
+        let data = reply[WatchMessageKey.transcript] as? Data
+        continuation.resume(returning: data.flatMap { try? JSONDecoder().decode(WatchTranscript.self, from: $0) })
+      } errorHandler: { error in
+        logSendFailure(error)
+        continuation.resume(returning: nil)
+      }
+    }
+  }
+
   func setSaved(_ episode: WatchPlayableEpisode, _ saved: Bool) {
     library.saved.removeAll { WatchPlayableEpisode(playbackEpisode: $0).progressKey == episode.progressKey }
     if saved { library.saved.insert(episode.playbackEpisode, at: 0) }
@@ -255,7 +278,8 @@ extension WatchCommand {
   fileprivate var editsLibrary: Bool {
     switch self {
     case .setSaved, .setWatchEpisodeCount, .unsubscribe: true
-    case .togglePlayPause, .skipForward, .skipBackward, .seek, .setRate, .play, .requestNowPlaying: false
+    case .togglePlayPause, .skipForward, .skipBackward, .seek, .setRate, .play, .requestNowPlaying,
+      .transcript: false
     }
   }
 }
