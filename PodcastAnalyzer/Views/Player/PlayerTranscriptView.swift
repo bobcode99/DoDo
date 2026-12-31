@@ -106,7 +106,8 @@ struct PlayerTranscriptView: View {
       // VoiceOver moves through the lines by itself.
       .onChange(of: isFollowing && !isVoiceOverOn ? activeID : nil, initial: true) { old, id in
         guard let id else { return }
-        withAnimation(reduceMotion || old == nil ? nil : .smooth(duration: 0.45)) {
+        // Equal only when the list appears.
+        withAnimation(reduceMotion || old == id ? nil : .smooth(duration: 0.45)) {
           // Centered across: x 0 pulls the line to the edge, past its margin, and
           // it swings back.
           proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.25))
@@ -132,11 +133,12 @@ struct PlayerTranscriptView: View {
         }
         .foregroundStyle(isActive ? .primary : .secondary)
         .opacity(isActive ? 1 : 0.8)
+        .animation(.smooth(duration: 0.3), value: isActive)
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(LineButtonStyle())
       .accessibilityAddTraits(isActive ? .isSelected : [])
       .accessibilityHint("Plays from here")
 
@@ -206,4 +208,10 @@ struct PlayerTranscriptView: View {
       .padding(.trailing, 24)
       .padding(.bottom, 8)
   }
+}
+
+/// The line lighting up answers the tap. Dimming it first, as the plain style
+/// does, reads as a flicker.
+private struct LineButtonStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View { configuration.label }
 }
