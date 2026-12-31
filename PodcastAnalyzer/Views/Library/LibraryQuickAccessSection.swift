@@ -38,14 +38,18 @@ struct LibraryQuickAccessSection: View {
           LibraryLink(.inProgress)
           LibraryLink(
             route: .saved, title: "Saved", symbol: "star.fill", tint: .yellow,
-            count: viewModel.savedEpisodes.count, showsDivider: !isRegularWidth)
-        }
-        VStack(spacing: 0) {
+            count: viewModel.savedEpisodes.count)
           LibraryLink(
             route: .downloaded, title: "Downloaded", symbol: "arrow.down.circle.fill", tint: .green,
-            count: viewModel.downloadedEpisodes.count + viewModel.downloadingEpisodes.count)
+            count: viewModel.downloadedEpisodes.count + viewModel.downloadingEpisodes.count,
+            showsDivider: !isRegularWidth)
+        }
+        VStack(spacing: 0) {
           LibraryLink(.history)
-          LibraryLink(.transcribed, showsDivider: false)
+          LibraryLink(.transcribed)
+          LibraryLink(
+            value: LibraryAnalysisRoute(), title: Constants.analysisString,
+            symbol: Constants.analysisIconName, tint: .pink, showsDivider: false)
         }
       }
       .background(.regularMaterial, in: .rect(cornerRadius: 12))
@@ -55,8 +59,8 @@ struct LibraryQuickAccessSection: View {
 
 // MARK: - Link row
 
-private struct LibraryLink<Tint: ShapeStyle>: View {
-  let route: LibrarySubpageRoute
+private struct LibraryLink<Value: Hashable, Tint: ShapeStyle>: View {
+  let value: Value
   let title: LocalizedStringKey
   let symbol: String
   let tint: Tint
@@ -66,7 +70,7 @@ private struct LibraryLink<Tint: ShapeStyle>: View {
   @ScaledMetric(relativeTo: .body) private var iconWidth: Double = 24
 
   var body: some View {
-    NavigationLink(value: route) {
+    NavigationLink(value: value) {
       HStack(spacing: 8) {
         Image(systemName: symbol)
           .font(.body)
@@ -103,7 +107,18 @@ private struct LibraryLink<Tint: ShapeStyle>: View {
   }
 }
 
-extension LibraryLink where Tint == Color {
+extension LibraryLink where Value == LibrarySubpageRoute {
+  init(
+    route: LibrarySubpageRoute, title: LocalizedStringKey, symbol: String, tint: Tint,
+    count: Int? = nil, showsDivider: Bool = true
+  ) {
+    self.init(
+      value: route, title: title, symbol: symbol, tint: tint, count: count,
+      showsDivider: showsDivider)
+  }
+}
+
+extension LibraryLink where Value == LibrarySubpageRoute, Tint == Color {
   init(_ collection: LibraryEpisodeCollection, showsDivider: Bool = true) {
     self.init(
       route: .collection(collection), title: collection.title, symbol: collection.symbol,

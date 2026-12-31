@@ -272,6 +272,8 @@ struct LibraryView: View {
 
 }
 
+struct LibraryAnalysisRoute: Hashable {}
+
 /// The pages Library pushes. Apart from the body, which updates several times
 /// while the tab first loads: registering these each time made SwiftUI warn
 /// that NavigationRequestObserver updated more than once a frame.
@@ -285,6 +287,9 @@ private struct LibraryDestinations: ViewModifier {
       }
       .navigationDestination(for: LibrarySubpageRoute.self) { route in
         LibrarySubpage(route: route, viewModel: viewModel)
+      }
+      .navigationDestination(for: LibraryAnalysisRoute.self) { _ in
+        AnalysisView()
       }
   }
 }
