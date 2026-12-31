@@ -235,6 +235,22 @@
         }
       }
     },
+    "Add Apple Music songs to your queue. Requires a subscription." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 Apple Music 歌曲加入播放队列。需要订阅。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 Apple Music 歌曲加入播放佇列。需要訂閱。"
+          }
+        }
+      }
+    },
     "Add Music" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1288,6 +1304,22 @@
         }
       }
     },
+    "Find the song at the end of an episode, right on its page." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在单集页面就能找出片尾播放的歌曲。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在單集頁面就能找出片尾播放的歌曲。"
+          }
+        }
+      }
+    },
     "Formatting result..." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2253,6 +2285,22 @@
         }
       }
     },
+    "Not Now" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以后再说"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以後再說"
+          }
+        }
+      }
+    },
     "Nothing is playing." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3062,6 +3110,22 @@
         }
       }
     },
+    "Song" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌曲"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌曲"
+          }
+        }
+      }
+    },
     "Song · %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3074,6 +3138,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "歌曲 · %@"
+          }
+        }
+      }
+    },
+    "Songs Between Episodes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单集之间听首歌"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單集之間聽首歌"
           }
         }
       }
@@ -3703,6 +3783,22 @@
         }
       }
     },
+    "Turn On Music" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开音乐功能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開音樂功能"
+          }
+        }
+      }
+    },
     "Type any language you want responses in" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3805,6 +3901,38 @@
         }
       }
     },
+    "What Was That Song?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刚刚那首是什么歌？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛剛那首是什麼歌？"
+          }
+        }
+      }
+    },
+    "What's New" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新功能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新功能"
+          }
+        }
+      }
+    },
     "What's Playing" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3885,6 +4013,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "逐字稿完成後就能分析這一集。"
+          }
+        }
+      }
+    },
+    "You can turn it on later in Settings → Playback." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后可以在“设置”→“播放”中打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之後可以在「設定」→「播放」打開。"
           }
         }
       }

@@ -34,6 +34,8 @@ struct Constants {
   static let hasCompletedOnboardingKey = "hasCompletedOnboarding"
   /// Everything about songs. Off by default: DoDo is a podcast player first.
   static let musicInQueueKey = "musicInQueue"
+  /// The last `WhatsNewSheet.edition` this device has shown.
+  static let seenWhatsNewKey = "seenWhatsNew"
 
   static let homeIconName = "house.fill"
   static let libraryIconName = "books.vertical.fill"

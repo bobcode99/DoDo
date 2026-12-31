@@ -40,6 +40,8 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
 
   @State private var coordinator = TabNavigationCoordinator()
   @State private var isPlayerOpen = false
+  @AppStorage(Constants.seenWhatsNewKey) private var seenWhatsNew = 0
+  @State private var showWhatsNew = false
   /// Matches a Library artwork tile to the episode list that zooms out of it.
   /// Declared here because it has to be visible to both the grid and the
   /// `navigationDestinations()` handlers, which live in separate branches.
@@ -100,6 +102,12 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
     .onAppear {
       // Ensure model context is available early (before the async task in PodcastAnalyzerApp)
       notificationManager.setModelContext(modelContext)
+      showWhatsNew = WhatsNewSheet.isDue(
+        seenEdition: seenWhatsNew, hasCompletedOnboarding: hasCompletedOnboarding)
+      seenWhatsNew = WhatsNewSheet.edition
+    }
+    .sheet(isPresented: $showWhatsNew) {
+      WhatsNewSheet()
     }
     .sheet(isPresented: $importManager.showImportSheet) {
       PodcastImportSheet()
@@ -121,7 +129,7 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
         coordinator.lastDeepLinkedEpisodeRouteID = nil
       }
     }
-    .playbackAlerts(isFrontmost: !isPlayerOpen)
+    .playbackAlerts(isFrontmost: !isPlayerOpen && !showWhatsNew)
   }
 
   private func handleNotificationNavigation(target: NotificationNavigationTarget) {
