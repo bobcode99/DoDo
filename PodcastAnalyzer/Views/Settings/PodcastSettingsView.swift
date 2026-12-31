@@ -79,10 +79,15 @@ struct PodcastSettingsView: View {
           }
           Stepper("Skip first \(podcast.skipIntroSeconds)s", value: $podcast.skipIntroSeconds, in: 0...300, step: 5)
           Stepper("Skip last \(podcast.skipOutroSeconds)s", value: $podcast.skipOutroSeconds, in: 0...600, step: 5)
+          Toggle("Skip Music", isOn: $podcast.skipsMusic)
         } header: {
           Text("Playback")
         } footer: {
-          Text("Skipping applies to episodes you start fresh. Resuming returns you to where you left off.")
+          Text("""
+            Skipping the start applies to episodes you start fresh. Resuming returns you to where you left off.
+
+            Skip Music works in downloaded episodes, for songs and other music over 20 seconds. To hear it, skip back.
+            """)
         }
       }
       .navigationTitle(podcast.title)

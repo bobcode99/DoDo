@@ -12,6 +12,7 @@ struct PodcastPlaybackOverrides: Sendable, Equatable {
   let skipIntro: TimeInterval
   /// Seconds before the real end to treat an episode as finished. 0 = none.
   let skipOutro: TimeInterval
+  var skipsMusic = false
 
   static let none = PodcastPlaybackOverrides(speed: 0, skipIntro: 0, skipOutro: 0)
 }

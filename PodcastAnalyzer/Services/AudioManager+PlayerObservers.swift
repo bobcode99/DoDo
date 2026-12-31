@@ -37,6 +37,7 @@ extension AudioManager {
         }
 
         let previousTime = self.currentTime
+        if self.skipMusic(from: previousTime, to: newTime) { return }
         if abs(newTime - self.currentTime) > 0.2 {
           self.currentTime = newTime
         }

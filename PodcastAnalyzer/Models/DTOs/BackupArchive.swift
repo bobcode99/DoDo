@@ -38,6 +38,7 @@ struct BackupPodcast: Codable, Sendable {
     var playbackSpeedOverride: Float?
     var skipIntroSeconds: Int?
     var skipOutroSeconds: Int?
+    var skipsMusic: Bool?
     var autoAddToQueueSetting: String?
     var notifyNewEpisodes: Bool?
     var episodesOldestFirst: Bool?

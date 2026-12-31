@@ -100,6 +100,8 @@ class AudioManager: NSObject {
 
   private(set) var episodeLoadedAt = Date.distantPast
   private var hasJumped = false
+  @ObservationIgnored var musicToSkip: [MusicDetectionService.TimeRange] = []
+  @ObservationIgnored var musicSearchTask: Task<Void, Never>?
 
   @ObservationIgnored var mediaSession: MediaSession<AudioManager>?
   var nowPlayingElapsed: TimeInterval = 0
@@ -363,6 +365,7 @@ class AudioManager: NSObject {
 
     loadRealDuration(from: asset)
     loadChapters(for: episode, from: asset)
+    findMusicToSkip(in: url)
 
     let effectiveStart = start > 0 ? start : overrides.skipIntro
     hasJumped = effectiveStart > 0
@@ -507,6 +510,7 @@ class AudioManager: NSObject {
       recordSeek()
       return
     }
+    keepMusic(at: time)
     let beforeTime = currentTime
     logger.info("seek(to:) requested target=\(String(format: "%.3f", time))s currentBefore=\(String(format: "%.3f", beforeTime))s")
     let cmTime = CMTime(seconds: time, preferredTimescale: 600)
@@ -601,6 +605,8 @@ class AudioManager: NSObject {
     durationLoadTask = nil
     chapterLoadTask?.cancel()
     chapterLoadTask = nil
+    musicSearchTask?.cancel()
+    musicSearchTask = nil
     seeksInFlight = 0
   }
 }

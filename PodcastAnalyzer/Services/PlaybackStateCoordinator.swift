@@ -110,7 +110,8 @@ class PlaybackStateCoordinator {
     return PodcastPlaybackOverrides(
       speed: model.playbackSpeedOverride,
       skipIntro: TimeInterval(model.skipIntroSeconds),
-      skipOutro: TimeInterval(model.skipOutroSeconds)
+      skipOutro: TimeInterval(model.skipOutroSeconds),
+      skipsMusic: model.skipsMusic
     )
   }
 

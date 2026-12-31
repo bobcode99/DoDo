@@ -93,13 +93,15 @@ nonisolated enum MusicDetectionService {
   /// ML cost when cancellation arrived during a previous suspension.
   static func detectMusicRanges(
     in audioURL: URL,
-    minimumConfidence: Double = 0.6
+    minimumConfidence: Double = 0.6,
+    overlap: Double = 0.5
   ) async -> [TimeRange] {
     guard !Task.isCancelled else { return [] }
 
     let observer = ClassificationObserver(minimumConfidence: minimumConfidence)
     do {
       let request = try SNClassifySoundRequest(classifierIdentifier: .version1)
+      request.overlapFactor = overlap
       let analyzer = try SNAudioFileAnalyzer(url: audioURL)
       try analyzer.add(request, withObserver: observer)
       await analyzer.analyze()

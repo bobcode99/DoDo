@@ -160,6 +160,31 @@ struct PlaybackStart {
         }
     }
 
+    @Test("Playback moves past music, unless someone jumped to it")
+    func skipsMusic() async throws {
+        try await withStore { _, _ in
+            play(episode("Songs"), at: 100)
+            manager.duration = 1800
+            manager.musicToSkip = [.init(start: 300, end: 400), .init(start: 600, end: 700)]
+
+            #expect(!manager.skipMusic(from: 100, to: 100.25))
+            #expect(manager.skipMusic(from: 299.9, to: 300.15))
+            #expect(manager.currentTime == 400)
+
+            manager.seek(to: 595)
+            #expect(!manager.skipMusic(from: 599.9, to: 600.15))
+        }
+    }
+
+    @Test("Only long music is worth a skip; short breaks don't split it")
+    func musicWorthSkipping() {
+        let music: [MusicDetectionService.TimeRange] = [
+            .init(start: 0, end: 8), .init(start: 100, end: 115), .init(start: 120, end: 130),
+            .init(start: 200, end: 260)
+        ]
+        #expect(AudioManager.worthSkipping(music) == [.init(start: 100, end: 130), .init(start: 200, end: 260)])
+    }
+
     @Test("Only a varying bitrate makes a stream lag")
     func streamLag() throws {
         let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mp3")

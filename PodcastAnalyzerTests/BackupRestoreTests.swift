@@ -48,6 +48,7 @@ struct BackupRestoreTests {
         old.playbackSpeedOverride = 1.5
         old.skipIntroSeconds = 30
         old.skipOutroSeconds = 15
+        old.skipsMusic = true
         old.autoAddToQueueSetting = AutoAddToQueueSetting.top.rawValue
         old.notifyNewEpisodes = false
         old.episodesOldestFirst = true
@@ -70,6 +71,7 @@ struct BackupRestoreTests {
         #expect(new.playbackSpeedOverride == 1.5)
         #expect(new.skipIntroSeconds == 30)
         #expect(new.skipOutroSeconds == 15)
+        #expect(new.skipsMusic)
         #expect(new.autoAddToQueueSetting == AutoAddToQueueSetting.top.rawValue)
         #expect(!new.notifyNewEpisodes)
         #expect(new.episodesOldestFirst)

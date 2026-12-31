@@ -253,6 +253,9 @@ class PodcastInfoModel {
   /// played. 0 = play to the real end.
   var skipOutroSeconds: Int = 0
 
+  /// Skips songs and long stretches of music in this show's downloads.
+  var skipsMusic: Bool = false
+
   /// Whether new episodes of this show are added to the play queue on sync, and
   /// at which end. Stored as a raw string, like `autoDownloadPolicyRaw`.
   var autoAddToQueueSetting: String = AutoAddToQueueSetting.off.rawValue

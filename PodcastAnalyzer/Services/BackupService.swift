@@ -283,6 +283,7 @@ final class BackupService {
         if let speed = bp.playbackSpeedOverride { podcastModel.playbackSpeedOverride = speed }
         if let seconds = bp.skipIntroSeconds { podcastModel.skipIntroSeconds = seconds }
         if let seconds = bp.skipOutroSeconds { podcastModel.skipOutroSeconds = seconds }
+        if let skips = bp.skipsMusic { podcastModel.skipsMusic = skips }
         if let setting = bp.autoAddToQueueSetting { podcastModel.autoAddToQueueSetting = setting }
         if let notify = bp.notifyNewEpisodes { podcastModel.notifyNewEpisodes = notify }
         if let oldestFirst = bp.episodesOldestFirst { podcastModel.episodesOldestFirst = oldestFirst }
@@ -461,6 +462,7 @@ extension BackupPodcast {
         self.playbackSpeedOverride = model.playbackSpeedOverride
         self.skipIntroSeconds = model.skipIntroSeconds
         self.skipOutroSeconds = model.skipOutroSeconds
+        self.skipsMusic = model.skipsMusic
         self.autoAddToQueueSetting = model.autoAddToQueueSetting
         self.notifyNewEpisodes = model.notifyNewEpisodes
         self.episodesOldestFirst = model.episodesOldestFirst
