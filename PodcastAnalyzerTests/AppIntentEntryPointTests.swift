@@ -8,8 +8,12 @@ import SwiftData
 import Testing
 @testable import PodcastAnalyzer
 
+// Nested with the other suites that change `AudioManager.shared`: beside them,
+// it can put back an old state while one of them is playing.
+extension PlayerInteractionFlowTests {
+
 @MainActor
-@Suite("Siri and Shortcuts entry points", .serialized)
+@Suite("Siri and Shortcuts entry points")
 struct AppIntentEntryPointTests {
 
     private static let feed = "https://example.com/intents.xml"
@@ -126,4 +130,5 @@ struct AppIntentEntryPointTests {
         #expect(data.isLive(at: data.lastUpdated.addingTimeInterval(10)))
         #expect(!data.isLive(at: data.lastUpdated.addingTimeInterval(7200)))
     }
+}
 }
