@@ -71,20 +71,6 @@ struct iOSContentView: View { // "iOS" keeps Apple's casing
         }
       }
 
-      Tab(Constants.analysisString, systemImage: Constants.analysisIconName, value: TabIdentifier.analysis) {
-        NavigationStack(path: $coordinator.analysisRouter.path) {
-          AnalysisView()
-            .navigationDestinations()
-        }
-      }
-
-      Tab(Constants.settingsString, systemImage: Constants.settingsIconName, value: TabIdentifier.settings) {
-        NavigationStack(path: $coordinator.settingsRouter.path) {
-          SettingsView()
-            .navigationDestinations()
-        }
-      }
-
       Tab(value: TabIdentifier.search, role: .search) {
         NavigationStack(path: $coordinator.searchRouter.path) {
           PodcastSearchView()

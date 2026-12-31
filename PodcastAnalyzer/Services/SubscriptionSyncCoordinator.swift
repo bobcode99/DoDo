@@ -111,6 +111,7 @@ final class SubscriptionSyncCoordinator {
       return
     }
     guard !podcast.rssUrl.isEmpty else { return }
+    if podcast.isSubscribed { BackgroundSyncManager.shared.askToNotify() }
     let rssUrl = podcast.rssUrl
 
     do {

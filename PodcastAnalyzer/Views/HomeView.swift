@@ -8,9 +8,10 @@
 import SwiftData
 import SwiftUI
 
-// Navigation destination types for See All pages
+// Navigation destination types for See All and Settings pages
 struct TrendingEpisodesDestination: Hashable {}
 struct PopularShowsDestination: Hashable {}
+struct HomeSettingsDestination: Hashable {}
 
 /// Destination for navigating to a trending episode's detail view
 struct TrendingEpisodeDetailDestination: Hashable, Identifiable {
@@ -140,6 +141,9 @@ struct HomeScreen: View {
     .navigationDestination(for: CategoryChartRoute.self) { route in
       CategoryChartView(genre: route.genre, viewModel: viewModel)
     }
+    .navigationDestination(for: HomeSettingsDestination.self) { _ in
+      SettingsView()
+    }
     .navigationTitle(Constants.homeString)
     .platformToolbarTitleDisplayMode()
     .toolbar {
@@ -160,6 +164,11 @@ struct HomeScreen: View {
         }
         .accessibilityLabel("Change region")
         .accessibilityValue(viewModel.selectedStorefront.localizedName(in: Formatters.appLocale))
+      }
+      ToolbarItem(placement: .primaryAction) {
+        NavigationLink(value: HomeSettingsDestination()) {
+          Label("Settings", systemImage: "gearshape")
+        }
       }
     }
     .sheet(isPresented: $showNotificationInbox) {
