@@ -1074,6 +1074,54 @@
           }
         }
       }
+    },
+    "Getting the language on your iPhone…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone 正在下载语言…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone 正在下載語言…"
+          }
+        }
+      }
+    },
+    "Open the words in DoDo on your iPhone to see why." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 iPhone 的 DoDo 打开逐字稿，就能看到原因。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 iPhone 的 DoDo 打開逐字稿，就能看到原因。"
+          }
+        }
+      }
+    },
+    "Allow Speech Recognition for DoDo in Settings on your iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 iPhone 的“设置”中允许 DoDo 使用语音识别。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在 iPhone 的「設定」允許 DoDo 使用語音辨識。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

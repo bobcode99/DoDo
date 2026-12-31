@@ -13,6 +13,7 @@ struct TranscriptView: View {
   @State private var transcript = WatchTranscript()
   @State private var receivedAt: Date?
   @State private var episodeKey: String?
+  @State private var hasAsked = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private func time(at date: Date) -> TimeInterval {
@@ -24,16 +25,29 @@ struct TranscriptView: View {
   var body: some View {
     Group {
       if transcript.lines.isEmpty {
-        if session.isReachable, receivedAt != nil, session.watchIsSource {
-          ContentUnavailableView(
-            "No Transcript", systemImage: "captions.bubble",
-            description: Text("Make one for this episode on your iPhone."))
-        } else if session.isReachable {
-          ProgressView("Listening…")
-        } else {
+        if !session.isReachable {
           ContentUnavailableView(
             "iPhone Not Nearby", systemImage: "iphone.slash",
             description: Text("The words come from DoDo on your iPhone."))
+        } else if episodeKey == nil, hasAsked {
+          ContentUnavailableView("Not Playing", systemImage: "captions.bubble")
+        } else {
+          switch transcript.state {
+          case .ready: ProgressView("Listening…")
+          case .gettingLanguage: ProgressView("Getting the language on your iPhone…")
+          case .noTranscript:
+            ContentUnavailableView(
+              "No Transcript", systemImage: "captions.bubble",
+              description: Text("Make one for this episode on your iPhone."))
+          case .failed:
+            ContentUnavailableView(
+              "No Transcript", systemImage: "captions.bubble",
+              description: Text("Open the words in DoDo on your iPhone to see why."))
+          case .notAllowed:
+            ContentUnavailableView(
+              "No Transcript", systemImage: "captions.bubble",
+              description: Text("Allow Speech Recognition for DoDo in Settings on your iPhone."))
+          }
         }
       } else {
         TimelineView(.periodic(from: .now, by: 0.5)) { timeline in
@@ -75,13 +89,15 @@ struct TranscriptView: View {
     while !Task.isCancelled {
       let playing: (podcast: String, title: String)? = session.watchIsSource
         ? player.episode.map { ($0.podcastTitle, $0.title) }
-        : session.nowPlaying.map { ($0.podcastTitle, $0.episodeTitle) }
+        // Empty while the phone plays a song, or nothing.
+        : session.nowPlaying.flatMap { $0.episodeTitle.isEmpty ? nil : ($0.podcastTitle, $0.episodeTitle) }
       let key = playing.map { EpisodeKeyUtils.makeKey(podcastTitle: $0.podcast, episodeTitle: $0.title) }
       if key != episodeKey {
         episodeKey = key
         transcript = WatchTranscript()
         receivedAt = nil
       }
+      hasAsked = true
       if let playing,
         let answer = await session.transcript(
           podcastTitle: playing.podcast, episodeTitle: playing.title,

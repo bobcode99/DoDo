@@ -39,6 +39,12 @@ nonisolated struct WatchTranscript: Codable, Sendable, Equatable {
     var id: TimeInterval { start }
   }
 
+  /// Why there may be no lines.
+  enum State: String, Codable, Sendable {
+    case ready, gettingLanguage, failed, notAllowed, noTranscript
+  }
+
+  var state = State.ready
   var lines: [Line] = []
   var phoneTime: TimeInterval = 0
   /// 0 while the phone is paused.

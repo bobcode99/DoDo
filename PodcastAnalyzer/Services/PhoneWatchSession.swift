@@ -161,6 +161,8 @@ final class PhoneWatchSession: NSObject {
 
   // MARK: - Receive
 
+  private var stored: (id: String, date: Date, sentences: [TranscriptSentence])?
+
   private func apply(_ command: WatchCommand) {
     let manager = AudioManager.shared
     switch command {
@@ -203,8 +205,8 @@ final class PhoneWatchSession: NSObject {
     var answer = WatchTranscript(
       phoneTime: manager.currentTime, phoneRate: manager.isPlaying ? Double(manager.playbackRate) : 0)
     var sentences: [TranscriptSentence] = []
-    if let stored = TranscriptStore.shared.loadSegments(episodeTitle: episodeTitle, podcastTitle: podcastTitle) {
-      sentences = TranscriptGrouping.groupIntoSentences(stored)
+    if let stored = storedSentences(podcastTitle: podcastTitle, episodeTitle: episodeTitle) {
+      sentences = stored
     } else if watchTime == nil, let episode = manager.currentEpisode,
       episode.title == episodeTitle, episode.podcastTitle == podcastTitle
     {
@@ -218,12 +220,32 @@ final class PhoneWatchSession: NSObject {
       LiveTranscriber.shared.keepWriting(
         episode, language: (try? context?.fetch(shows))?.first?.feedLanguage ?? "", localFile: file)
       sentences = LiveTranscriber.shared.sentences
+      answer.state = switch LiveTranscriber.shared.status {
+      case .listening: .ready
+      case .downloadingModel: .gettingLanguage
+      case .failed, .noLanguageModel, .needsWiFi: .failed
+      case .notAllowed: .notAllowed
+      }
+    } else {
+      answer.state = .noTranscript
     }
     let time = watchTime ?? manager.currentTime
     answer.lines = sentences
       .filter { $0.endTime > time - 30 && $0.startTime < time + 120 }
       .map { .init(start: $0.startTime, text: $0.isMusicMarker ? "♪" : $0.text) }
     return answer
+  }
+
+  /// The watch asks every few seconds, and a long transcript is slow to read.
+  private func storedSentences(podcastTitle: String, episodeTitle: String) -> [TranscriptSentence]? {
+    let store = TranscriptStore.shared
+    guard let date = store.generatedAt(episodeTitle: episodeTitle, podcastTitle: podcastTitle) else { return nil }
+    let id = EpisodeKeyUtils.makeKey(podcastTitle: podcastTitle, episodeTitle: episodeTitle)
+    if let stored, stored.id == id, stored.date == date { return stored.sentences }
+    guard let segments = store.loadSegments(episodeTitle: episodeTitle, podcastTitle: podcastTitle) else { return nil }
+    let sentences = TranscriptGrouping.groupIntoSentences(segments)
+    stored = (id, date, sentences)
+    return sentences
   }
 
   private static let pendingEpisodeCountsKey = "watchPendingEpisodeCounts"
