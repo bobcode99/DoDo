@@ -17,6 +17,8 @@ struct PlayerTranscriptView: View {
   @State private var showsLanguagePicker = false
   @State private var tappedLine = 0
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
+  @Environment(\.scenePhase) private var scenePhase
   @AppStorage(Constants.musicInQueueKey) private var isMusicOn = false
 
   private var live: LiveTranscriber { .shared }
@@ -54,10 +56,13 @@ struct PlayerTranscriptView: View {
     .overlay(alignment: .bottomTrailing) {
       if detail.hasTranscript { translateButton }
     }
-    .task(id: needsLiveLines) {
-      guard needsLiveLines else { return }
-      await live.follow(
-        episode, language: detail.podcastLanguage, localFile: detail.localAudioPath.map { URL(filePath: $0) })
+    // Not behind a locked screen, where nobody reads them.
+    .task(id: needsLiveLines && scenePhase != .background) {
+      while needsLiveLines, scenePhase != .background, !Task.isCancelled {
+        live.keepWriting(
+          episode, language: detail.podcastLanguage, localFile: detail.localAudioPath.map { URL(filePath: $0) })
+        try? await Task.sleep(for: .seconds(5))
+      }
     }
     .sensoryFeedback(.selection, trigger: tappedLine)
     .episodeDetailSheetsAndAlerts(
@@ -98,7 +103,8 @@ struct PlayerTranscriptView: View {
         guard !isFollowing, (try? await Task.sleep(for: .seconds(6))) != nil else { return }
         isFollowing = true
       }
-      .onChange(of: isFollowing ? activeID : nil, initial: true) { old, id in
+      // VoiceOver moves through the lines by itself.
+      .onChange(of: isFollowing && !isVoiceOverOn ? activeID : nil, initial: true) { old, id in
         guard let id else { return }
         withAnimation(reduceMotion || old == nil ? nil : .smooth(duration: 0.45)) {
           proxy.scrollTo(id, anchor: UnitPoint(x: 0, y: 0.25))

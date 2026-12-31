@@ -53,7 +53,8 @@ struct ExpandedPlayerContent: View {
                     info(isCompact: true).padding(.top, 20)
                 }
                 PlayerTranscriptView(episode: episode, info: viewModel.episodeInfo(for: episode))
-                    .id(episode.id)
+                    // The show can load after the episode changed.
+                    .id([episode.id, viewModel.podcastModel?.title])
             }
         } else {
             artwork

@@ -33,51 +33,42 @@ final class LiveTranscriber {
 
   private var playhead: TimeInterval { AudioManager.shared.currentTime }
 
-  private var openPages = 0
-  private var watchTask: Task<Void, Never>?
-  private var watchEpisodeID: String?
-  private var watchTimeout: Task<Void, Never>?
+  private var writing: Task<Void, Never>?
+  private var timeout: Task<Void, Never>?
 
-  /// Runs until cancelled. Lines already written stay for the next visit.
-  func follow(_ episode: PlaybackEpisode, language: String, localFile: URL?) async {
-    stopForWatch()
-    openPages += 1
-    defer { openPages -= 1 }
-    await write(episode, language: language, localFile: localFile)
-  }
-
-  /// The watch can't hold a task here, so it asks again and again, and the
-  /// writing ends soon after it stops.
+  /// Whoever shows the lines, here or on the watch, asks again every few
+  /// seconds. Writing stops soon after nobody does. Lines already written stay
+  /// for the next visit.
   func keepWriting(_ episode: PlaybackEpisode, language: String, localFile: URL?) {
-    guard openPages == 0 else { return }
-    if watchEpisodeID != episode.id {
-      stopForWatch()
-      watchEpisodeID = episode.id
-      watchTask = Task { await write(episode, language: language, localFile: localFile) }
-    }
-    watchTimeout?.cancel()
-    watchTimeout = Task {
-      guard (try? await Task.sleep(for: .seconds(15))) != nil else { return }
-      stopForWatch()
-    }
-  }
-
-  private func stopForWatch() {
-    watchTask?.cancel()
-    watchEpisodeID = nil
-  }
-
-  private func write(_ episode: PlaybackEpisode, language: String, localFile: URL?) async {
-    guard let remote = URL(string: episode.audioURL) else { return }
     if episodeID != episode.id {
+      writing?.cancel()
+      writing = nil
       episodeID = episode.id
       lines = LiveLines()
       sentences = []
+      status = .listening
     }
-    status = .listening
+    if writing == nil {
+      writing = Task {
+        let canStartOver = await write(episode, language: language, localFile: localFile)
+        // A cancelled one has been replaced already.
+        if canStartOver, !Task.isCancelled { writing = nil }
+      }
+    }
+    timeout?.cancel()
+    timeout = Task {
+      guard (try? await Task.sleep(for: .seconds(15))) != nil else { return }
+      writing?.cancel()
+      writing = nil
+    }
+  }
+
+  /// True when it ended in a way that asking for the audio again could fix.
+  private func write(_ episode: PlaybackEpisode, language: String, localFile: URL?) async -> Bool {
+    guard let remote = URL(string: episode.audioURL) else { return false }
     guard await SFSpeechRecognizer.requestAuthorizationStatus() == .authorized else {
       status = .notAllowed
-      return
+      return false
     }
 
     let service = TranscriptService(language: Self.language(language, of: episode))
@@ -89,15 +80,19 @@ final class LiveTranscriber {
     let terms = TranscriptService.buildContextualStrings(
       podcastTitle: episode.podcastTitle, terms: context.terms, hostNames: context.hosts)
 
+    let reader = if let localFile {
+      EpisodeAudioReader(localFile: localFile)
+    } else {
+      EpisodeAudioReader(remote: remote, duration: episode.duration.map(Double.init))
+    }
+    if status != .failed { status = .listening }
     while !Task.isCancelled {
-      status = .listening
       do {
         while lines.covers(playhead) { try await Task.sleep(for: .seconds(1)) }
         let start = playhead
         lines.begin(at: start)
         try await LiveTranscriptionRun(
-          source: localFile.map { .file($0) } ?? .remote(remote, duration: episode.duration.map(Double.init)),
-          locale: await service.targetLocale, terms: terms, start: start
+          reader: reader, locale: await service.targetLocale, terms: terms, start: start
         ).transcribe(playhead: { AudioManager.shared.currentTime }) { new, settledTo in
           self.add(new, settledTo: settledTo, for: episode)
         }
@@ -105,16 +100,22 @@ final class LiveTranscriber {
       } catch is LiveTranscriptionRun.PlayheadLeft {
         continue
       } catch {
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled else { return false }
         logger.error("Live transcript stopped: \(error.localizedDescription, privacy: .public)")
         status = .failed
-        return
+        guard let error = error as? URLError else { return false }
+        // The address an episode was sent on to can expire.
+        if error.code == .badServerResponse { return true }
+        // Offline: goes on from what is loaded.
+        try? await Task.sleep(for: .seconds(5))
       }
     }
+    return false
   }
 
   private func add(_ new: [LiveLine], settledTo end: TimeInterval?, for episode: PlaybackEpisode) {
     guard episodeID == episode.id else { return }
+    status = .listening
     lines.add(new, settledTo: end)
     sentences = TranscriptGrouping.groupIntoSentences(lines.lines.map {
       // Numbered by time, so a line keeps its place in the list as its text improves.

@@ -50,11 +50,6 @@ nonisolated struct LiveLines {
 }
 
 nonisolated struct LiveTranscriptionRun: Sendable {
-  enum Source: Sendable {
-    case file(URL)
-    case remote(URL, duration: TimeInterval?)
-  }
-
   /// The listener went somewhere this pass isn't.
   struct PlayheadLeft: Error {}
 
@@ -64,7 +59,8 @@ nonisolated struct LiveTranscriptionRun: Sendable {
   static let lead: TimeInterval = 120
   private static let step: TimeInterval = 5
 
-  let source: Source
+  /// Kept from one pass to the next, with what it has loaded.
+  let reader: EpisodeAudioReader
   let locale: Locale
   let terms: [String]
   let start: TimeInterval
@@ -117,10 +113,6 @@ nonisolated struct LiveTranscriptionRun: Sendable {
     into feed: AsyncStream<AnalyzerInput>.Continuation, converter: AnalyzerInputConverter,
     playhead: @MainActor () -> TimeInterval
   ) async throws {
-    let reader = switch source {
-    case .file(let url): EpisodeAudioReader(localFile: url)
-    case .remote(let url, let duration): EpisodeAudioReader(remote: url, duration: duration)
-    }
     var position = start
     while true {
       while true {

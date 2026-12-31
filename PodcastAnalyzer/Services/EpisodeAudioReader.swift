@@ -9,7 +9,7 @@
 import AVFoundation
 import Foundation
 
-nonisolated final class EpisodeAudioReader {
+actor EpisodeAudioReader {
   private let file: URL
   /// Nil for an episode on the device. Later requests go to the address the
   /// first one was sent on to: a host that inserts adverts can answer the
@@ -41,7 +41,7 @@ nonisolated final class EpisodeAudioReader {
   private var isWhole: Bool { remote == nil || totalBytes.map { loadedBytes >= $0 } ?? false }
 
   /// Nil past the end of the episode. Can hold less than `seconds`.
-  func buffer(at time: TimeInterval, seconds: TimeInterval) async throws -> AVAudioPCMBuffer? {
+  func buffer(at time: TimeInterval, seconds: TimeInterval) async throws -> sending AVAudioPCMBuffer? {
     while true {
       try Task.checkCancellation()
       if let buffer = read(at: time, seconds: seconds) { return buffer }
@@ -54,7 +54,7 @@ nonisolated final class EpisodeAudioReader {
     }
   }
 
-  private func read(at time: TimeInterval, seconds: TimeInterval) -> AVAudioPCMBuffer? {
+  private func read(at time: TimeInterval, seconds: TimeInterval) -> sending AVAudioPCMBuffer? {
     if audio == nil { audio = try? AVAudioFile(forReading: file) }
     guard let audio else { return nil }
     let format = audio.processingFormat
@@ -84,8 +84,11 @@ nonisolated final class EpisodeAudioReader {
 
     var request = URLRequest(url: remote)
     request.setValue("bytes=\(loadedBytes)-\(loadedBytes + step - 1)", forHTTPHeaderField: "Range")
-    let (data, response) = try await URLSession.shared.data(for: request)
-    guard let http = response as? HTTPURLResponse, !data.isEmpty else { throw URLError(.badServerResponse) }
+    // To disk: a host without ranges sends the whole episode.
+    let (part, response) = try await URLSession.shared.download(for: request)
+    defer { try? FileManager.default.removeItem(at: part) }
+    let size = try part.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+    guard let http = response as? HTTPURLResponse, size > 0 else { throw URLError(.badServerResponse) }
     switch http.statusCode {
     case 206:
       totalBytes = http.value(forHTTPHeaderField: "Content-Range")?
@@ -93,20 +96,21 @@ nonisolated final class EpisodeAudioReader {
     case 200:
       // No ranges here, so this is the whole file.
       loadedBytes = 0
-      totalBytes = data.count
+      totalBytes = size
     default:
       throw URLError(.badServerResponse)
     }
     if loadedBytes == 0 {
-      try data.write(to: file)
+      try? FileManager.default.removeItem(at: file)
+      try FileManager.default.moveItem(at: part, to: file)
       self.remote = http.url ?? remote
     } else {
       let handle = try FileHandle(forWritingTo: file)
       defer { try? handle.close() }
       try handle.seekToEnd()
-      try handle.write(contentsOf: data)
+      try handle.write(contentsOf: Data(contentsOf: part, options: .mappedIfSafe))
     }
-    loadedBytes += data.count
+    loadedBytes += size
     // Opened again: an open file keeps the length it was opened with.
     audio = nil
   }

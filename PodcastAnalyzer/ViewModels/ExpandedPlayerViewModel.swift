@@ -76,7 +76,8 @@ final class ExpandedPlayerViewModel {
 
   /// The feed's own entry, or what the queue knows for a show that isn't stored.
   func episodeInfo(for episode: PlaybackEpisode) -> PodcastEpisodeInfo {
-    podcastModel?.episode(titled: episode.title) ?? PodcastEpisodeInfo(
+    let show = podcastModel?.title == episode.podcastTitle ? podcastModel : nil
+    return show?.episode(titled: episode.title) ?? PodcastEpisodeInfo(
       title: episode.title,
       podcastEpisodeDescription: episode.episodeDescription,
       pubDate: episode.pubDate,

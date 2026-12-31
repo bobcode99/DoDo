@@ -14,6 +14,7 @@
 //  power gates skip is picked up by catchUpAutoTranscripts.
 //
 
+import Speech
 import SwiftData
 import SwiftUI
 
@@ -58,6 +59,9 @@ struct AutoTranscribeManagementView: View {
     List {
       Section {
         Toggle("Transcribe Downloads", isOn: $subtitleSettings.autoGenerateTranscripts)
+          .onChange(of: subtitleSettings.autoGenerateTranscripts) { _, isOn in
+            if isOn { Task { await SFSpeechRecognizer.requestAuthorizationStatus() } }
+          }
       } header: {
         Text("All Podcasts")
       } footer: {
@@ -169,7 +173,10 @@ struct AutoTranscribeManagementView: View {
         set: { newValue in
           podcast.autoTranscribeNewEpisodes = newValue
           modelContext.saveOrLog()
-          if newValue { backfill = BackfillRequest(podcast: podcast, offersNone: true) }
+          if newValue {
+            backfill = BackfillRequest(podcast: podcast, offersNone: true)
+            Task { await SFSpeechRecognizer.requestAuthorizationStatus() }
+          }
         }
       ))
       .labelsHidden()
