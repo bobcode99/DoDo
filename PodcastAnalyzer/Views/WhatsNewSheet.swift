@@ -1,4 +1,5 @@
 #if os(iOS)
+import SwiftData
 import SwiftUI
 
 /// Shown once after an update that adds something worth pointing out.
@@ -14,64 +15,112 @@ struct WhatsNewSheet: View {
   @AppStorage(Constants.musicInQueueKey) private var isMusicOn = false
   @Environment(\.dismiss) private var dismiss
 
+  /// The user's own shows, for the picture at the top.
+  @Query(Self.twoShows) private var shows: [PodcastInfoModel]
+  @ScaledMetric private var iconWidth: Double = 40
+
+  private static var twoShows: FetchDescriptor<PodcastInfoModel> {
+    var descriptor = FetchDescriptor<PodcastInfoModel>(predicate: #Predicate { $0.isSubscribed })
+    descriptor.fetchLimit = 2
+    return descriptor
+  }
+
   var body: some View {
     ScrollView {
-      VStack(spacing: 28) {
-        Text("What's New")
-          .font(.largeTitle)
-          .bold()
-          .padding(.top, 40)
+      VStack(spacing: 32) {
+        covers
+          .padding(.top, 48)
 
-        queuePreview
+        VStack(spacing: 6) {
+          Text("What's New")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.pink)
+          Text("Your Podcasts, Now With Music")
+            .font(.largeTitle)
+            .bold()
+        }
+        .multilineTextAlignment(.center)
 
-        VStack(spacing: 20) {
-          FeatureRow(
-            icon: "music.note.list",
-            color: .pink,
-            title: "Songs Between Episodes",
-            description: "Add Apple Music songs to your queue. Requires a subscription."
-          )
-          FeatureRow(
-            icon: "waveform.badge.magnifyingglass",
-            color: .blue,
-            title: "What Was That Song?",
-            description: "Find the song at the end of an episode, right on its page."
-          )
+        VStack(alignment: .leading, spacing: 24) {
+          feature(
+            icon: "music.note.list", tint: .pink, title: "Songs Between Episodes",
+            description: "Queue Apple Music songs. They play when the episode ends. Requires a subscription.")
+          feature(
+            icon: "waveform.badge.magnifyingglass", tint: .blue, title: "What Was That Song?",
+            description: "Find the songs in an episode, and jump to where it plays.")
+          feature(
+            icon: "text.below.photo", tint: .orange, title: "A Clearer Episode Page",
+            description: "Bigger titles, and Play right where you expect it.")
         }
       }
       .padding(.horizontal, 28)
+      .padding(.bottom, 24)
       .onboardingColumn()
       .frame(maxWidth: .infinity)
     }
     .scrollBounceBehavior(.basedOnSize)
+    .background(alignment: .top) {
+      LinearGradient(colors: [.pink.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom)
+        .frame(height: 320)
+        .ignoresSafeArea()
+    }
     .safeAreaBar(edge: .bottom) { actions }
   }
 
-  /// What a queue with a song in it looks like.
-  private var queuePreview: some View {
-    VStack(spacing: 0) {
-      previewRow(icon: "mic.fill", tint: .purple, title: "Podcast")
-      Divider().padding(.leading, 62)
-      previewRow(icon: "music.note", tint: .pink, title: "Song")
-      Divider().padding(.leading, 62)
-      previewRow(icon: "mic.fill", tint: .orange, title: "Podcast")
+  /// A song between two of the user's shows.
+  private var covers: some View {
+    ZStack {
+      showCover(shows.first, fallback: .purple)
+        .rotationEffect(.degrees(-10))
+        .offset(x: -102, y: 10)
+      showCover(shows.dropFirst().first, fallback: .orange)
+        .rotationEffect(.degrees(10))
+        .offset(x: 102, y: 10)
+      Image(systemName: "music.note")
+        .font(.system(size: 60, weight: .semibold))
+        .foregroundStyle(.white)
+        .frame(width: 136, height: 136)
+        .background(.pink.gradient, in: .rect(cornerRadius: 26))
+        .shadow(color: .black.opacity(0.25), radius: 14, y: 8)
     }
-    .background(.fill.tertiary, in: .rect(cornerRadius: 16))
+    .frame(height: 150)
     .accessibilityHidden(true)
   }
 
-  private func previewRow(icon: String, tint: Color, title: LocalizedStringKey) -> some View {
-    HStack(spacing: 12) {
-      Image(systemName: icon)
-        .foregroundStyle(.white)
-        .frame(width: 36, height: 36)
-        .background(tint.gradient, in: .rect(cornerRadius: 8))
-      Text(title)
-        .font(.subheadline)
-      Spacer()
+  @ViewBuilder
+  private func showCover(_ show: PodcastInfoModel?, fallback: Color) -> some View {
+    Group {
+      if let show {
+        CachedArtworkImage(urlString: show.imageURL, size: 112, cornerRadius: 20)
+      } else {
+        Image(systemName: "mic.fill")
+          .font(.system(size: 40))
+          .foregroundStyle(.white)
+          .frame(width: 112, height: 112)
+          .background(fallback.gradient, in: .rect(cornerRadius: 20))
+      }
     }
-    .padding(.horizontal, 14)
-    .padding(.vertical, 10)
+    .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
+  }
+
+  private func feature(
+    icon: String, tint: Color, title: LocalizedStringKey, description: LocalizedStringKey
+  ) -> some View {
+    HStack(alignment: .top, spacing: 16) {
+      Image(systemName: icon)
+        .font(.title)
+        .foregroundStyle(tint)
+        .frame(width: iconWidth)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 3) {
+        Text(title)
+          .font(.headline)
+        Text(description)
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+      }
+    }
+    .accessibilityElement(children: .combine)
   }
 
   private var actions: some View {
@@ -106,5 +155,6 @@ struct WhatsNewSheet: View {
 
 #Preview {
   WhatsNewSheet()
+    .modelContainer(for: PodcastInfoModel.self, inMemory: true)
 }
 #endif

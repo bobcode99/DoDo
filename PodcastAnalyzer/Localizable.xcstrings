@@ -184,6 +184,22 @@
         }
       }
     },
+    "A Clearer Episode Page" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更清楚的单集页面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更清楚的單集頁面"
+          }
+        }
+      }
+    },
     "A different show with the same name is already in your library." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -247,22 +263,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "存取遭拒。你的 API 金鑰可能沒有使用此模型的權限。"
-          }
-        }
-      }
-    },
-    "Add Apple Music songs to your queue. Requires a subscription." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "把 Apple Music 歌曲加入播放队列。需要订阅。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "把 Apple Music 歌曲加入播放佇列。需要訂閱。"
           }
         }
       }
@@ -549,6 +549,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "備份服務未連接到資料庫。"
+          }
+        }
+      }
+    },
+    "Bigger titles, and Play right where you expect it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标题更大，播放按钮一眼就看到。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標題更大，播放按鈕一眼就看到。"
           }
         }
       }
@@ -1304,6 +1320,22 @@
         }
       }
     },
+    "Find the songs in an episode, and jump to where it plays." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找出单集里播放的歌，还能直接跳到那一段。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找出單集裡播放的歌，還能直接跳到那一段。"
+          }
+        }
+      }
+    },
     "Find Songs" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1332,22 +1364,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在尋找歌曲…"
-          }
-        }
-      }
-    },
-    "Find the song at the end of an episode, right on its page." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在单集页面就能找出片尾播放的歌曲。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在單集頁面就能找出片尾播放的歌曲。"
           }
         }
       }
@@ -2631,6 +2647,22 @@
         }
       }
     },
+    "Queue Apple Music songs. They play when the episode ends. Requires a subscription." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 Apple Music 歌曲排进队列，单集播完自动接着放。需要订阅。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 Apple Music 歌曲排進佇列，單集播完自動接著放。需要訂閱。"
+          }
+        }
+      }
+    },
     "Quit DoDo" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3170,22 +3202,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "略過「%@」的設定：資料庫中沒有這個節目。"
-          }
-        }
-      }
-    },
-    "Song" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "歌曲"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "歌曲"
           }
         }
       }
@@ -4126,6 +4142,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法使用你的資料庫。請打開 DoDo 後再試一次。"
+          }
+        }
+      }
+    },
+    "Your Podcasts, Now With Music" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听播客，也听歌"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽 Podcast，也聽歌"
           }
         }
       }
