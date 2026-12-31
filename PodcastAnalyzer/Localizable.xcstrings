@@ -23528,6 +23528,150 @@
           }
         }
       }
+    },
+    "Audio Processing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频处理"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音訊處理"
+          }
+        }
+      }
+    },
+    "Configure Apple Shortcuts, your own cloud API keys, or a local LLM server for episode summaries and Q&A." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置 Apple 快捷指令、自己的云端 API 密钥或本地 LLM 服务器，用来生成单集摘要和问答。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定 Apple 捷徑、自己的雲端 API 金鑰或本機 LLM 伺服器，用來產生單集摘要和問答。"
+          }
+        }
+      }
+    },
+    "Downloads & Notifications" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载与通知"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載與通知"
+          }
+        }
+      }
+    },
+    "Layout" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布局"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版面"
+          }
+        }
+      }
+    },
+    "Read Along" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "边听边看"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "邊聽邊看"
+          }
+        }
+      }
+    },
+    "See each line as it's spoken. Tap one to jump there." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说到哪，字就跟到哪。点一句就跳到那里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說到哪，字就跟到哪。點一句就跳到那裡。"
+          }
+        }
+      }
+    },
+    "Speech Engine" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音识别引擎"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音辨識引擎"
+          }
+        }
+      }
+    },
+    "Target language for transcripts and episode descriptions. Fast translates long transcripts quickly with on-device models. Natural reads more fluently using Apple Intelligence, but takes much longer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿和单集介绍会翻译成这个语言。“快速”用设备上的模型，长逐字稿也很快；“自然”用 Apple Intelligence，读起来更通顺，但慢很多。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿和單集介紹會翻譯成這個語言。「快速」用裝置上的模型，長逐字稿也很快；「自然」用 Apple Intelligence，讀起來更通順，但慢很多。"
+          }
+        }
+      }
+    },
+    "Transcripts & Translation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿与翻译"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿與翻譯"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
