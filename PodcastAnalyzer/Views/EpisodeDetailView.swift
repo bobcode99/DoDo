@@ -179,26 +179,29 @@ struct EpisodeDetailView: View {
                     transcriptTruncatedNotice
                 }
 
-                Divider().padding(.leading, 52)
+                // Without a provider the page would only lead to a setup screen.
+                if viewModel.aiAnalysis.hasAIAnalysis || AISettingsManager.shared.hasConfiguredProvider {
+                    Divider().padding(.leading, 52)
 
-                let aiRoute = EpisodeAIAnalysisRoute(
-                    episode: viewModel.episode,
-                    podcastTitle: viewModel.podcastTitle,
-                    fallbackImageURL: viewModel.imageURLString,
-                    podcastLanguage: viewModel.podcastLanguage,
-                    zoomsFromSource: true
-                )
-                NavigationLink(value: aiRoute) {
-                    NavRowLabel(
-                        icon: "sparkles",
-                        tint: .orange,
-                        title: "AI Insights",
-                        subtitle: "Summary, takeaways & quotes"
+                    let aiRoute = EpisodeAIAnalysisRoute(
+                        episode: viewModel.episode,
+                        podcastTitle: viewModel.podcastTitle,
+                        fallbackImageURL: viewModel.imageURLString,
+                        podcastLanguage: viewModel.podcastLanguage,
+                        zoomsFromSource: true
                     )
+                    NavigationLink(value: aiRoute) {
+                        NavRowLabel(
+                            icon: "sparkles",
+                            tint: .orange,
+                            title: "AI Insights",
+                            subtitle: "Summary, takeaways & quotes"
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .zoomSource(id: aiRoute.id, in: zoomNamespace)
+                    .accessibilityHint("Open the AI analysis for this episode")
                 }
-                .buttonStyle(.plain)
-                .zoomSource(id: aiRoute.id, in: zoomNamespace)
-                .accessibilityHint("Open the AI analysis for this episode")
 
                 if isMusicOn, let audioURL = viewModel.audioURL.flatMap(URL.init(string:)) {
                     EpisodeSongRows(viewModel: viewModel, audioURL: audioURL)
