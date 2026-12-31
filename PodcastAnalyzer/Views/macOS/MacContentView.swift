@@ -80,19 +80,16 @@ struct MacContentView: View {
           }
         }
     } detail: {
-      // The bar gets its own strip below the stack, so it can't cover the end of
-      // any page. Outside the stack, it stays put across every push; a
-      // `.safeAreaInset` here was dropped on pushes.
-      VStack(spacing: 0) {
-        mainContent
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
-        if hasCurrentEpisode {
-          MacMiniPlayerBar(showExpandedPlayer: $showExpandedPlayer)
-            .frame(maxWidth: 640)
-            .padding(16)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+      // Outside the stack, so the bar stays put across every push.
+      mainContent
+        .overlay(alignment: .bottom) {
+          if hasCurrentEpisode {
+            MacMiniPlayerBar(showExpandedPlayer: $showExpandedPlayer)
+              .frame(maxWidth: 620)
+              .padding(16)
+              .transition(.move(edge: .bottom).combined(with: .opacity))
+          }
         }
-      }
     }
     .navigationSplitViewStyle(.balanced)
     .animation(.easeInOut(duration: 0.25), value: hasCurrentEpisode)
@@ -158,6 +155,7 @@ struct MacContentView: View {
           MacHomeContentView()
         }
       }
+      .clearsMiniPlayer()
       .navigationDestination(for: EpisodeDetailRoute.self) { route in
         MacEpisodeDetailView(
           episode: route.episode,
@@ -165,6 +163,7 @@ struct MacContentView: View {
           fallbackImageURL: route.fallbackImageURL,
           podcastLanguage: route.podcastLanguage ?? "en"
         )
+        .clearsMiniPlayer()
       }
       .navigationDestination(for: EpisodeTranscriptRoute.self) { route in
         MacEpisodeTranscriptView(
@@ -173,6 +172,7 @@ struct MacContentView: View {
           fallbackImageURL: route.fallbackImageURL,
           podcastLanguage: route.podcastLanguage ?? "en"
         )
+        .clearsMiniPlayer()
       }
       .navigationDestination(for: EpisodeAIAnalysisRoute.self) { route in
         MacEpisodeAIAnalysisView(
@@ -181,20 +181,24 @@ struct MacContentView: View {
           fallbackImageURL: route.fallbackImageURL,
           podcastLanguage: route.podcastLanguage ?? "en"
         )
+        .clearsMiniPlayer()
       }
       .navigationDestination(for: PodcastBrowseRoute.self) { route in
-        if let model = route.podcastModel {
-          EpisodeListView(podcastModel: model, initialFilter: route.initialFilter)
-        } else {
-          EpisodeListView(
-            podcastName: route.podcastName,
-            podcastArtwork: route.artworkURL,
-            artistName: route.artistName,
-            collectionId: route.collectionId ?? "",
-            applePodcastUrl: route.applePodcastURL,
-            initialFilter: route.initialFilter
-          )
+        Group {
+          if let model = route.podcastModel {
+            EpisodeListView(podcastModel: model, initialFilter: route.initialFilter)
+          } else {
+            EpisodeListView(
+              podcastName: route.podcastName,
+              podcastArtwork: route.artworkURL,
+              artistName: route.artistName,
+              collectionId: route.collectionId ?? "",
+              applePodcastUrl: route.applePodcastURL,
+              initialFilter: route.initialFilter
+            )
+          }
         }
+        .clearsMiniPlayer()
       }
       .navigationDestination(for: AppleRSSPodcast.self) { podcast in
         EpisodeListView(
@@ -204,6 +208,7 @@ struct MacContentView: View {
           collectionId: podcast.id,
           applePodcastUrl: podcast.url
         )
+        .clearsMiniPlayer()
       }
       .navigationDestination(for: TrendingEpisodeDetailDestination.self) { dest in
         MacEpisodeDetailView(
@@ -211,13 +216,16 @@ struct MacContentView: View {
           podcastTitle: dest.podcastName,
           fallbackImageURL: dest.podcastArtworkUrl
         )
+        .clearsMiniPlayer()
       }
       .navigationDestination(for: LibrarySubpageRoute.self) { route in
         LibrarySubpage(route: route, viewModel: library)
+          .clearsMiniPlayer()
       }
       // Lets rows inside the Transcribing destination push into the host stack.
       .navigationDestination(for: TranscriptJobRoute.self) { route in
         TranscriptJobEpisodeBridgeView(route: route)
+          .clearsMiniPlayer()
       }
     }
   }

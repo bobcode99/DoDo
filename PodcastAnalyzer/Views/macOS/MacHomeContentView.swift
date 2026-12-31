@@ -35,15 +35,19 @@ struct MacHomeContentView: View {
     .navigationTitle("Home")
     .navigationDestination(for: TrendingEpisodesDestination.self) { _ in
       TrendingEpisodesListView(episodes: viewModel.trendingEpisodes)
+        .clearsMiniPlayer()
     }
     .navigationDestination(for: PopularShowsDestination.self) { _ in
       PopularShowsListView(viewModel: viewModel)
+        .clearsMiniPlayer()
     }
     .navigationDestination(for: CategoryChartRoute.self) { route in
       CategoryChartView(genre: route.genre, viewModel: viewModel)
+        .clearsMiniPlayer()
     }
     .navigationDestination(for: UpNextListRoute.self) { _ in
       UpNextListView(viewModel: viewModel)
+        .clearsMiniPlayer()
     }
     .toolbar {
       if syncManager.isSyncing {

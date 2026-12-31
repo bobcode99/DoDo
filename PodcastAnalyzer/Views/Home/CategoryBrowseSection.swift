@@ -259,6 +259,9 @@ struct CategoryChartView: View {
     }
     .navigationDestination(for: CategoryShowsRoute.self) { route in
       CategoryShowsListView(genre: route.genre, podcasts: route.shows, viewModel: viewModel)
+        #if os(macOS)
+        .clearsMiniPlayer()
+        #endif
     }
     .task(id: "\(genre?.id ?? 0)|\(viewModel.selectedRegion)") { await load() }
   }

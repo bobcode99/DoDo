@@ -2,7 +2,7 @@
 //  MacMiniPlayerBar.swift
 //  PodcastAnalyzer
 //
-//  macOS floating mini player bar — Apple Podcasts style with glass background
+//  The Mac's mini player: a glass capsule that floats over the page.
 //
 
 #if os(macOS)
@@ -12,110 +12,79 @@ struct MacMiniPlayerBar: View {
   @Binding var showExpandedPlayer: Bool
   private var audioManager: AudioManager { .shared }
   @State private var playerViewModel = ExpandedPlayerViewModel()
-  @State private var isHoveringProgress = false
-  @State private var isDraggingProgress = false
 
   var body: some View {
-    let content = VStack(spacing: 0) {
-      // Interactive progress bar. The currentTime read lives inside this child
-      // view, so periodic time-observer ticks (~4×/sec during playback)
-      // re-render only the bar instead of the whole player (artwork, controls,
-      // speed menu, glass background).
-      MacMiniPlayerProgressBar(
-        isHoveringProgress: $isHoveringProgress,
-        isDraggingProgress: $isDraggingProgress
-      )
-      .frame(height: isHoveringProgress || isDraggingProgress ? 6 : 3)
-      .animation(.easeInOut(duration: 0.15), value: isHoveringProgress)
-      .onHover { hovering in
-        isHoveringProgress = hovering
-      }
+    HStack(spacing: 16) {
+      PlayerControlsView(viewModel: playerViewModel, style: .compact)
 
-      // Player controls
-      HStack(spacing: 16) {
-        // Left: Artwork and episode info (clickable to expand)
-        Button(action: { showExpandedPlayer = true }) {
-          HStack(spacing: 12) {
-            if let episode = audioManager.currentEpisode {
-              CachedArtworkImage(urlString: episode.imageURL, size: 48, cornerRadius: 6)
-
-              VStack(alignment: .leading, spacing: 2) {
-                Text(episode.title)
-                  .font(.subheadline)
-                  .fontWeight(.medium)
-                  .lineLimit(1)
-                  .foregroundStyle(.primary)
-
-                Text(episode.podcastTitle)
-                  .font(.caption)
-                  .foregroundStyle(.secondary)
-                  .lineLimit(1)
-              }
-              .frame(maxWidth: 320, alignment: .leading)
-            }
-          }
+      if let episode = audioManager.currentEpisode {
+        Button { showExpandedPlayer = true } label: {
+          CachedArtworkImage(urlString: episode.imageURL, size: 40, cornerRadius: 8)
         }
         .buttonStyle(.plain)
         .help("Show full player")
+        .accessibilityLabel("Show full player")
 
-        Spacer()
-
-        // Center: Playback controls — shared with iOS/Mac expanded player
-        PlayerControlsView(viewModel: playerViewModel, style: .compact)
-
-        Spacer()
-
-        // Right: Time, speed, and expand
-        HStack(spacing: 12) {
-          MacMiniPlayerTimeLabel()
-
-          // Playback speed button
-          Menu {
-            // Routed through setPlaybackRate so the player and saved rate stay in step.
-            Picker("Playback Speed", selection: Binding(
-              get: { audioManager.playbackRate },
-              set: { audioManager.setPlaybackRate($0) }
-            )) {
-              ForEach(Formatters.playbackSpeeds, id: \.self) { speed in
-                Text(Formatters.formatSpeed(speed)).tag(speed)
-              }
+        VStack(alignment: .leading, spacing: 4) {
+          Button { showExpandedPlayer = true } label: {
+            HStack(spacing: 6) {
+              Text(episode.title)
+                .fontWeight(.medium)
+                .layoutPriority(1)
+              Text(episode.podcastTitle)
+                .foregroundStyle(.secondary)
             }
-            .pickerStyle(.inline)
-            .labelsHidden()
-          } label: {
-            Text(Formatters.formatSpeed(audioManager.playbackRate))
-              .font(.system(size: 11, weight: .medium))
-              .padding(.horizontal, 8)
-              .padding(.vertical, 4)
-              .background(.ultraThinMaterial, in: .rect(cornerRadius: 4))
+            .font(.subheadline)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
           }
-          .menuStyle(.borderlessButton)
-          .frame(width: 44)
-          .help("Playback speed")
-
-          // Expand button
-          Button("Expand Player", systemImage: "chevron.up.2") {
-            showExpandedPlayer = true
-          }
-          .labelStyle(.iconOnly)
-          .font(.system(size: 12))
-          .foregroundStyle(.secondary)
           .buttonStyle(.plain)
-          .help("Expand player")
+          .help(episode.title)
+
+          HStack(spacing: 8) {
+            MacMiniPlayerProgressBar()
+            MacMiniPlayerTimeLabel()
+          }
         }
-        .frame(width: 220, alignment: .trailing)
       }
-      .padding(.horizontal, 20)
-      .padding(.vertical, 12)
+
+      Menu {
+        // Routed through setPlaybackRate so the player and saved rate stay in step.
+        Picker("Playback Speed", selection: Binding(
+          get: { audioManager.playbackRate },
+          set: { audioManager.setPlaybackRate($0) }
+        )) {
+          ForEach(Formatters.playbackSpeeds, id: \.self) { speed in
+            Text(Formatters.formatSpeed(speed)).tag(speed)
+          }
+        }
+        .pickerStyle(.inline)
+        .labelsHidden()
+      } label: {
+        Text(Formatters.formatSpeed(audioManager.playbackRate))
+          .font(.subheadline.weight(.medium))
+      }
+      .menuStyle(.borderlessButton)
+      .menuIndicator(.hidden)
+      .fixedSize()
+      .help("Playback speed")
     }
-    content
-      .glassEffect(.regular, in: .rect(cornerRadius: 14))
-    // Now floats directly over page content (Library lists, Episode Detail, etc.)
-    // instead of sitting in a reserved safe-area strip, so it needs its own
-    // elevation to read as a floating card rather than blending into the page.
+    .padding(.horizontal, 20)
+    .frame(height: Self.height)
+    .glassEffect(.regular, in: .capsule)
     .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
   }
 
+  static let height: CGFloat = 60
+}
+
+extension View {
+  /// Lets the end of a page scroll clear of the floating player. Goes on every
+  /// page: set on the navigation stack, it doesn't reach the pushed ones.
+  func clearsMiniPlayer() -> some View {
+    safeAreaPadding(.bottom, AudioManager.shared.currentEpisode == nil ? 0 : MacMiniPlayerBar.height + 28)
+  }
 }
 
 // MARK: - Isolated progress bar
@@ -123,8 +92,8 @@ struct MacMiniPlayerBar: View {
 /// Reads `currentTime`/`duration` only inside this view so the high-frequency
 /// time-observer ticks re-render just the bar, not the whole MacMiniPlayerBar.
 private struct MacMiniPlayerProgressBar: View {
-  @Binding var isHoveringProgress: Bool
-  @Binding var isDraggingProgress: Bool
+  @State private var isHovering = false
+  @State private var isDragging = false
   @State private var dragProgress: Double = 0
   private var audioManager: AudioManager { .shared }
 
@@ -135,30 +104,37 @@ private struct MacMiniPlayerProgressBar: View {
 
   var body: some View {
     GeometryReader { geometry in
-      let currentProgress = isDraggingProgress ? dragProgress : progressPercentage
+      let currentProgress = isDragging ? dragProgress : progressPercentage
 
       ZStack(alignment: .leading) {
         Rectangle()
-          .fill(Color.gray.opacity(0.2))
+          .fill(.quaternary)
 
         Rectangle()
           .fill(.tint)
           .frame(width: geometry.size.width * currentProgress)
       }
-      .contentShape(Rectangle())
+      .clipShape(.capsule)
+      .frame(height: isHovering || isDragging ? 6 : 3)
+      .frame(maxHeight: .infinity)
+      .contentShape(.rect)
       .gesture(
         DragGesture(minimumDistance: 0)
           .onChanged { value in
-            isDraggingProgress = true
+            isDragging = true
             dragProgress = max(0, min(1, value.location.x / geometry.size.width))
           }
           .onEnded { value in
             let finalProgress = max(0, min(1, value.location.x / geometry.size.width))
             audioManager.seek(to: finalProgress * audioManager.duration)
-            isDraggingProgress = false
+            isDragging = false
           }
       )
     }
+    // Taller than the line it draws, so there is something to grab.
+    .frame(height: 14)
+    .onHover { isHovering = $0 }
+    .animation(.easeInOut(duration: 0.15), value: isHovering)
     .accessibilityElement()
     .accessibilityLabel("Playback position")
     .accessibilityValue(Text("\(Formatters.formatPlaybackTime(audioManager.currentTime)) of \(Formatters.formatPlaybackTime(audioManager.duration))"))
@@ -184,13 +160,24 @@ private struct MacMiniPlayerTimeLabel: View {
       .font(.system(size: 11))
       .foregroundStyle(.secondary)
       .monospacedDigit()
-      .frame(width: 90, alignment: .trailing)
+      .fixedSize()
   }
 }
 
 #Preview {
-  MacMiniPlayerBar(showExpandedPlayer: .constant(false))
-    .frame(width: 800)
+  AudioManager.shared.currentEpisode = PlaybackEpisode(
+    id: "preview", title: "EP727 A title long enough to run out of room", podcastTitle: "Daily Tech",
+    audioURL: "https://example.com/a.mp3")
+  AudioManager.shared.currentTime = 1200
+  AudioManager.shared.duration = 3061
+  return List(0..<30, id: \.self) { Text("Row \($0)") }
+    .clearsMiniPlayer()
+    .overlay(alignment: .bottom) {
+      MacMiniPlayerBar(showExpandedPlayer: .constant(false))
+        .frame(maxWidth: 620)
+        .padding(16)
+    }
+    .frame(width: 760, height: 420)
 }
 
 #endif
