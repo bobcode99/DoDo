@@ -14,6 +14,12 @@ struct PlayerTranscriptView: View {
 
   @State private var detail: EpisodeDetailViewModel
   @State private var isFollowing = true
+  @State private var isScrolling = false
+  @State private var dragStart: Double?
+  @State private var wasDragged = false
+  @State private var activeID: Int?
+  @State private var hasLanded = false
+  @State private var isStored = false
   @State private var showsLanguagePicker = false
   @State private var tappedLine = 0
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -31,9 +37,7 @@ struct PlayerTranscriptView: View {
 
   /// A feed's own transcript is on its way when there is one.
   private var needsLiveLines: Bool {
-    guard !detail.hasTranscript,
-      !TranscriptStore.shared.exists(episodeTitle: episode.title, podcastTitle: episode.podcastTitle)
-    else { return false }
+    guard !detail.hasTranscript, !isStored else { return false }
     if case .failed = detail.transcript.rssTranscriptState { return true }
     return detail.episode.transcriptURL == nil
   }
@@ -41,8 +45,6 @@ struct PlayerTranscriptView: View {
   private var sentences: [TranscriptSentence] {
     detail.hasTranscript ? detail.transcript.transcriptSentences : live.sentences
   }
-
-  private var activeID: Int? { sentences.activeID(at: detail.audioManager.currentTime, pastEndGrace: .infinity) }
 
   private var songs: [EpisodeSong] {
     isMusicOn ? SongFinder.shared.findings(for: episode.id)?.songs ?? [] : []
@@ -53,12 +55,15 @@ struct PlayerTranscriptView: View {
       if sentences.isEmpty { placeholder } else { lines }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background { ActiveLine(sentences: sentences, id: $activeID) }
     .overlay(alignment: .bottomTrailing) {
       if detail.hasTranscript { translateButton }
     }
     // Not behind a locked screen, where nobody reads them.
-    .task(id: needsLiveLines && scenePhase != .background) {
-      while needsLiveLines, scenePhase != .background, !Task.isCancelled {
+    .task(id: [needsLiveLines, scenePhase != .background]) {
+      while scenePhase != .background, !Task.isCancelled {
+        isStored = TranscriptStore.shared.exists(episodeTitle: episode.title, podcastTitle: episode.podcastTitle)
+        guard needsLiveLines else { return }
         live.keepWriting(
           episode, language: detail.podcastLanguage, localFile: detail.localAudioPath.map { URL(filePath: $0) })
         try? await Task.sleep(for: .seconds(5))
@@ -76,12 +81,16 @@ struct PlayerTranscriptView: View {
   // MARK: - Lines
 
   private var lines: some View {
-    let activeID = activeID
-    return ScrollViewReader { proxy in
+    ScrollViewReader { proxy in
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 20) {
           ForEach(sentences) { sentence in
             line(sentence, isActive: sentence.id == activeID).id(sentence.id)
+          }
+          if needsLiveLines, let problem {
+            Label(problem, systemImage: "exclamationmark.triangle")
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
           }
         }
         .padding(.horizontal, 32)
@@ -95,19 +104,28 @@ struct PlayerTranscriptView: View {
             .init(color: .black, location: 0.88), .init(color: .clear, location: 1),
           ], startPoint: .top, endPoint: .bottom)
       }
-      .onScrollPhaseChange { _, phase in
+      .onScrollPhaseChange { _, phase, context in
         if phase == .interacting { isFollowing = false }
+        isScrolling = !isFollowing && phase != .idle
+        dragStart = phase == .interacting ? context.geometry.contentOffset.y : nil
+        wasDragged = false
       }
-      // Reading elsewhere ends by itself, as it does with lyrics.
-      .task(id: isFollowing) {
-        guard !isFollowing, (try? await Task.sleep(for: .seconds(6))) != nil else { return }
+      .onScrollGeometryChange(for: Bool.self) { geometry in
+        dragStart.map { abs(geometry.contentOffset.y - $0) > 20 } ?? false
+      } action: { _, isFar in
+        wasDragged = isFar
+      }
+      // Reading elsewhere ends by itself, as it does with lyrics, once the
+      // list has been still for a while.
+      .task(id: [isFollowing, isScrolling]) {
+        guard !isFollowing, !isScrolling, (try? await Task.sleep(for: .seconds(6))) != nil else { return }
         isFollowing = true
       }
       // VoiceOver moves through the lines by itself.
-      .onChange(of: isFollowing && !isVoiceOverOn ? activeID : nil, initial: true) { old, id in
+      .onChange(of: isFollowing && !isVoiceOverOn ? activeID : nil, initial: true) { _, id in
         guard let id else { return }
-        // Equal only when the list appears.
-        withAnimation(reduceMotion || old == id ? nil : .smooth(duration: 0.45)) {
+        defer { hasLanded = true }
+        withAnimation(reduceMotion || !hasLanded ? nil : .smooth(duration: 0.45)) {
           // Centered across: x 0 pulls the line to the edge, past its margin, and
           // it swings back.
           proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.25))
@@ -120,8 +138,12 @@ struct PlayerTranscriptView: View {
     let showsTranslation = detail.translation.effectiveDisplayMode != .originalOnly
     return VStack(alignment: .leading, spacing: 10) {
       Button {
+        // A slow drag ends as a tap on the line under the finger. A finger that
+        // slips a little is still one.
+        guard !wasDragged else { return }
         tappedLine += 1
         isFollowing = true
+        activeID = sentence.id
         detail.audioManager.seek(to: sentence.startTime)
       } label: {
         VStack(alignment: .leading, spacing: 4) {
@@ -160,15 +182,23 @@ struct PlayerTranscriptView: View {
     sentences.first { $0.startTime > sentence.startTime }?.startTime ?? .infinity
   }
 
+  private var problem: LocalizedStringKey? {
+    switch live.status {
+    case .failed: "The words couldn't be written for this part. Trying again…"
+    case .noLanguageModel: "The show's language couldn't be loaded. Check your connection."
+    case .needsWiFi: "Writing from here needs a large download. Connect to Wi-Fi, or download the episode."
+    case .listening, .downloadingModel, .notAllowed: nil
+    }
+  }
+
   // MARK: - Before the first line
 
   @ViewBuilder
   private var placeholder: some View {
     switch live.status {
-    case .failed where needsLiveLines:
+    case .failed where needsLiveLines, .noLanguageModel where needsLiveLines, .needsWiFi where needsLiveLines:
       ContentUnavailableView(
-        "No Transcript", systemImage: "captions.bubble",
-        description: Text("The words couldn't be written for this episode. Try again after downloading it."))
+        "No Transcript", systemImage: "captions.bubble", description: problem.map { Text($0) })
     case .notAllowed where needsLiveLines:
       ContentUnavailableView {
         Label("No Transcript", systemImage: "captions.bubble")
@@ -207,6 +237,19 @@ struct PlayerTranscriptView: View {
       .glassEffect(.regular.interactive(), in: .circle)
       .padding(.trailing, 24)
       .padding(.bottom, 8)
+  }
+}
+
+/// Follows the clock on its own, so its ticks don't redraw the list.
+private struct ActiveLine: View {
+  let sentences: [TranscriptSentence]
+  @Binding var id: Int?
+
+  var body: some View {
+    Color.clear
+      .onChange(
+        of: sentences.activeID(at: AudioManager.shared.currentTime, pastEndGrace: .infinity), initial: true
+      ) { id = $1 }
   }
 }
 

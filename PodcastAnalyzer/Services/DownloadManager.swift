@@ -518,11 +518,11 @@ final class DownloadManager {
 
   /// Saves the feed's transcript if wanted, else leaves it to auto-transcription.
   private func fetchTranscript(_ info: DownloadTaskInfo, localPath: String) async {
-    if let string = info.transcriptURL, let url = URL(string: string), let type = info.transcriptType,
+    if let string = info.transcriptURL, let url = URL(string: string),
        SubtitleSettingsManager.shared.autoDownloadTranscripts {
       do {
         _ = try await TranscriptDownloadService.shared.downloadTranscript(
-          from: url, type: type, episodeTitle: info.episodeTitle, podcastTitle: info.podcastTitle)
+          from: url, type: info.transcriptType ?? "", episodeTitle: info.episodeTitle, podcastTitle: info.podcastTitle)
         return
       } catch {
         logger.warning("Auto-download RSS transcript failed: \(error.localizedDescription, privacy: .public)")

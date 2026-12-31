@@ -148,8 +148,8 @@ public actor TranscriptDownloadService {
     }
 
     // Check if transcript URL is available
-    if let url = transcriptURL, let type = transcriptType {
-      return .available(url: url, type: type)
+    if let url = transcriptURL {
+      return .available(url: url, type: transcriptType ?? "")
     }
 
     return .notAvailable

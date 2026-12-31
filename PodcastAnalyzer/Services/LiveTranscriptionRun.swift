@@ -84,7 +84,6 @@ nonisolated struct LiveTranscriptionRun: Sendable {
       context.contextualStrings = [.general: terms]
       try? await analyzer.setContext(context)
     }
-    let converter = try await AnalyzerInputConverter.converter(compatibleWith: [transcriber])
     let (inputs, feed) = AsyncStream.makeStream(of: AnalyzerInput.self)
     let isCJK = ["zh", "ja", "ko"].contains(locale.language.languageCode?.identifier ?? "")
 
@@ -97,10 +96,15 @@ nonisolated struct LiveTranscriptionRun: Sendable {
           }
         }
         try await analyzer.start(inputSequence: inputs)
-        try await read(into: feed, converter: converter, playhead: playhead)
-        feed.finish()
-        try await analyzer.finalizeAndFinishThroughEndOfInput()
-        try await group.waitForAll()
+        group.addTask {
+          let converter = try await AnalyzerInputConverter.converter(compatibleWith: [transcriber])
+          try await read(into: feed, converter: converter, playhead: playhead)
+          feed.finish()
+          try await analyzer.finalizeAndFinishThroughEndOfInput()
+        }
+        // Reading keeps pace with the listener. Waited for one by one, so that
+        // recognition failing ends the pass now, not at the end of the episode.
+        while try await group.next() != nil {}
       }
     } catch {
       feed.finish()

@@ -21,7 +21,11 @@ final class LiveTranscriber {
     case listening
     /// The speech model for the show's language, 0 to 1. Only needed once.
     case downloadingModel(Double)
+    /// Tried again every few seconds.
     case failed
+    case noLanguageModel
+    /// Too far into an episode that isn't downloaded to fetch over cellular.
+    case needsWiFi
     case notAllowed
   }
 
@@ -72,9 +76,14 @@ final class LiveTranscriber {
     }
 
     let service = TranscriptService(language: Self.language(language, of: episode))
-    if await !service.isModelReady() { status = .downloadingModel(0) }
+    if status != .noLanguageModel, await !service.isModelReady() { status = .downloadingModel(0) }
     for await progress in await service.setupAndInstallAssets() where progress < 1 {
       status = .downloadingModel(progress)
+    }
+    guard await service.isModelReady() else {
+      guard !Task.isCancelled else { return false }
+      status = .noLanguageModel
+      return true
     }
     let context = TranscriptManager.shared.transcriptionTerms(for: episode.podcastTitle)
     let terms = TranscriptService.buildContextualStrings(
@@ -83,9 +92,11 @@ final class LiveTranscriber {
     let reader = if let localFile {
       EpisodeAudioReader(localFile: localFile)
     } else {
-      EpisodeAudioReader(remote: remote, duration: episode.duration.map(Double.init))
+      EpisodeAudioReader(
+        remote: remote, duration: episode.duration.map(Double.init),
+        allowsCellular: UserDefaults.standard.bool(forKey: "allowCellularAutoDownload"))
     }
-    if status != .failed { status = .listening }
+    status = .listening
     while !Task.isCancelled {
       do {
         while lines.covers(playhead) { try await Task.sleep(for: .seconds(1)) }
@@ -102,11 +113,14 @@ final class LiveTranscriber {
       } catch {
         guard !Task.isCancelled else { return false }
         logger.error("Live transcript stopped: \(error.localizedDescription, privacy: .public)")
-        status = .failed
-        guard let error = error as? URLError else { return false }
+        let urlError = error as? URLError
+        status = switch urlError?.networkUnavailableReason {
+        case .expensive, .constrained: .needsWiFi
+        default: .failed
+        }
         // The address an episode was sent on to can expire.
-        if error.code == .badServerResponse { return true }
-        // Offline: goes on from what is loaded.
+        if urlError?.code == .badServerResponse { return true }
+        // Goes on from what is loaded.
         try? await Task.sleep(for: .seconds(5))
       }
     }

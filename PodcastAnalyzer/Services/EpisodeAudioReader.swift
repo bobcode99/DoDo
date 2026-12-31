@@ -16,22 +16,28 @@ actor EpisodeAudioReader {
   /// original link with a different file each time.
   private var remote: URL?
   private let duration: TimeInterval?
+  private let allowsCellular: Bool
   private var loadedBytes = 0
   private var totalBytes: Int?
   private var audio: AVAudioFile?
+
+  /// About twenty minutes at 128 kbps.
+  private static let cellularBytes = 20_000_000
 
   init(localFile: URL) {
     file = localFile
     remote = nil
     duration = nil
+    allowsCellular = true
   }
 
   /// `duration` is the feed's, to judge how many bytes a second of audio takes.
-  init(remote: URL, duration: TimeInterval?) {
+  init(remote: URL, duration: TimeInterval?, allowsCellular: Bool) {
     // Always .mp3: a link ending in .php or nothing would make the reader refuse the file.
     file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mp3")
     self.remote = remote
     self.duration = duration
+    self.allowsCellular = allowsCellular
   }
 
   deinit {
@@ -84,6 +90,11 @@ actor EpisodeAudioReader {
 
     var request = URLRequest(url: remote)
     request.setValue("bytes=\(loadedBytes)-\(loadedBytes + step - 1)", forHTTPHeaderField: "Range")
+    // It all comes on top of what the player streams, so catching up on a long
+    // stretch waits for Wi-Fi.
+    let isAllowed = allowsCellular || wanted - loadedBytes < Self.cellularBytes
+    request.allowsExpensiveNetworkAccess = isAllowed
+    request.allowsConstrainedNetworkAccess = isAllowed
     // To disk: a host without ranges sends the whole episode.
     let (part, response) = try await URLSession.shared.download(for: request)
     defer { try? FileManager.default.removeItem(at: part) }
